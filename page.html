@@ -177,6 +177,9 @@
     background: var(--card);
   }
   .embed iframe { display: block; width: 100%; border: 0; }
+  /* "fitWidth": the content keeps its own size and is scaled to the page,
+     so a wide sheet shows every column on any screen. */
+  .embed--fit iframe { max-width: none; transform-origin: 0 0; }
 
   /* ── Buttons ────────────────────────────────── */
   .buttons { display: flex; flex-wrap: wrap; gap: 12px; }
@@ -339,7 +342,10 @@
       var url = safeUrl(s.url);
       if (!url) return '';
       var h = parseInt(s.height, 10) || 600;
-      return '<div class="embed"><iframe src="' + esc(url) + '" height="' + h +
+      var fit = parseInt(s.fitWidth, 10) || 0;
+      return '<div class="embed' + (fit ? ' embed--fit" data-w="' + fit + '" data-h="' + h : '') +
+             '"><iframe src="' + esc(url) + '" height="' + h +
+             (fit ? '" style="width:' + fit + 'px" scrolling="no' : '') +
              '" loading="lazy" title="' + esc(s.heading || 'Embedded content') +
              '"></iframe></div>';
     },
@@ -370,6 +376,24 @@
 
   sectionsEl.innerHTML = html;
   statusEl.remove();
+
+  var fitEmbeds = function () {
+    sectionsEl.querySelectorAll('.embed--fit').forEach(function (box) {
+      var scale = box.clientWidth / box.dataset.w;
+      box.firstChild.style.transform = 'scale(' + scale + ')';
+      box.style.height = (Math.ceil(box.dataset.h * scale) + 2) + 'px';   // + border
+    });
+  };
+  fitEmbeds();
+  window.addEventListener('resize', fitEmbeds);
+
+  // When another site frames this page, tell it how tall the page is so it
+  // can size the frame to show everything.
+  if (window.parent !== window && window.ResizeObserver) {
+    new ResizeObserver(function () {
+      window.parent.postMessage({ type: 'swd-page-height', height: document.body.offsetHeight }, '*');
+    }).observe(document.body);
+  }
 })();
 </script>
 </body>
