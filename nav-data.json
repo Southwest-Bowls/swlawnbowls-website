@@ -8,6 +8,7 @@
   "items": [
     { "label": "Home", "href": "/" },
     { "label": "2026 Season Agenda", "href": "/2026-season-agenda" },
+    { "label": "2027 Preliminary Schedule", "href": "/2027-tournament-schedule" },
     {
       "label": "Current Tournaments (2026)",
       "children": [

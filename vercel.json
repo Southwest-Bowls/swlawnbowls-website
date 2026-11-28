@@ -415,6 +415,10 @@
       "destination": "/page?id=2025-tournament-schedule"
     },
     {
+      "source": "/2027-tournament-schedule",
+      "destination": "/page?id=2027-tournament-schedule"
+    },
+    {
       "source": "/2025-usplaydowns-full-results-1",
       "destination": "/page?id=2025-usplaydowns-full-results-1"
     },
