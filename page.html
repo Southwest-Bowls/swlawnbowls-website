@@ -77,6 +77,8 @@
 
   .prose p { margin: 0 0 14px; max-width: 68ch; }
   .prose p:last-child { margin-bottom: 0; }
+  .prose--wide p { max-width: none; }        /* "wide": true */
+  section.center > h2 { text-align: center; } /* "align": "center" */
 
   ul.items, ol.items { margin: 0; padding-left: 22px; max-width: 68ch; }
   ul.items li, ol.items li { margin-bottom: 8px; }
@@ -303,7 +305,7 @@
 
   var renderers = {
     prose: function (s) {
-      return '<div class="prose">' +
+      return '<div class="prose' + (s.wide ? ' prose--wide' : '') + '">' +
         (s.body || []).map(function (p) { return '<p>' + esc(p) + '</p>'; }).join('') +
         '</div>';
     },
@@ -371,7 +373,8 @@
     var render = renderers[s.type];
     if (!render) return '';   // unknown type: skip rather than break the page
     var inner = render(s);
-    return inner ? '<section>' + heading(s) + inner + '</section>' : '';
+    var cls = s.align === 'center' ? ' class="center"' : '';
+    return inner ? '<section' + cls + '>' + heading(s) + inner + '</section>' : '';
   }).join('');
 
   sectionsEl.innerHTML = html;

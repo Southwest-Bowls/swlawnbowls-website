@@ -83,6 +83,9 @@ Optional `"fitWidth": 720` — the embedded content's own width in pixels. The
 frame is then scaled to the page width, so nothing is cut off sideways, and
 `height` is the content's full height at that width.
 
+Any section also takes `"align": "center"` to center its heading. A `prose`
+section takes `"wide": true` to run its text across the full page width.
+
 ### buttons
 Calls to action.
 ```json
