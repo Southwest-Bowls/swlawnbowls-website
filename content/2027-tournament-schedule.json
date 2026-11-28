@@ -4,6 +4,7 @@
   "sections": [
     {
       "type": "prose",
+      "wide": true,
       "body": [
         "This schedule is preliminary. The “Confirmed by Club?” column is updated as clubs reply.",
         "To print, use the button below. It downloads a PDF of the latest version, with all columns across one page."
@@ -21,12 +22,15 @@
     {
       "type": "embed",
       "heading": "Live schedule",
+      "align": "center",
       "url": "https://docs.google.com/spreadsheets/d/14RCI9BnuAv6Qtfkhv3-yw2YDmUY8HA3P9zkcH6bII6c/preview",
-      "height": 900
+      "height": 2560,
+      "fitWidth": 720
     }
   ],
   "migrationNotes": [
     "The schedule itself lives in the Google Sheet owned by sw.bowls@gmail.com. Edit the sheet, not this file: changes appear on the next page load.",
-    "The sheet must stay viewable by anyone with the link, or both the table and the PDF button stop working for visitors."
+    "The sheet must stay viewable by anyone with the link, or both the table and the PDF button stop working for visitors.",
+    "The embed height (2560) fits the whole sheet with room for a few more lines. If many rows are added, raise it."
   ]
 }

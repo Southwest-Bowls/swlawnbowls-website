@@ -77,6 +77,8 @@
 
   .prose p { margin: 0 0 14px; max-width: 68ch; }
   .prose p:last-child { margin-bottom: 0; }
+  .prose--wide p { max-width: none; }        /* "wide": true */
+  section.center > h2 { text-align: center; } /* "align": "center" */
 
   ul.items, ol.items { margin: 0; padding-left: 22px; max-width: 68ch; }
   ul.items li, ol.items li { margin-bottom: 8px; }
@@ -177,6 +179,9 @@
     background: var(--card);
   }
   .embed iframe { display: block; width: 100%; border: 0; }
+  /* "fitWidth": the content keeps its own size and is scaled to the page,
+     so a wide sheet shows every column on any screen. */
+  .embed--fit iframe { max-width: none; transform-origin: 0 0; }
 
   /* ── Buttons ────────────────────────────────── */
   .buttons { display: flex; flex-wrap: wrap; gap: 12px; }
@@ -300,7 +305,7 @@
 
   var renderers = {
     prose: function (s) {
-      return '<div class="prose">' +
+      return '<div class="prose' + (s.wide ? ' prose--wide' : '') + '">' +
         (s.body || []).map(function (p) { return '<p>' + esc(p) + '</p>'; }).join('') +
         '</div>';
     },
@@ -339,7 +344,10 @@
       var url = safeUrl(s.url);
       if (!url) return '';
       var h = parseInt(s.height, 10) || 600;
-      return '<div class="embed"><iframe src="' + esc(url) + '" height="' + h +
+      var fit = parseInt(s.fitWidth, 10) || 0;
+      return '<div class="embed' + (fit ? ' embed--fit" data-w="' + fit + '" data-h="' + h : '') +
+             '"><iframe src="' + esc(url) + '" height="' + h +
+             (fit ? '" style="width:' + fit + 'px" scrolling="no' : '') +
              '" loading="lazy" title="' + esc(s.heading || 'Embedded content') +
              '"></iframe></div>';
     },
@@ -365,11 +373,30 @@
     var render = renderers[s.type];
     if (!render) return '';   // unknown type: skip rather than break the page
     var inner = render(s);
-    return inner ? '<section>' + heading(s) + inner + '</section>' : '';
+    var cls = s.align === 'center' ? ' class="center"' : '';
+    return inner ? '<section' + cls + '>' + heading(s) + inner + '</section>' : '';
   }).join('');
 
   sectionsEl.innerHTML = html;
   statusEl.remove();
+
+  var fitEmbeds = function () {
+    sectionsEl.querySelectorAll('.embed--fit').forEach(function (box) {
+      var scale = box.clientWidth / box.dataset.w;
+      box.firstChild.style.transform = 'scale(' + scale + ')';
+      box.style.height = (Math.ceil(box.dataset.h * scale) + 2) + 'px';   // + border
+    });
+  };
+  fitEmbeds();
+  window.addEventListener('resize', fitEmbeds);
+
+  // When another site frames this page, tell it how tall the page is so it
+  // can size the frame to show everything.
+  if (window.parent !== window && window.ResizeObserver) {
+    new ResizeObserver(function () {
+      window.parent.postMessage({ type: 'swd-page-height', height: document.body.offsetHeight }, '*');
+    }).observe(document.body);
+  }
 })();
 </script>
 </body>
