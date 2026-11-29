@@ -15,7 +15,7 @@
       "items": [
         {
           "label": "Download PDF to print",
-          "url": "https://docs.google.com/spreadsheets/d/14RCI9BnuAv6Qtfkhv3-yw2YDmUY8HA3P9zkcH6bII6c/export?format=pdf&size=letter&portrait=true&fitw=true&gridlines=true&fzr=true&horizontal_alignment=CENTER&top_margin=0.5&bottom_margin=0.5&left_margin=0.4&right_margin=0.4"
+          "url": "https://docs.google.com/spreadsheets/d/e/2PACX-1vTbmIgFaAl80ZTUfum3g_qKBTZPh5gOMoEoMEMVAdsKaYhaNRexdcR6IbY3nrV6lVR2I6yZXSwR2u3G/pub?gid=1384958899&single=true&output=pdf"
         }
       ]
     },
@@ -23,14 +23,14 @@
       "type": "embed",
       "heading": "Live schedule",
       "align": "center",
-      "url": "https://docs.google.com/spreadsheets/d/14RCI9BnuAv6Qtfkhv3-yw2YDmUY8HA3P9zkcH6bII6c/preview",
+      "url": "https://docs.google.com/spreadsheets/d/e/2PACX-1vTbmIgFaAl80ZTUfum3g_qKBTZPh5gOMoEoMEMVAdsKaYhaNRexdcR6IbY3nrV6lVR2I6yZXSwR2u3G/pubhtml?gid=1384958899&single=true&widget=false&headers=false&chrome=false",
       "height": 2560,
       "fitWidth": 720
     }
   ],
   "migrationNotes": [
-    "The schedule itself lives in the Google Sheet owned by sw.bowls@gmail.com. Edit the sheet, not this file: changes appear on the next page load.",
-    "The sheet must stay viewable by anyone with the link, or both the table and the PDF button stop working for visitors.",
+    "The schedule lives in Anne's Google Sheet \"Preliminary SWD 2027 Tournament Schedule\" (owner swwdtc@gmail.com). Edit that sheet, not this file. Google can take a few minutes to show a change.",
+    "The page reads the sheet's Publish to web link. Publishing must stay on, with automatic republishing, or the table stops updating.",
     "The embed height (2560) fits the whole sheet with room for a few more lines. If many rows are added, raise it."
   ]
 }
