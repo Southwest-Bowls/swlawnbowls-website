@@ -32,7 +32,7 @@ function fakeFetch() {
   const f = async (url, opt) => {
     const body = opt && opt.body ? JSON.parse(opt.body) : null;
     if (url.endsWith('/devices_for_events')) return { ok: true, status: 200, json: async () => lookup(body.p_events) };
-    if (url.includes('fcm.googleapis.com')) { sent.push({ token: body.message.token, url: body.message.data.url, title: body.message.notification.title }); return { ok: true, status: 200, text: async () => '' }; }
+    if (new URL(url).hostname === 'fcm.googleapis.com') { sent.push({ token: body.message.token, url: body.message.data.url, title: body.message.notification.title }); return { ok: true, status: 200, text: async () => '' }; }
     return { ok: true, status: 200, json: async () => ({}), text: async () => '' };
   };
   return { f, sent };
