@@ -20,7 +20,9 @@ export function liveAlerts(streams, now, alreadySent = new Set()) {
     const [h, m] = s.start.split(':').map(Number), away = h * 60 + m - t.minutes;
     if (away <= 5 || away > 15) continue;
     out.push({ key, notification: {
-      eventId: 'live-stream', kind: 'live', title: 'Livestream starting soon',
+      // A stream with an "eventId" (an id from events-data.json) reaches phones that saved that tournament, and phones set to
+      // every tournament. A stream without one reaches only phones set to every tournament, as before.
+      eventId: /^[a-z0-9-]{3,80}$/.test(String(s.eventId || '')) ? s.eventId : 'live-stream', kind: 'live', title: 'Livestream starting soon',
       body: `${String(s.title).replace(/^20\d\d\s+/, '')}${s.venue ? ' at ' + s.venue : ''} goes live in about 15 minutes. Tap to watch.`,
     } });
   }

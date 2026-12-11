@@ -25,13 +25,13 @@
       {
         "h": "Tournament alerts",
         "p": [
-          "In the iPhone and Android app, signed-in members can turn on Tournament alerts. We then keep, in our private database, a code that lets notices reach that phone (a push token), linked to your account, together with the names of any players you follow. Apple (for iPhone and iPad) or Google (for Android) delivers the notices. Turning alerts off, or deleting your account, removes them."
+          "In the iPhone and Android app, signed-in members can turn on Tournament alerts. We then keep, in our private database, a code that lets notices reach that phone (a push token), linked to your account, together with the names of any players you follow and, if you choose alerts for tournaments you saved, the list of tournaments you saved. Apple (for iPhone and iPad) or Google (for Android) delivers the notices. Turning alerts off, or deleting your account, removes them."
         ]
       },
       {
         "h": "What stays on your phone",
         "p": [
-          "Your profile text, honors, photo (including the photo on your membership card), saved events, followed clubs, followed players, notes about who you are bowling with, interests and profile design are kept on your phone, not on our servers. The one exception: if you turn on Tournament alerts, the names of the players you follow are also sent to our private database, so we can tell your phone when one of them places. Turning alerts off, or deleting your account, removes them."
+          "Your profile text, honors, photo (including the photo on your membership card), saved events, followed clubs, followed players, notes about who you are bowling with, interests and profile design are kept on your phone, not on our servers. The one exception: if you turn on Tournament alerts, the names of the players you follow, and (if you choose alerts for only the tournaments you saved) the tournaments you saved, are also sent to our private database, so we can tell your phone when one of them places or when something changes for a tournament you saved. Turning alerts off, or deleting your account, removes them."
         ]
       },
       {

@@ -38,3 +38,6 @@ private/
 
 # Entries system dry-run mail
 .outbox/
+
+# Draw alerts: remembered between runs by the workflow cache
+.draw-seen.json

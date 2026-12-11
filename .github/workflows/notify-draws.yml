@@ -1,0 +1,29 @@
+# Every 15 minutes: if a tournament has a draw link it did not have before, tell the phones that saved that tournament.
+# Uses the same NOTIFY_URL and NOTIFY_SECRET secrets as notify.yml. It also needs two repository VARIABLES (Settings, Secrets and
+# variables, Variables): SUPABASE_URL and SUPABASE_ANON_KEY (the public values the app already carries). Without them it does nothing.
+# Until NOTIFY_LIVE=true is set in Vercel, the site only counts who would be alerted. The first run only records existing draws.
+name: Draw alerts
+on:
+  schedule:
+    - cron: '*/15 * * * *'
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  draws:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with: { node-version: 22 }
+      - uses: actions/cache@v4
+        with:
+          path: .draw-seen.json
+          key: draw-seen-${{ github.run_id }}
+          restore-keys: draw-seen-
+      - run: node scripts/notify-draws.mjs
+        env:
+          NOTIFY_URL: ${{ secrets.NOTIFY_URL }}
+          NOTIFY_SECRET: ${{ secrets.NOTIFY_SECRET }}
+          SUPABASE_URL: ${{ vars.SUPABASE_URL }}
+          SUPABASE_ANON_KEY: ${{ vars.SUPABASE_ANON_KEY }}

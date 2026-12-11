@@ -18,7 +18,7 @@ export function cleanNotifications(list) {
   const id = (v) => (/^[a-z0-9-]{3,80}$/.test(String(v || '')) ? String(v) : '');
   return list.slice(0, 60).map((n) => ({
     eventId: String((n && n.eventId) || '').slice(0, 80),
-    kind: n && (n.kind === 'results' || n.kind === 'live' || n.kind === 'player' || n.kind === 'entries') ? n.kind : 'changed',
+    kind: n && (n.kind === 'results' || n.kind === 'live' || n.kind === 'player' || n.kind === 'entries' || n.kind === 'draw') ? n.kind : 'changed',
     resultId: id(n && n.resultId), forEvent: id(n && n.forEvent),
     title: String((n && n.title) || '').slice(0, 60),
     body: String((n && n.body) || '').slice(0, 200),
@@ -81,7 +81,7 @@ export async function notify(list, deps) {
     }
     if (!live) continue;
     const claimKey = n.kind === 'entries' && delivered.has('entries-open:' + n.eventId) ? 'entries-open:' + n.eventId : null;
-    const url = n.kind === 'live' ? '/app/watch' : n.kind === 'player' ? `/app/results/${n.resultId}` : `/app/events/${n.eventId}`;
+    const url = n.kind === 'live' ? '/app/watch' : n.kind === 'player' ? `/app/results/${n.resultId}` : n.kind === 'draw' ? `/app/events/${n.eventId}?tab=draw` : `/app/events/${n.eventId}`;
     for (const token of tokens) {
       if (isIos.has(token)) {
         iosQueue.push({ token, title: n.title, body: n.body, url, collapseId: `${n.kind}-${n.eventId}`, ttlSeconds: n.kind === 'live' ? 3600 : 86400, claimKey });

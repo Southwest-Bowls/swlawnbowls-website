@@ -74,12 +74,20 @@ export function diffNotifications(oldEvents, newEvents, oldResults, newResults, 
   }
   const seen = new Set((oldResults || []).map((r) => r.id));
   const titleOf = new Map((newEvents || []).map((e) => [e.id, nice(e)]));
-  // A result can have its own id while pointing at an event with a different one (eventUrl: /event?id=...).
-  const eventIdOf = (r) => { const m = /^\/event\?id=([a-z0-9-]{3,80})$/.exec(String(r.eventUrl || '')); return m ? m[1] : r.id; };
+  // A result can have its own id while pointing at one or more events with different ids. The app looks at "eventId"
+  // (one id or a list) first, then eventUrl (/event?id=...), then the result's own id; the alert must use the same ids,
+  // because phones are subscribed to the tournaments people saved.
+  const validId = (v) => /^[a-z0-9-]{3,80}$/.test(String(v || ''));
+  const eventIdsOf = (r) => {
+    const own = [].concat(r.eventId || []).filter(validId);
+    if (own.length) return own;
+    const m = /^\/event\?id=([a-z0-9-]{3,80})$/.exec(String(r.eventUrl || ''));
+    return [m ? m[1] : r.id];
+  };
   for (const r of newResults || []) {
     if (seen.has(r.id)) continue;
-    const eventId = eventIdOf(r);
-    list.push({ eventId, kind: 'results', title: 'Results are in', body: `${titleOf.get(eventId) || nice(r)}: results have been posted.` });
+    const eventIds = eventIdsOf(r), eventId = eventIds[0];
+    for (const id of eventIds) list.push({ eventId: id, kind: 'results', title: 'Results are in', body: `${titleOf.get(id) || nice(r)}: results have been posted.` });
     // Players who placed: phones that follow them get their own alert (one per player, top three only)
     for (const p of podiumPlayers(r)) {
       list.push({ eventId: playerKey(p.name), kind: 'player', resultId: r.id, forEvent: eventId, title: `${p.name} placed ${ordinal(p.rank)}`, body: `${p.name} placed ${ordinal(p.rank)} in ${titleOf.get(eventId) || nice(r)}. Tap to see the results.` });
