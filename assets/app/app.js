@@ -3216,6 +3216,7 @@
         if ((k === 'email' || k === 'apple' || k === 'google') && !authGate(view.querySelector('.auth'))) return;
         if (k === 'email') emailStep();
         else if (k === 'back') { if (history.state && history.state.from) history.back(); else { navDir = 'back'; go('/app/my', true); } }
+        else if (socialMode() && socialMode()[k]) socialStart(k, view.querySelector('.auth'));
         else toast((k === 'apple' ? 'Continue with Apple' : 'Continue with Google') + ' switches on with the store release.');
       });
     }
@@ -4271,6 +4272,55 @@
      Polish: haptics, collapsing title, pull to refresh, edge swipe back,
      long-press menu, bottom-sheet drag, offline pill, first-run welcome
      --------------------------------------------------------------- */
+  /* ---------------------------------------------------------------
+     Continue with Apple / Google (store app only). The rules live in
+     social-signin.js; this is only the wiring. Without the native plugin and
+     the ids from the app build (window.SWD_SOCIAL) nothing changes: the
+     buttons stay as they were and email code sign-in is the default.
+     --------------------------------------------------------------- */
+  function socialMode() {
+    try { return window.SWDSocial ? window.SWDSocial.availability({ Capacitor: window.Capacitor, config: window.SWD_SOCIAL }) : null; } catch (e) { return null; }
+  }
+  function socialRequest(method, path, body, token) {
+    var h = { apikey: MEMBERS_API.key, 'content-type': 'application/json' };
+    if (token) h.authorization = 'Bearer ' + token;
+    return fetch(MEMBERS_API.url + path, { method: method, headers: h, body: JSON.stringify(body || {}) }).then(function (r) {
+      return r.text().then(function (t) {
+        var j = null; try { j = JSON.parse(t); } catch (e) {}
+        if (!r.ok) { var err = new Error((j && (j.message || j.msg || j.error_description)) || ('HTTP ' + r.status)); err.status = r.status; throw err; }
+        return j;
+      });
+    });
+  }
+  var socialBusy = false;
+  // Starts the phone's Apple or Google sheet. onDone runs after a successful sign-in (the welcome screen closes itself with it).
+  function socialStart(kind, root, onDone) {
+    var mode = socialMode(); if (!mode || !mode[kind] || socialBusy) return;
+    socialBusy = true;
+    var btns = root.querySelectorAll('[data-auth]'); btns.forEach(function (b) { b.setAttribute('aria-busy', 'true'); });
+    var note = root.querySelector('.auth__social-note');
+    if (note) note.remove();
+    var C = window.Capacitor;
+    window.SWDSocial.signIn(kind, {
+      plugin: C.Plugins.SocialLogin, config: window.SWD_SOCIAL, platform: C.getPlatform(),
+      post: function (path, body) { return socialRequest('POST', path, body); },
+      put: function (path, body, token) { return socialRequest('PUT', path, body, token); }
+    }).then(function (res) {
+      socialBusy = false; btns.forEach(function (b) { b.removeAttribute('aria-busy'); });
+      if (res.status === 'cancelled') return;
+      if (res.status === 'ok') {
+        setMemberSession(res.session); store('memberPreview', true);
+        // Apple only tells us the name once, so keep it on this phone straight away if there is no name yet
+        if (res.name && res.name.full_name) { var pr = store('profile') || {}; if (!pr.name) store('profile', Object.assign({}, pr, { name: res.name.full_name })); }
+        toast('Signed in'); if (onDone) onDone(); go('/app/my', true); return;
+      }
+      var host = root.querySelector('.auth__s');
+      if (host) { var n = document.createElement('div'); n.className = 'note auth__social-note'; n.setAttribute('role', 'alert'); n.textContent = res.message || 'We could not sign you in just now. You can use Email instead.'; host.insertAdjacentElement('afterend', n); }
+      else toast(res.message || 'We could not sign you in just now.');
+    });
+  }
+  function socialSoon() { return socialMode() ? '' : '<small>Soon</small>'; }
+
   // Sign-in landing: real photo fading into white, Apple on top, Google and Email beneath, guest link
   var APPLE_SVG = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M16.4 12.6c0-2.3 1.9-3.4 2-3.5-1.1-1.6-2.8-1.8-3.4-1.8-1.4-.1-2.8.9-3.5.9s-1.8-.8-3-.8c-1.5 0-3 .9-3.8 2.3-1.6 2.8-.4 7 1.2 9.2.8 1.1 1.700 2.300 2.900 2.300 1.200 0 1.600-.7 3-.7s1.800.7 3 .7c1.300 0 2.100-1.100 2.800-2.200.9-1.300 1.300-2.500 1.300-2.600-.1 0-2.500-1-2.500-3.800ZM14.200 5.800c.6-.8 1.100-1.800 1-2.900-.9 0-2 .6-2.700 1.400-.6.700-1.100 1.800-1 2.800 1 .1 2-.5 2.700-1.300Z"/></svg>', GOOGLE_SVG = '<svg viewBox="0 0 24 24" aria-hidden="true"><path fill="#4285F4" d="M21.6 12.2c0-.7-.1-1.300-.2-1.900H12v3.700h5.400c-.2 1.200-.9 2.300-2 3v2.500h3.200c1.900-1.700 3-4.300 3-7.300Z"/><path fill="#34A853" d="M12 22c2.700 0 5-.9 6.600-2.400l-3.200-2.500c-.9.600-2 .9-3.400.9-2.600 0-4.800-1.800-5.600-4.100H3.100v2.600C4.700 19.800 8.100 22 12 22Z"/><path fill="#FBBC05" d="M6.400 14c-.2-.6-.3-1.300-.3-2s.1-1.400.3-2V7.400H3.100C2.400 8.800 2 10.400 2 12s.4 3.200 1.100 4.600L6.400 14Z"/><path fill="#EA4335" d="M12 5.900c1.500 0 2.800.5 3.800 1.500l2.900-2.900C17 2.900 14.700 2 12 2 8.100 2 4.700 4.200 3.100 7.400L6.400 10C7.200 7.700 9.400 5.900 12 5.900Z"/></svg>';
   function authLanding(photo, back) {
@@ -4279,8 +4329,8 @@
       '<div class="auth__body"><span class="auth__logo"><img src="/assets/app/swd-logo.png" alt="Southwest Bowls Division" width="64" height="75"></span><h1 class="auth__t">Welcome to Southwest Bowls</h1>' +
       '<p class="auth__s">Sign in to enter tournaments and keep your details. Browsing needs no account.</p>' +
       '<label class="auth__terms"><input type="checkbox" data-terms' + (store('termsAccepted') ? ' checked' : '') + '><span>I’ve read and agree with the <button type="button" class="linkbtn" data-legal="terms">Terms</button> and <button type="button" class="linkbtn" data-legal="privacy">Privacy Policy</button>.</span></label>' +
-      '<button class="auth__apple" type="button" data-auth="apple" aria-disabled="' + (store('termsAccepted') ? 'false' : 'true') + '">' + APPLE_SVG + 'Continue with Apple<small>Soon</small></button>' +
-      '<div class="auth__row"><button class="auth__alt" type="button" data-auth="google" aria-disabled="' + (store('termsAccepted') ? 'false' : 'true') + '">' + GOOGLE_SVG + 'Google<small>Soon</small></button>' +
+      (socialMode() && !socialMode().apple ? '' : '<button class="auth__apple" type="button" data-auth="apple" aria-disabled="' + (store('termsAccepted') ? 'false' : 'true') + '">' + APPLE_SVG + 'Continue with Apple' + socialSoon() + '</button>') +
+      '<div class="auth__row"><button class="auth__alt" type="button" data-auth="google" aria-disabled="' + (store('termsAccepted') ? 'false' : 'true') + '">' + GOOGLE_SVG + 'Google' + socialSoon() + '</button>' +
       '<button class="auth__alt" type="button" data-auth="email" aria-disabled="' + (store('termsAccepted') ? 'false' : 'true') + '">' + icon('mail') + 'Email</button></div>' +
       '<p class="auth__login">Already have an account? <button type="button" class="linkbtn" data-auth="email" aria-disabled="' + (store('termsAccepted') ? 'false' : 'true') + '">Log in here</button></p>' +
       '<button class="auth__guest" type="button" data-auth="guest">Continue as a guest</button>' +
@@ -5077,6 +5127,7 @@
       if (k === 'guest') { done(); return; }
       if (!authGate(el)) return;
       if (k === 'email') { done(); go('/app/signin?step=email'); }
+      else if (socialMode() && socialMode()[k]) socialStart(k, el, done);
       else toast((k === 'apple' ? 'Continue with Apple' : 'Continue with Google') + ' switches on with the store release.');
     });
     el.addEventListener('pointerdown', function () { clearTimeout(timer); });   // touching the screen pauses the auto-advance
