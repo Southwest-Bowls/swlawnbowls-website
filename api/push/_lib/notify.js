@@ -56,7 +56,7 @@ export async function notify(list, deps) {
   const gotPlayer = new Set(), gotResult = new Set();
   // "Entries are open" is sent once per tournament, ever. Each one is recorded in the database (claim_alert) just before
   // it is sent; if the record cannot be made or checked, the alert is skipped rather than risk a second one.
-  const seenEntries = new Set(), claimed = [];
+  const seenEntries = new Set(), claimed = [], delivered = new Map();   // delivered: claim key -> phones it reached
   summary.skippedDuplicate = 0;
   for (const n of items) {
     let tokens = [...new Set(rows.filter((x) => x.event_id === n.eventId).map((x) => x.token))];
@@ -76,14 +76,15 @@ export async function notify(list, deps) {
           if (cr.ok) got = await cr.json();
         } catch { /* cannot check: treated as not claimed */ }
         if (got !== true) { entry.skipped = got === false ? 'already sent' : 'could not check'; entry.devices = 0; summary.skippedDuplicate++; continue; }
-        claimed.push(key);
+        claimed.push(key); delivered.set(key, 0);
       }
     }
     if (!live) continue;
+    const claimKey = n.kind === 'entries' && delivered.has('entries-open:' + n.eventId) ? 'entries-open:' + n.eventId : null;
     const url = n.kind === 'live' ? '/app/watch' : n.kind === 'player' ? `/app/results/${n.resultId}` : `/app/events/${n.eventId}`;
     for (const token of tokens) {
       if (isIos.has(token)) {
-        iosQueue.push({ token, title: n.title, body: n.body, url, collapseId: `${n.kind}-${n.eventId}`, ttlSeconds: n.kind === 'live' ? 3600 : 86400 });
+        iosQueue.push({ token, title: n.title, body: n.body, url, collapseId: `${n.kind}-${n.eventId}`, ttlSeconds: n.kind === 'live' ? 3600 : 86400, claimKey });
         continue;
       }
       if (!bearer) { summary.failed++; continue; }
@@ -94,7 +95,7 @@ export async function notify(list, deps) {
           body: JSON.stringify({ message: { token, notification: { title: n.title, body: n.body }, data: { url } } }),
         });
       } catch { summary.failed++; continue; }   // a dropped connection must not stop the other phones
-      if (res.ok) summary.sent++;
+      if (res.ok) { summary.sent++; if (claimKey) delivered.set(claimKey, delivered.get(claimKey) + 1); }
       else {
         summary.failed++;
         const txt = await res.text().catch(() => '');
@@ -103,8 +104,9 @@ export async function notify(list, deps) {
     }
   }
   if (iosQueue.length) {
-    for (const res of await (deps.apns || sendApns)(iosQueue, apple)) {
-      if (res.ok) { summary.sent++; summary.iosSent++; }
+    const results = await (deps.apns || sendApns)(iosQueue, apple);   // one result per message, in the same order
+    for (const [i, res] of results.entries()) {
+      if (res.ok) { summary.sent++; summary.iosSent++; const k = iosQueue[i] && iosQueue[i].claimKey; if (k) delivered.set(k, delivered.get(k) + 1); }
       else if (res.gone) dead.push(res.token);
       else { summary.iosFailed++; summary.iosError = res.reason; }
     }
@@ -112,9 +114,10 @@ export async function notify(list, deps) {
     // when nothing at all got through, so an Apple problem never makes Android phones get the same alert twice.
     if (!summary.sent) summary.failed += summary.iosFailed;
   }
-  // Nothing at all got through: give the "entries open" records back so a re-run can try again.
-  if (live && claimed.length && !summary.sent) {
-    for (const key of claimed) {
+  // An "entries open" alert that reached no phone at all gives its own record back, so a re-run can try again.
+  // This is judged per alert: other alerts in the same request getting through does not keep the record.
+  if (live) {
+    for (const key of claimed.filter((k) => !delivered.get(k))) {
       try { await f(`${sb}/release_alert`, { method: 'POST', headers: hdr, body: JSON.stringify({ p_key: key }) }); } catch { /* left recorded */ }
     }
   }

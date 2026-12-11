@@ -267,6 +267,39 @@ test('sender: when no phone gets the entries alert, the record is given back so 
   assert.ok(x.calls.some((c) => /release_alert/.test(c[0])));
 });
 
+test('sender: in a mixed batch an entries alert that reached nobody is released even though another alert got through', async () => {
+  const claims = new Set(), calls = [];
+  const f = async (u, o) => {
+    calls.push([u, o && o.body]);
+    if (/devices_for_events/.test(u)) return { ok: true, json: async () => [
+      { token: 't1', event_id: 'a-2026', platform: 'android' }, { token: 't2', event_id: 'b-2026', platform: 'android' }] };
+    if (/claim_alert/.test(u)) { const k = JSON.parse(o.body).p_key; const first = !claims.has(k); claims.add(k); return { ok: true, json: async () => first }; }
+    if (/release_alert/.test(u)) { claims.delete(JSON.parse(o.body).p_key); return { ok: true, text: async () => '' }; }
+    if (/fcm/.test(u)) { const ok = /"token":"t2"/.test(o.body); return { ok, status: ok ? 200 : 500, text: async () => '' }; }   // only the other alert gets through
+    return { ok: true, text: async () => '' };
+  };
+  const batch = [entriesAlert[0], { eventId: 'b-2026', kind: 'changed', title: 'Tournament update', body: 'Beta has a new start time.' }];
+  const out = await notify(batch, { env: { NOTIFY_LIVE: 'true', SUPABASE_URL: 'https://x', SUPABASE_SERVICE_ROLE_KEY: 'k', FIREBASE_PROJECT_ID: 'p' }, fetch: f, accessToken: async () => 'tok' });
+  assert.equal(out.sent, 1);
+  assert.ok(calls.some((c) => /release_alert/.test(c[0])), 'the entries record is given back');
+  assert.equal(claims.has('entries-open:a-2026'), false);
+});
+
+test('sender: an entries alert that reached a phone (Android or iPhone) keeps its record', async () => {
+  const claims = new Set(), calls = [];
+  const f = async (u, o) => {
+    calls.push(u);
+    if (/devices_for_events/.test(u)) return { ok: true, json: async () => [{ token: 'a'.repeat(64), event_id: 'a-2026', platform: 'ios' }] };
+    if (/claim_alert/.test(u)) { claims.add(JSON.parse(o.body).p_key); return { ok: true, json: async () => true }; }
+    return { ok: true, text: async () => '' };
+  };
+  const apns = async (msgs) => msgs.map((m) => ({ token: m.token, ok: true }));
+  const env = { NOTIFY_LIVE: 'true', SUPABASE_URL: 'https://x', SUPABASE_SERVICE_ROLE_KEY: 'k', FIREBASE_PROJECT_ID: 'p', APNS_KEY_P8: 'x', APNS_KEY_ID: 'k', APNS_TEAM_ID: 't' };
+  const out = await notify(entriesAlert, { env, fetch: f, accessToken: async () => 'tok', apns });
+  assert.equal(out.iosSent, 1);
+  assert.equal(calls.some((u) => /release_alert/.test(u)), false);
+});
+
 test('cleanNotifications keeps the entries kind', () => {
   assert.equal(cleanNotifications(entriesAlert)[0].kind, 'entries');
 });
