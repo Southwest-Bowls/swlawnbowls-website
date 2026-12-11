@@ -2782,7 +2782,8 @@
     var on = !!store('pushToken');
     return '<section class="settings" aria-labelledby="h-push"><h2 id="h-push">Tournament alerts</h2>' +
       '<p>Get a notice on this phone when something changes for a tournament, such as a new start time or results. You can turn this off at any time.</p>' +
-      '<div class="actions"><button class="btn' + (on ? ' btn--ghost' : '') + '" type="button" ' + (on ? 'data-push-off' : 'data-push-on') + '>' + (on ? 'Turn off alerts' : 'Turn on alerts') + '</button></div>' +
+      '<div class="actions"><button class="btn' + (on ? ' btn--ghost' : '') + '" type="button" ' + (on ? 'data-push-off' : 'data-push-on') + '>' + (on ? 'Turn off alerts' : 'Turn on alerts') + '</button>' +
+        (on ? '<button class="btn" type="button" data-push-test>Send me a test alert</button>' : '') + '</div>' +
       '<p class="footnote" id="push-msg" role="status">' + (on ? 'Alerts are on for this phone.' : '') + '</p></section>';
   }
   // Tapping an alert opens that tournament. Only addresses of the form /app/events/<id> are followed.
@@ -2791,7 +2792,7 @@
     if (!P || !P.addListener) return;
     P.addListener('pushNotificationActionPerformed', function (a) {
       var d = a && a.notification && a.notification.data, u = d && d.url;
-      if (typeof u === 'string' && (u === '/app/watch' || /^\/app\/(events|results)\/[a-z0-9-]{3,80}$/.test(u))) go(u);
+      if (typeof u === 'string' && (u === '/app' || u === '/app/watch' || /^\/app\/(events|results)\/[a-z0-9-]{3,80}$/.test(u))) go(u);
     });
   }
   function pushSay(t) { var m = document.getElementById('push-msg'); if (m) m.textContent = t; }
@@ -2810,6 +2811,29 @@
       P.addListener('registrationError', function () { pushSay('We couldn’t turn alerts on just now. Try again in a minute.'); });
       return P.register();
     }, function () { pushSay('We couldn’t turn alerts on just now. Try again in a minute.'); });
+  }
+  // Sends one test alert to this phone only. The server checks the sign-in and that this phone is the member's own.
+  var TEST_ALERT_SAYS = {
+    sent: 'Test alert sent. It should arrive on this phone in a few seconds.',
+    rate_limited: 'A test alert was just sent. Please wait a minute and try again.',
+    no_device: 'This phone is not set up for alerts. Turn alerts off and on again, then try once more.',
+    apns_not_set_up: 'Alerts for iPhones are not set up on our side yet, so we could not send the test. Please tell the webmaster.',
+    google_not_set_up: 'Alerts for Android phones are not set up on our side yet, so we could not send the test. Please tell the webmaster.',
+    not_signed_in: 'Please sign in again, then try the test once more.',
+    not_set_up: 'Alerts are not set up on our side yet, so we could not send the test. Please tell the webmaster.'
+  };
+  function pushTest() {
+    var tok = store('pushToken'), btn = document.querySelector('[data-push-test]');
+    if (!tok) { pushSay(TEST_ALERT_SAYS.no_device); return; }
+    if (btn) btn.disabled = true;
+    pushSay('Sending a test alert…');
+    var done = function (t) { pushSay(t); if (btn) btn.disabled = false; };
+    freshToken().then(function (t) {
+      if (!t) { done(TEST_ALERT_SAYS.not_signed_in); return; }
+      return fetch(siteUrl('/api/push/test'), { method: 'POST', cache: 'no-store', headers: { authorization: 'Bearer ' + t, 'content-type': 'application/json' }, body: JSON.stringify({ token: tok }) })
+        .then(function (r) { return r.json().catch(function () { return {}; }); })
+        .then(function (j) { done(TEST_ALERT_SAYS[j && j.result] || 'We could not send the test alert just now. Try again in a minute.'); });
+    }).catch(function () { done('We could not reach the server (no connection?). Try again in a minute.'); });
   }
   function pushTurnOff() {
     var tok = store('pushToken'), P = pushPlugin();
@@ -2883,6 +2907,7 @@
       }
       if (ev.target.closest('[data-push-on]')) { pushTurnOn(); return; }
       if (ev.target.closest('[data-push-off]')) { pushTurnOff(); return; }
+      if (ev.target.closest('[data-push-test]')) { pushTest(); return; }
       if (ev.target.closest('[data-clear-cache]')) {
         (window.caches ? caches.keys().then(function (ks) { return Promise.all(ks.map(function (k) { return caches.delete(k); })); }) : Promise.resolve())
           .then(function () { clearCopies(); toast('Offline copies cleared'); });
