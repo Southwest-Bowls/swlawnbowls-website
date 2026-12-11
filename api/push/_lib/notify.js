@@ -1,5 +1,6 @@
 // Sends tournament alerts to the phones that asked for them.
 // POST /api/push/notify   header: x-notify-secret   body: { notifications: [{ eventId, kind, title, body }] }
+// kind is changed | results | live | player | entries ("entries are open", sent once per tournament).
 // Safe by default: unless NOTIFY_LIVE is exactly "true" it only counts who WOULD get each alert.
 import crypto from 'node:crypto';
 import { apnsConfig, sendApns } from './apns.js';
@@ -17,7 +18,7 @@ export function cleanNotifications(list) {
   const id = (v) => (/^[a-z0-9-]{3,80}$/.test(String(v || '')) ? String(v) : '');
   return list.slice(0, 60).map((n) => ({
     eventId: String((n && n.eventId) || '').slice(0, 80),
-    kind: n && (n.kind === 'results' || n.kind === 'live' || n.kind === 'player') ? n.kind : 'changed',
+    kind: n && (n.kind === 'results' || n.kind === 'live' || n.kind === 'player' || n.kind === 'entries') ? n.kind : 'changed',
     resultId: id(n && n.resultId), forEvent: id(n && n.forEvent),
     title: String((n && n.title) || '').slice(0, 60),
     body: String((n && n.body) || '').slice(0, 200),
@@ -53,6 +54,10 @@ export async function notify(list, deps) {
   // and a phone that follows two players from one result gets one alert.
   items.sort((a, b) => (b.kind === 'player') - (a.kind === 'player'));
   const gotPlayer = new Set(), gotResult = new Set();
+  // "Entries are open" is sent once per tournament, ever. Each one is recorded in the database (claim_alert) just before
+  // it is sent; if the record cannot be made or checked, the alert is skipped rather than risk a second one.
+  const seenEntries = new Set(), claimed = [];
+  summary.skippedDuplicate = 0;
   for (const n of items) {
     let tokens = [...new Set(rows.filter((x) => x.event_id === n.eventId).map((x) => x.token))];
     if (n.kind === 'player') tokens = tokens.filter((t) => !gotResult.has(t + '|' + n.resultId));
@@ -60,6 +65,20 @@ export async function notify(list, deps) {
     if (n.kind === 'player') tokens.forEach((t) => { gotResult.add(t + '|' + n.resultId); gotPlayer.add(t + '|' + n.forEvent); });
     const entry = { eventId: n.eventId, kind: n.kind, devices: tokens.length };
     summary.alerts.push(entry);
+    if (n.kind === 'entries') {
+      if (seenEntries.has(n.eventId)) { entry.devices = 0; summary.skippedDuplicate++; continue; }
+      seenEntries.add(n.eventId);
+      if (live && tokens.length) {
+        const key = 'entries-open:' + n.eventId;
+        let got = null;
+        try {
+          const cr = await f(`${sb}/claim_alert`, { method: 'POST', headers: hdr, body: JSON.stringify({ p_key: key }) });
+          if (cr.ok) got = await cr.json();
+        } catch { /* cannot check: treated as not claimed */ }
+        if (got !== true) { entry.skipped = got === false ? 'already sent' : 'could not check'; entry.devices = 0; summary.skippedDuplicate++; continue; }
+        claimed.push(key);
+      }
+    }
     if (!live) continue;
     const url = n.kind === 'live' ? '/app/watch' : n.kind === 'player' ? `/app/results/${n.resultId}` : `/app/events/${n.eventId}`;
     for (const token of tokens) {
@@ -92,6 +111,12 @@ export async function notify(list, deps) {
     // The livestream job tries a whole alert again when "failed" is above zero. Count iPhone failures there only
     // when nothing at all got through, so an Apple problem never makes Android phones get the same alert twice.
     if (!summary.sent) summary.failed += summary.iosFailed;
+  }
+  // Nothing at all got through: give the "entries open" records back so a re-run can try again.
+  if (live && claimed.length && !summary.sent) {
+    for (const key of claimed) {
+      try { await f(`${sb}/release_alert`, { method: 'POST', headers: hdr, body: JSON.stringify({ p_key: key }) }); } catch { /* left recorded */ }
+    }
   }
   if (dead.length) {
     const gone = [...new Set(dead)];

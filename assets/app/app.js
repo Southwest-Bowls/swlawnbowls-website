@@ -2781,7 +2781,7 @@
     if (!pushPlugin() || !memberSession()) return '';
     var on = !!store('pushToken');
     return '<section class="settings" aria-labelledby="h-push"><h2 id="h-push">Tournament alerts</h2>' +
-      '<p>Get a notice on this phone when something changes for a tournament, such as a new start time or results. You can turn this off at any time.</p>' +
+      '<p>Get a notice on this phone when something changes for a tournament, such as a new start time, entries opening or results. You can turn this off at any time.</p>' +
       '<div class="actions"><button class="btn' + (on ? ' btn--ghost' : '') + '" type="button" ' + (on ? 'data-push-off' : 'data-push-on') + '>' + (on ? 'Turn off alerts' : 'Turn on alerts') + '</button>' +
         (on ? '<button class="btn" type="button" data-push-test>Send me a test alert</button>' : '') + '</div>' +
       '<p class="footnote" id="push-msg" role="status">' + (on ? 'Alerts are on for this phone.' : '') + '</p></section>';
