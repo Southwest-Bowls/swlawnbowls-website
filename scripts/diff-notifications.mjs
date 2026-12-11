@@ -87,7 +87,7 @@ export function diffNotifications(oldEvents, newEvents, oldResults, newResults, 
   for (const r of newResults || []) {
     if (seen.has(r.id)) continue;
     const eventIds = eventIdsOf(r), eventId = eventIds[0];
-    for (const id of eventIds) list.push({ eventId: id, kind: 'results', title: 'Results are in', body: `${titleOf.get(id) || nice(r)}: results have been posted.` });
+    for (const id of eventIds) list.push({ eventId: id, kind: 'results', resultId: r.id, title: 'Results are in', body: `${titleOf.get(id) || nice(r)}: results have been posted.` });
     // Players who placed: phones that follow them get their own alert (one per player, top three only)
     for (const p of podiumPlayers(r)) {
       list.push({ eventId: playerKey(p.name), kind: 'player', resultId: r.id, forEvent: eventId, title: `${p.name} placed ${ordinal(p.rank)}`, body: `${p.name} placed ${ordinal(p.rank)} in ${titleOf.get(eventId) || nice(r)}. Tap to see the results.` });

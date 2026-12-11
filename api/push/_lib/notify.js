@@ -53,7 +53,7 @@ export async function notify(list, deps) {
   // Player alerts go first. A phone that gets "X placed 1st" does not also get "Results are in" for the same event,
   // and a phone that follows two players from one result gets one alert.
   items.sort((a, b) => (b.kind === 'player') - (a.kind === 'player'));
-  const gotPlayer = new Set(), gotResult = new Set();
+  const gotPlayer = new Set(), gotResult = new Set(), gotPlayerFor = new Set();   // gotPlayerFor: phone|result, so a result linked to several events does not also send "Results are in"
   // "Entries are open" is sent once per tournament, ever. Each one is recorded in the database (claim_alert) just before
   // it is sent; if the record cannot be made or checked, the alert is skipped rather than risk a second one.
   const seenEntries = new Set(), claimed = [], delivered = new Map();   // delivered: claim key -> phones it reached
@@ -61,8 +61,8 @@ export async function notify(list, deps) {
   for (const n of items) {
     let tokens = [...new Set(rows.filter((x) => x.event_id === n.eventId).map((x) => x.token))];
     if (n.kind === 'player') tokens = tokens.filter((t) => !gotResult.has(t + '|' + n.resultId));
-    if (n.kind === 'results') tokens = tokens.filter((t) => !gotPlayer.has(t + '|' + n.eventId));
-    if (n.kind === 'player') tokens.forEach((t) => { gotResult.add(t + '|' + n.resultId); gotPlayer.add(t + '|' + n.forEvent); });
+    if (n.kind === 'results') tokens = tokens.filter((t) => !gotPlayer.has(t + '|' + n.eventId) && !(n.resultId && gotPlayerFor.has(t + '|' + n.resultId)));
+    if (n.kind === 'player') tokens.forEach((t) => { gotResult.add(t + '|' + n.resultId); gotPlayer.add(t + '|' + n.forEvent); gotPlayerFor.add(t + '|' + n.resultId); });
     const entry = { eventId: n.eventId, kind: n.kind, devices: tokens.length };
     summary.alerts.push(entry);
     if (n.kind === 'entries') {

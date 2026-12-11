@@ -44,11 +44,18 @@ console.log(`Draw alerts due: ${out.alerts.length}`);
 if (!out.alerts.length) process.exit(0);
 const url = process.env.NOTIFY_URL, secret = process.env.NOTIFY_SECRET;
 if (!url || !secret) { console.log('NOTIFY_URL / NOTIFY_SECRET not set: not sending.'); process.exit(0); }
-const r = await fetch(url, { method: 'POST', headers: { 'content-type': 'application/json', 'x-notify-secret': secret }, body: JSON.stringify({ notifications: out.alerts.map((x) => x.notification) }) });
-const text = await r.text();
-console.log('Site answered', r.status, text);
-if (!r.ok) process.exit(1);
-// Count a draw as sent only when the site really sent it (not a dry run, and not every delivery failing), so a failed one is tried again.
-let ans = {}; try { ans = JSON.parse(text); } catch { /* not JSON: do not record */ }
-if (!(ans.live === true && ans.failed === 0)) { console.log('Not recorded as sent (dry run or some deliveries failed): it will be tried again.'); process.exit(0); }
-save(out.alerts.map((x) => x.key));
+// One request per draw, so each answer is about that draw alone. A draw is recorded as sent when the site really sent it to
+// at least one phone (not a dry run). If only SOME phones failed, the draw is still recorded: trying it again every 15 minutes
+// would send it again to the phones that already got it, which is worse than a few phones missing one alert. It is tried
+// again only when every delivery failed (or the site could not be reached). A draw nobody had saved is recorded too.
+let bad = false;
+for (const x of out.alerts) {
+  const r = await fetch(url, { method: 'POST', headers: { 'content-type': 'application/json', 'x-notify-secret': secret }, body: JSON.stringify({ notifications: [x.notification] }) });
+  const text = await r.text();
+  console.log('Site answered', r.status, text);
+  if (!r.ok) { bad = true; continue; }
+  let ans = {}; try { ans = JSON.parse(text); } catch { /* not JSON: do not record */ }
+  if (ans.live === true && (ans.sent > 0 || !(ans.failed > 0))) save([x.key]);   // sent to someone, or nobody had it saved
+  else console.log(`Not recorded as sent for ${x.key} (dry run, or every delivery failed): it will be tried again.`);
+}
+if (bad) process.exit(1);

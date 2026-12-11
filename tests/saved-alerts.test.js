@@ -139,10 +139,10 @@ test('notify-draws script: first run is silent, a new draw is sent once, a dry r
   const events = [ev('alpha-2026', { liveScoring: { pubUrl: SHEET('a') } }), ev('beta-2026')];
   fs.writeFileSync(path.join(dir, 'events-data.json'), JSON.stringify({ events }));
   fs.writeFileSync(path.join(dir, 'results-data.json'), JSON.stringify({ tournaments: [] }));
-  let links = [{ event_id: 'alpha-2026', kind: 'draw', url: SHEET('a') }], live = false, posts = [];
+  let links = [{ event_id: 'alpha-2026', kind: 'draw', url: SHEET('a') }], live = false, posts = [], answer = null;
   const srv = http.createServer((req, res) => {
     if (req.url.startsWith('/rest/v1/event_links')) { res.setHeader('content-type', 'application/json'); res.end(JSON.stringify(links)); return; }
-    let b = ''; req.on('data', (c) => { b += c; }); req.on('end', () => { posts.push(JSON.parse(b)); res.setHeader('content-type', 'application/json'); res.end(JSON.stringify({ live, failed: 0, sent: 1, alerts: [] })); });
+    let b = ''; req.on('data', (c) => { b += c; }); req.on('end', () => { posts.push(JSON.parse(b)); res.setHeader('content-type', 'application/json'); res.end(JSON.stringify(answer || { live, failed: 0, sent: 1, alerts: [] })); });
   });
   await new Promise((r) => srv.listen(0, '127.0.0.1', r));
   const base = `http://127.0.0.1:${srv.address().port}`;
@@ -166,6 +166,29 @@ test('notify-draws script: first run is silent, a new draw is sent once, a dry r
     assert.equal(posts.length, 2);
     await runAsync();                                       // nothing left to send
     assert.equal(posts.length, 2);
-    assert.deepEqual(Object.keys(JSON.parse(fs.readFileSync(path.join(dir, '.draw-seen.json'), 'utf8')).seen).sort(), ['all-comers-open-pairs-2026', 'alpha-2026', 'beta-2026']);
+    // some phones fail, others get it: recorded, so the next run does not send it again to the phones that already got it
+    links = [...links, { event_id: 'gamma-2026', kind: 'draw', url: SHEET('g') }]; events.push(ev('gamma-2026'));
+    fs.writeFileSync(path.join(dir, 'events-data.json'), JSON.stringify({ events }));
+    answer = { live: true, failed: 2, sent: 3 };
+    await runAsync(); assert.equal(posts.length, 3);
+    await runAsync(); assert.equal(posts.length, 3);
+    // every delivery fails: tried again next time
+    links = [...links, { event_id: 'delta-2026', kind: 'draw', url: SHEET('d') }]; events.push(ev('delta-2026'));
+    fs.writeFileSync(path.join(dir, 'events-data.json'), JSON.stringify({ events }));
+    answer = { live: true, failed: 2, sent: 0 };
+    await runAsync(); await runAsync(); assert.equal(posts.length, 5);
+    assert.deepEqual(Object.keys(JSON.parse(fs.readFileSync(path.join(dir, '.draw-seen.json'), 'utf8')).seen).sort(), ['all-comers-open-pairs-2026', 'alpha-2026', 'beta-2026', 'gamma-2026']);
   } finally { srv.close(); }
+});
+
+test('player and results alerts for a result linked to several events: a phone gets the player alert only', async () => {
+  const events = [ev('a-open-2026'), ev('b-open-2026')];
+  const list = diffNotifications(events, events, [], [{ id: 'sw-open', eventId: ['a-open-2026', 'b-open-2026'], divisions: [{ name: 'Open', places: [{ rank: 1, names: 'Gary Belk' }] }] }]);
+  assert.ok(list.some((n) => n.kind === 'player') && list.filter((n) => n.kind === 'results').length === 2);
+  const rows = [{ token: 'follower', event_id: 'player--gary-belk', platform: 'android' }, { token: 'follower', event_id: 'b-open-2026', platform: 'android' }, { token: 'other', event_id: 'b-open-2026', platform: 'android' }];
+  const sent = [];
+  const f = async (u, o) => { if (u.endsWith('/devices_for_events')) return { ok: true, json: async () => rows }; if (u.includes('fcm')) { const b = JSON.parse(o.body).message; sent.push(b.token + ':' + b.notification.title); return { ok: true, text: async () => '' }; } return { ok: true, text: async () => '' }; };
+  await notify(list, { env, fetch: f, accessToken: async () => 'b' });
+  assert.deepEqual(sent.filter((x) => x.startsWith('follower')).length, 1);
+  assert.ok(sent.includes('other:Results are in'));
 });
