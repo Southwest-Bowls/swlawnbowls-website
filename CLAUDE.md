@@ -135,6 +135,8 @@ absence is deliberate.
   that do not exist. Always reconcile index against disk when you are done.
 - `scripts/create-swd-forms.gs` — Apps Script that creates the four Google
   Forms. Run once in script.google.com.
+- `scripts/rollover-events.mjs` — makes next year's tournament entries from this year's in
+  `events-data.json` (dry run by default, `--write` to save). Read `docs/ROLLOVER.md` first.
 - `scripts/attach-form.py` — puts a created form into its page.
   `--list` shows which pages still need one.
 

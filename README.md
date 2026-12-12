@@ -69,7 +69,7 @@ members are at [/get-the-app](https://www.swlawnbowls.org/get-the-app).
 | `photos/` | Tournament photos, page images and the rescued results archive |
 | `pdfs/` | Entry forms, conditions of play and policies |
 | `api/` | Serverless functions: the calendar feed, agenda PDF, live scoring |
-| `scripts/` | One-off maintenance tools: archive rescue, Google Forms setup |
+| `scripts/` | Maintenance tools: archive rescue, Google Forms setup, yearly tournament rollover ([docs/ROLLOVER.md](docs/ROLLOVER.md)) |
 | `docs/` | Schemas, form links, accounts and handover notes |
 | `vercel.json` | Every public address, and the forwards from old Squarespace links |
 
