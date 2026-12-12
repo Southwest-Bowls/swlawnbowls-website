@@ -259,9 +259,9 @@ test('if adding the ordinary change fails after the ignored draft was removed, a
 
 test('after a save, the version used for the next conflict check is the one our own write returned, not one read later', async () => {
   const ui = load(), T2 = '2026-12-11T10:05:00+00:00', T3 = '2026-12-11T10:06:00+00:00';
-  let dbVersion = T1, poisoned = false;   // dbVersion: what the database holds; another director moves it to T3 between our two saves
+  let dbVersion = T1, poisoned = false;   // dbVersion: what the database holds. Our write returns T2; the other director's save (T3) lands right after it
   const h = harness({ rows: ROWS, onRequest: (m, p, body) => {
-    if (m === 'PATCH') { if (!p.includes('updated_at=eq.' + encodeURIComponent(dbVersion))) return []; dbVersion = T2; return [{ event_id: 'future-event-2099', is_new: false, hidden: false, fields: body.fields, updated_at: T2 }]; }
+    if (m === 'PATCH') { if (!p.includes('updated_at=eq.' + encodeURIComponent(dbVersion))) return []; dbVersion = T3; return [{ event_id: 'future-event-2099', is_new: false, hidden: false, fields: body.fields, updated_at: T2 }]; }
     if (m === 'GET' && /select=updated_at/.test(p)) return [{ updated_at: dbVersion }];
     if (m === 'GET' && poisoned) return [{ event_id: 'future-event-2099', is_new: false, hidden: false, fields: { fee: 'THEIRS' }, updated_at: dbVersion }];   // any full table read now would show their newer row
     return undefined;
@@ -271,7 +271,6 @@ test('after a save, the version used for the next conflict check is the one our 
   typeInto(h, 'fee', '$99'); await click(h, ['[data-ee-save]', 'x']); await flush();
   assert.strictEqual(h.toasts[h.toasts.length - 1][0], 'Saved');
   const getsAfterSave = h.requests.filter((r) => r.method === 'GET').length;
-  dbVersion = T3;   // the other director saves now
   typeInto(h, 'fee', '$120'); await click(h, ['[data-ee-save]', 'x']); await flush();
   const patches = h.requests.filter((r) => r.method === 'PATCH');
   assert.ok(patches[1].p.includes('updated_at=eq.' + encodeURIComponent(T2)), 'the second save is guarded by the version our first save produced');
