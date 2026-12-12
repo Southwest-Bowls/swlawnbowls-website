@@ -9,7 +9,7 @@
 // sign-in check and a fake PayPal. Nothing is sent to Supabase, PayPal, Vercel or any other service, and nothing is
 // written to disk. Stop it with Ctrl+C and everything is forgotten.
 //
-// It is a stand-in, not the real thing. The real database rules are in member-platform/supabase/0021_in_app_entries.sql
+// It is a stand-in, not the real thing. The real database rules are in member-platform/supabase/0022_in_app_entries.sql
 // and are tested in member-platform/tests/in-app-entries-rls.test.js.
 import http from 'node:http';
 import fs from 'node:fs';

@@ -12,7 +12,7 @@
                /app/entries/<id>            one entry: status and badge
                /app/entries/<id>/paypal     where PayPal sends the person back
                /app/entries/for/<event id>  the director's list
-   Data:       member-platform/supabase/0021_in_app_entries.sql (read under row-level security)
+   Data:       member-platform/supabase/0022_in_app_entries.sql (read under row-level security)
                /api/entries/<action>         the one entry function (create, order, capture, status)
    Money:      the person approves the payment on PayPal's own page. No card details are ever typed here,
                and this code never sees them. Nothing here refunds: only a director records a refund

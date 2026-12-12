@@ -4575,7 +4575,7 @@
      only when someone opens one, so nothing extra downloads while the flag is off. Rules: assets/app/entry-logic.js,
      badge drawing: assets/app/entry-badge.js. Addresses: /app/events/<id>/enter, /app/entries, /app/entries/<id>,
      /app/entries/<id>/paypal (where PayPal sends people back), /app/entries/for/<event id> (directors).
-     Data: SQL 0021_in_app_entries.sql, and the one function api/entries/[action].js.
+     Data: SQL 0022_in_app_entries.sql, and the one function api/entries/[action].js.
      --------------------------------------------------------------- */
   var entryLoading = null;
   function entryModule() {

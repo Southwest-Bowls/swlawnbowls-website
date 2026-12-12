@@ -1,4 +1,4 @@
-// Row-level security for in-app entries (member-platform/supabase/0021_in_app_entries.sql), tested on a local
+// Row-level security for in-app entries (member-platform/supabase/0022_in_app_entries.sql), tested on a local
 // in-memory Postgres (PGlite) with made-up people. Nothing here touches Supabase or any real database.
 // Supabase's own pieces (the auth schema, auth.uid(), the anon/authenticated roles and their default table rights)
 // are stood in for below, the same way as score-entry-rls.test.js.
@@ -31,7 +31,7 @@ async function setup() {
   const s7 = fs.readFileSync(path.join(SQL_DIR, '0007_event_links.sql'), 'utf8');
   await db.exec(s7.slice(s7.indexOf('create table if not exists public.link_admins'), s7.indexOf('create table if not exists public.event_links')));
   await db.query('insert into public.link_admins (email) values ($1)', [EMAIL.dir]);
-  await db.exec(fs.readFileSync(path.join(SQL_DIR, '0021_in_app_entries.sql'), 'utf8'));
+  await db.exec(fs.readFileSync(path.join(SQL_DIR, '0022_in_app_entries.sql'), 'utf8'));
   return db;
 }
 // Run one statement as a signed-in person (or signed out, or as the server), the way requests arrive.

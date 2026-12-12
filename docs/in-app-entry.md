@@ -41,7 +41,7 @@ Cancel, failure and coming back: cancelling at PayPal shows **You did not pay. Y
 | `api/entries/_lib/inapp-store.js` | Memory store (tests, preview), database store over REST (draft), sign-in check |
 | `api/entries/_lib/paypal.js` | The existing PayPal Orders v2 client, sandbox only. One small addition: return and cancel addresses can be passed in |
 | `api/entries/_lib/service.js`, `store.js`, `mailer.js`, `fee.js`, `config.js` | The earlier receipt-token backend. Its five handler files (create, order, capture, status, webhook) were removed to make room for the one function; the library code and its 70 tests stay, and the new code reuses its fee, date, event and PayPal-error helpers. It can be retired later |
-| `member-platform/supabase/0021_in_app_entries.sql` | Tables and row-level security. NOT applied |
+| `member-platform/supabase/0022_in_app_entries.sql` | Tables and row-level security. NOT applied |
 | `assets/app/entry-logic.js` | Rules and words for the screens, badge layout, export (testable) |
 | `assets/app/entry.js`, `entry.css` | The screens |
 | `assets/app/entry-badge.js` | Draws the badge to a picture on the phone |
@@ -59,7 +59,7 @@ Deployed functions today: 10 (`agenda.pdf`, `check-capacity`, `events`, `health`
 
 ## Switching it on (all of these, in this order; none done)
 
-1. **Apply the database file.** Review `member-platform/supabase/0021_in_app_entries.sql`, then run it as one file in the Supabase SQL Editor. It needs `public.is_link_admin()` from 0007. Add each director's sign-in email to `link_admins` (Anne's too).
+1. **Apply the database file.** Review `member-platform/supabase/0022_in_app_entries.sql`, then run it as one file in the Supabase SQL Editor. It needs `public.is_link_admin()` from 0007. Add each director's sign-in email to `link_admins` (Anne's too).
 2. **Vercel environment variables** (names only; values go in the Vercel dashboard, never in git or chat):
    - `ENTRIES_IN_APP` = `on` (the function answers "not switched on" otherwise)
    - `SUPABASE_URL`, `SUPABASE_SERVICE_ROLE_KEY` (server only), `SUPABASE_ANON_KEY` (the public key, used only to check who is signed in)

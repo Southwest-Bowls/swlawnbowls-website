@@ -242,7 +242,7 @@ test('the sign-in check asks the auth service with only the public key', async (
 const FILES = [
   'api/entries/[action].js', 'api/entries/_lib/router.js', 'api/entries/_lib/inapp.js', 'api/entries/_lib/inapp-store.js',
   'assets/app/entry-logic.js', 'assets/app/entry.js', 'assets/app/entry-badge.js', 'assets/app/entry.css',
-  'member-platform/supabase/0021_in_app_entries.sql', 'docs/in-app-entry.md',
+  'member-platform/supabase/0022_in_app_entries.sql', 'docs/in-app-entry.md',
 ];
 
 test('no keys, secrets, tokens or PayPal client ids are written in the entry code, migration or doc', () => {

@@ -1,7 +1,7 @@
 // Storage for in-app entries.
 //   createMemoryInAppStore   the tested reference. Forgets everything when the process ends (tests, local preview only).
 //   createRestInAppStore     talks to the Supabase REST interface with the SERVER key, for the tables in
-//                            member-platform/supabase/0021_in_app_entries.sql. DRAFT: never run against a real database.
+//                            member-platform/supabase/0022_in_app_entries.sql. DRAFT: never run against a real database.
 // Both give the same answers. Entries are plain objects with camelCase names.
 //
 // Contract (all async):
