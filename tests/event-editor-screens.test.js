@@ -256,3 +256,26 @@ test('if adding the ordinary change fails after the ignored draft was removed, a
   assert.deepStrictEqual(h.requests.filter((r) => r.method !== 'GET').map((r) => r.method), ['DELETE', 'POST', 'POST'], 'no second DELETE');
   assert.strictEqual(h.toasts[h.toasts.length - 1][0], 'Saved');
 });
+
+test('after a save, the version used for the next conflict check is the one our own write returned, not one read later', async () => {
+  const ui = load(), T2 = '2026-12-11T10:05:00+00:00', T3 = '2026-12-11T10:06:00+00:00';
+  let dbVersion = T1, poisoned = false;   // dbVersion: what the database holds; another director moves it to T3 between our two saves
+  const h = harness({ rows: ROWS, onRequest: (m, p, body) => {
+    if (m === 'PATCH') { if (!p.includes('updated_at=eq.' + encodeURIComponent(dbVersion))) return []; dbVersion = T2; return [{ event_id: 'future-event-2099', is_new: false, hidden: false, fields: body.fields, updated_at: T2 }]; }
+    if (m === 'GET' && /select=updated_at/.test(p)) return [{ updated_at: dbVersion }];
+    if (m === 'GET' && poisoned) return [{ event_id: 'future-event-2099', is_new: false, hidden: false, fields: { fee: 'THEIRS' }, updated_at: dbVersion }];   // any full table read now would show their newer row
+    return undefined;
+  } });
+  await ui.formScreen(h.host, new URLSearchParams(''), 'future-event-2099'); await flush();
+  poisoned = true;
+  typeInto(h, 'fee', '$99'); await click(h, ['[data-ee-save]', 'x']); await flush();
+  assert.strictEqual(h.toasts[h.toasts.length - 1][0], 'Saved');
+  const getsAfterSave = h.requests.filter((r) => r.method === 'GET').length;
+  dbVersion = T3;   // the other director saves now
+  typeInto(h, 'fee', '$120'); await click(h, ['[data-ee-save]', 'x']); await flush();
+  const patches = h.requests.filter((r) => r.method === 'PATCH');
+  assert.ok(patches[1].p.includes('updated_at=eq.' + encodeURIComponent(T2)), 'the second save is guarded by the version our first save produced');
+  assert.strictEqual(h.toasts[h.toasts.length - 1][0], 'Could not save'); assert.match(h.toasts[h.toasts.length - 1][1], /Someone else changed this tournament/);
+  assert.ok(h.requests.filter((r) => r.method === 'GET').length - getsAfterSave <= 1, 'only the one check read after a refused write; no reload that adopts their version silently');
+  assert.ok(!/THEIRS/.test(h.rootEl.innerHTML), 'their values are not mixed into the form without the director choosing to load them');
+});

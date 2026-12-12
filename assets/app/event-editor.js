@@ -392,7 +392,14 @@
           host.refreshEvents();
           host.toast('Saved', hidden && isNew ? 'It is a draft: members cannot see it yet.' : 'Members will see it the next time they open the app.');
           if (!id) { host.go('/app/edit/' + theId, true); return; }
-          return load(host).then(function (S2) { if (rootEl !== host.view) return; S = S2; row = rowOf(S, id); draw(); });
+          // Keep the version used for the next conflict check together with the values it belongs to: take it from our own write
+          // (what the database stored), and do not read the table again. If someone else saves after us, the next Save is refused
+          // as a conflict instead of quietly replacing their change with these values.
+          row = Object.assign({}, row || {}, { event_id: theId, is_new: isNew, hidden: isNew ? hidden : false, fields: v.clean }, res[0]);
+          S.rows = S.rows.filter(function (x) { return x.event_id !== theId; }).concat([row]);
+          S.merged = L.mergeOverrides({ events: S.base }, S.rows, { includeHidden: true }).events;
+          ev = isNew ? L.applyFields(L.skeletonEvent(theId), L.sanitizeFields(row.fields)) : mergedOf(S, id) || ev;
+          draw();
         }).catch(function (e) { if (e && e.status === 409) showConflict(); host.toast('Could not save', words(e)); }).then(function () { saving = false; btn.disabled = false; });
       }
       function revert(btn) {
@@ -404,7 +411,7 @@
           host.refreshEvents();
           if (isNew) { host.toast('Deleted'); host.go('/app/edit'); return; }
           host.toast('Back to the original');
-          return load(host).then(function (S2) { if (rootEl !== host.view) return; S = S2; row = null; ev = mergedOf(S, id); F = L.formValues(ev); errs = {}; draw(); });
+          return load(host).then(function (S2) { if (rootEl !== host.view) return; S = S2; row = rowOf(S, id); ev = mergedOf(S, id); F = L.formValues(ev); errs = {}; draw(); });   // the row and the values come from the same read
         }).catch(function (e) { btn.disabled = false; if (e && e.status === 409) showConflict(); host.toast('Could not remove', words(e)); });
       }
       draw();
