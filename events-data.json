@@ -3151,6 +3151,3060 @@
         "height": 1800,
         "width": "100%"
       }
+    },
+    {
+      "id": "vet-novice-mix-match-triples-2027",
+      "title": "2027 SWD Vet/Novice Mix/Match Triples",
+      "subtitle": "Women's Sponsored",
+      "date": "Date to be confirmed",
+      "time": "8:00 AM – 5:00 PM",
+      "schedule": [
+        "8:00 AM — Green open for practice",
+        "8:15 AM — Check-in",
+        "8:45 AM — Announcements and trial ends",
+        "9:00 AM — Games begin"
+      ],
+      "format": "triples",
+      "formatDetails": "Four 12-end games, 2-bowl triples · Skip / Vice / Lead",
+      "club": {
+        "name": "Santa Anita Bowling Green Club",
+        "address": "405 S Santa Anita Ave, Arcadia, CA 91007",
+        "mapUrl": "https://www.google.com/maps/search/?api=1&query=405+S+Santa+Anita+Ave+Arcadia+CA+91007"
+      },
+      "fee": "$45/team",
+      "rules": [
+        "Teams to consist of 3 players, including at least 1 woman and 1 novice",
+        "All players must be Bowls USA members",
+        "If there are enough entries for more than 1 green, they shall be played as individual tournaments with each green having its own winners",
+        "Shirts must have sleeves and collars, no cutoffs",
+        "Teams must match colors for tops and bottoms",
+        "Bring your own lunch and water bottle — Santa Anita will provide limited hospitality",
+        "Every effort will be made to keep entry numbers even"
+      ],
+      "noviceDefinition": "A bowler who joined a club or division for the first time ever, less than two years (24 months) before the scheduled event. If you started bowling on or after April 1, 2024, you are still a novice.",
+      "livestreamNotice": "There may be livestreaming at this event. By entering, you are consenting to be livestreamed.",
+      "contact": {
+        "name": "Anne Nunes",
+        "phone": "714-267-0767",
+        "email": "anne.nunes@roadrunner.com",
+        "mailTo": "Anne Nunes, 427 Tidland Cir, Placentia, CA 92870"
+      },
+      "deadline": "Details for 2027 are being confirmed. The flyer will be posted here when it is ready.",
+      "entriesStatus": "upcoming",
+      "flyer": {
+        "externalUrl": "",
+        "localPath": "",
+        "type": "pdf"
+      },
+      "cops": {
+        "externalUrl": "",
+        "localPath": ""
+      },
+      "paypal": {
+        "system": "none"
+      },
+      "entries": {
+        "pubUrl": "",
+        "height": 400
+      },
+      "liveScoring": {
+        "pubUrl": "",
+        "height": 1800,
+        "width": "100%"
+      }
+    },
+    {
+      "id": "womens-novice-singles-2027",
+      "title": "2027 SWD Women's Novice Singles",
+      "subtitle": null,
+      "date": "Sunday, June 27, 2027",
+      "time": "8:00 AM – 5:00 PM",
+      "schedule": [
+        "8:00 AM — Green open for practice",
+        "8:45 AM — Announcements and trial ends",
+        "9:00 AM — Games begin"
+      ],
+      "format": "singles",
+      "formatDetails": "Three 15-point games · Singles",
+      "club": {
+        "name": "Newport Harbor Lawn Bowling Club",
+        "address": "1550 Crown Drive, Corona Del Mar, CA 92625",
+        "phone": "949-640-1022",
+        "mapUrl": "https://www.google.com/maps/search/?api=1&query=1550+Crown+Drive+Corona+Del+Mar+CA+92625"
+      },
+      "fee": "$15/player",
+      "rules": [
+        "All players must be Bowls USA members",
+        "Shirts must have sleeves and collars, no cutoff bottoms",
+        "Teams must match in color of shirts and bottoms",
+        "Bring your lunch and water bottle — Newport will provide hospitality",
+        "Every effort will be made to keep entry numbers even"
+      ],
+      "noviceDefinition": "A bowler who joined a club or division for the first time ever, less than two years (24 months) before the scheduled event. If you started bowling on or after April 1, 2024, you are still a novice.",
+      "livestreamNotice": "There may be livestreaming at this event. By entering, you are consenting to be livestreamed.",
+      "contact": {
+        "name": "Anne Nunes",
+        "phone": "714-267-0767",
+        "email": "anne.nunes@roadrunner.com",
+        "mailTo": "Anne Nunes, 427 Tidland Cir, Placentia, CA 92870"
+      },
+      "deadline": "Details for 2027 are being confirmed. The flyer will be posted here when it is ready.",
+      "entriesStatus": "upcoming",
+      "flyer": {
+        "externalUrl": "",
+        "localPath": "",
+        "type": "pdf"
+      },
+      "cops": {
+        "externalUrl": "",
+        "localPath": ""
+      },
+      "paypal": {
+        "system": "none"
+      },
+      "entries": {
+        "pubUrl": "",
+        "height": 400
+      },
+      "liveScoring": {
+        "pubUrl": "",
+        "height": 1800,
+        "width": "100%"
+      }
+    },
+    {
+      "id": "mens-novice-singles-2027",
+      "title": "2027 SWD Men's Novice Singles",
+      "subtitle": null,
+      "date": "Sunday, June 27, 2027",
+      "time": "8:30 AM – 5:00 PM",
+      "schedule": [
+        "8:30 AM — Check-in",
+        "8:45 AM — Announcements",
+        "9:00 AM Sharp — Start"
+      ],
+      "format": "singles",
+      "formatDetails": "3 × 15-point games (format dependent on number of entries)",
+      "club": {
+        "name": "Newport Harbor Lawn Bowling Club",
+        "address": "1550 Crown Drive, Corona Del Mar, CA 92625",
+        "phone": "949-640-1022",
+        "mapUrl": "https://www.google.com/maps/search/?api=1&query=1550+Crown+Drive+Corona+Del+Mar+CA+92625"
+      },
+      "fee": "$20",
+      "rules": [
+        "Prizes based on the number of entries",
+        "Bring your own lunch and water. Newport will provide some hospitality"
+      ],
+      "noviceDefinition": "A bowler who joined a club or division for the first time ever, less than two years (24 months) before the scheduled event. If you started bowling on or after April 1, 2024, you are still a novice.",
+      "livestreamNotice": "There may be livestreaming at this event. By entering, you are consenting to be livestreamed.",
+      "contact": {
+        "name": "Bill Brault",
+        "mailTo": "Bill Brault, 427 Tidland Cir, Placentia, CA 92870",
+        "payableTo": "SW Division Bowls USA"
+      },
+      "deadline": "Details for 2027 are being confirmed. The flyer will be posted here when it is ready.",
+      "entriesStatus": "upcoming",
+      "flyer": {
+        "externalUrl": "",
+        "localPath": "",
+        "type": "pdf"
+      },
+      "cops": {
+        "externalUrl": "",
+        "localPath": ""
+      },
+      "paypal": {
+        "system": "none"
+      },
+      "entries": {
+        "pubUrl": "",
+        "height": 400
+      },
+      "liveScoring": {
+        "pubUrl": "",
+        "height": 1800,
+        "width": "100%"
+      }
+    },
+    {
+      "id": "joe-siegman-pairs-2027",
+      "title": "2027 Joe Siegman Pairs",
+      "subtitle": null,
+      "date": "Saturday, May 1, 2027",
+      "time": "9:00 AM – 5:00 PM",
+      "schedule": [
+        "8:00 AM — Light breakfast",
+        "8:30 AM — Registration",
+        "9:00 AM — Play begins"
+      ],
+      "format": "pairs",
+      "formatDetails": "4 bowls, 4 × 10 ends · Open to all men/women mix or match teams",
+      "club": {
+        "name": "Beverly Hills Lawn Bowling Club",
+        "address": "401 S Roxbury Dr, Beverly Hills, CA 90212",
+        "mapUrl": "https://www.google.com/maps/search/?api=1&query=401+S+Roxbury+Dr+Beverly+Hills+CA+90212"
+      },
+      "fee": "$100/team",
+      "rules": [
+        "Entry fee $100 per team",
+        "Prize money total $2,000",
+        "Winners $1,200 · 2nd place $500 · 3rd place $300",
+        "Individual medals for all winners",
+        "Lunch provided"
+      ],
+      "noviceDefinition": "",
+      "livestreamNotice": "",
+      "contact": {},
+      "deadline": "Details for 2027 are being confirmed. The flyer will be posted here when it is ready.",
+      "entriesStatus": "upcoming",
+      "flyer": {
+        "externalUrl": "",
+        "localPath": "",
+        "type": "pdf"
+      },
+      "cops": {
+        "externalUrl": "",
+        "localPath": ""
+      },
+      "paypal": {
+        "system": "none"
+      },
+      "entries": {
+        "pubUrl": "",
+        "height": 400
+      },
+      "liveScoring": {
+        "pubUrl": "",
+        "height": 1800,
+        "width": "100%"
+      }
+    },
+    {
+      "id": "friendly-valley-mix-match-triples-2027",
+      "title": "2027 Friendly Valley Mix/Match Triples",
+      "subtitle": null,
+      "date": "Saturday, May 15, 2027",
+      "time": "9:00 AM – 5:00 PM",
+      "schedule": [
+        "8:15 AM — Check-in",
+        "9:00 AM — Play starts",
+        "5:00 PM — Play ends"
+      ],
+      "format": "triples",
+      "formatDetails": "Mix/Match Triples · Four 10-end games",
+      "club": {
+        "name": "Friendly Valley Lawn Bowling Club",
+        "address": "Santa Clarita, CA",
+        "mapUrl": "https://www.google.com/maps/search/?api=1&query=Friendly+Valley+Lawn+Bowling+Club+Santa+Clarita+CA"
+      },
+      "fee": "",
+      "rules": [],
+      "noviceDefinition": "",
+      "livestreamNotice": "",
+      "contact": {},
+      "deadline": "Details for 2027 are being confirmed. The flyer will be posted here when it is ready.",
+      "entriesStatus": "upcoming",
+      "flyer": {
+        "externalUrl": "",
+        "localPath": "",
+        "type": "pdf"
+      },
+      "cops": {
+        "externalUrl": "",
+        "localPath": ""
+      },
+      "paypal": {
+        "system": "none"
+      },
+      "entries": {
+        "pubUrl": "",
+        "height": 400
+      },
+      "liveScoring": {
+        "pubUrl": "",
+        "height": 1800,
+        "width": "100%"
+      }
+    },
+    {
+      "id": "jack-beckley-friendship-tournament-2027",
+      "title": "25th Jack Beckley Friendship Tournament",
+      "subtitle": null,
+      "date": "Sunday, May 2, 2027",
+      "time": "9:00 AM – 5:00 PM",
+      "schedule": [
+        "8:15 AM — Gates open",
+        "8:45 AM — Scorecards",
+        "9:00 AM — Games start",
+        "Lunch after the second game"
+      ],
+      "format": "",
+      "formatDetails": "Mixed rinks · 2 bowls · four 10-end games",
+      "club": {
+        "name": "Santa Monica Lawn Bowling Club",
+        "address": "1642 7th St, Santa Monica, CA 90401",
+        "mapUrl": "https://www.google.com/maps/search/?api=1&query=Santa+Monica+Lawn+Bowling+Club"
+      },
+      "fee": "",
+      "rules": [],
+      "noviceDefinition": "",
+      "livestreamNotice": "",
+      "contact": {},
+      "deadline": "Details for 2027 are being confirmed. The flyer will be posted here when it is ready.",
+      "entriesStatus": "upcoming",
+      "flyer": {
+        "externalUrl": "",
+        "localPath": "",
+        "type": "pdf"
+      },
+      "cops": {
+        "externalUrl": "",
+        "localPath": ""
+      },
+      "paypal": {
+        "system": "none"
+      },
+      "entries": {
+        "pubUrl": "",
+        "height": 400
+      },
+      "liveScoring": {
+        "pubUrl": "",
+        "height": 1800,
+        "width": "100%"
+      }
+    },
+    {
+      "id": "bhlbc-disney-pairs-2027",
+      "title": "2027 BHLBC Disney Pairs Tournament",
+      "subtitle": null,
+      "date": "Sunday, May 16, 2027",
+      "time": "9:00 AM – 5:00 PM",
+      "schedule": [
+        "8:30 AM — Registration",
+        "9:00 AM — Play starts"
+      ],
+      "format": "pairs",
+      "formatDetails": "Pairs · 4 bowls · four 10-end games",
+      "club": {
+        "name": "Beverly Hills Lawn Bowling Club",
+        "address": "401 S Roxbury Dr, Beverly Hills, CA 90212",
+        "mapUrl": "https://www.google.com/maps/search/?api=1&query=401+S+Roxbury+Dr+Beverly+Hills+CA+90212"
+      },
+      "fee": "",
+      "rules": [],
+      "noviceDefinition": "",
+      "livestreamNotice": "",
+      "contact": {},
+      "deadline": "Details for 2027 are being confirmed. The flyer will be posted here when it is ready.",
+      "entriesStatus": "upcoming",
+      "flyer": {
+        "externalUrl": "",
+        "localPath": "",
+        "type": "pdf"
+      },
+      "cops": {
+        "externalUrl": "",
+        "localPath": ""
+      },
+      "paypal": {
+        "system": "none"
+      },
+      "entries": {
+        "pubUrl": "",
+        "height": 400
+      },
+      "liveScoring": {
+        "pubUrl": "",
+        "height": 1800,
+        "width": "100%"
+      }
+    },
+    {
+      "id": "john-clark-2-bowls-triples-2027",
+      "title": "2027 John Clark 2-Bowl Mixed Triples",
+      "subtitle": null,
+      "date": "Sunday, July 11, 2027",
+      "time": "9:00 AM – 5:00 PM",
+      "schedule": [
+        "8:40 AM — Announcements",
+        "9:00 AM — Game 1 (trial ends before it)",
+        "10:00 AM — Game 2",
+        "11:00 AM — Game 3",
+        "Lunch after the third game",
+        "1:00 PM — Game 4 (around)"
+      ],
+      "format": "triples",
+      "formatDetails": "Mixed triples · 2 bowls · four 45-minute games",
+      "club": {
+        "name": "Hermosa Beach Lawn Bowling Club",
+        "address": "",
+        "mapUrl": ""
+      },
+      "fee": "",
+      "rules": [],
+      "noviceDefinition": "",
+      "livestreamNotice": "",
+      "contact": {},
+      "deadline": "Details for 2027 are being confirmed. The flyer will be posted here when it is ready.",
+      "entriesStatus": "upcoming",
+      "flyer": {
+        "externalUrl": "",
+        "localPath": "",
+        "type": "pdf"
+      },
+      "cops": {
+        "externalUrl": "",
+        "localPath": ""
+      },
+      "paypal": {
+        "system": "none"
+      },
+      "entries": {
+        "pubUrl": "",
+        "height": 400
+      },
+      "liveScoring": {
+        "pubUrl": "",
+        "height": 1800,
+        "width": "100%"
+      }
+    },
+    {
+      "id": "truvic-seniors-3-bowls-pairs-2027",
+      "title": "2027 TRUVIC Seniors 3 Bowls Pairs",
+      "subtitle": null,
+      "date": "Saturday, July 17, 2027",
+      "time": "9:00 AM – 5:00 PM",
+      "schedule": [
+        "8:30 AM — Registration",
+        "9:00 AM — Play begins",
+        "Lunch provided"
+      ],
+      "format": "pairs",
+      "formatDetails": "Seniors pairs · 3 bowls · 4 × 10 ends",
+      "club": {
+        "name": "Beverly Hills Lawn Bowling Club",
+        "address": "401 S Roxbury Dr, Beverly Hills, CA 90212",
+        "mapUrl": "https://www.google.com/maps/search/?api=1&query=401+S+Roxbury+Dr+Beverly+Hills+CA+90212"
+      },
+      "fee": "",
+      "rules": [],
+      "noviceDefinition": "",
+      "livestreamNotice": "",
+      "contact": {},
+      "deadline": "Details for 2027 are being confirmed. The flyer will be posted here when it is ready.",
+      "entriesStatus": "upcoming",
+      "flyer": {
+        "externalUrl": "",
+        "localPath": "",
+        "type": "pdf"
+      },
+      "cops": {
+        "externalUrl": "",
+        "localPath": ""
+      },
+      "paypal": {
+        "system": "none"
+      },
+      "entries": {
+        "pubUrl": "",
+        "height": 400
+      },
+      "liveScoring": {
+        "pubUrl": "",
+        "height": 1800,
+        "width": "100%"
+      }
+    },
+    {
+      "id": "swd-womens-singles-katy-stone-2027",
+      "title": "2027 SWD Women's Singles",
+      "subtitle": "Women's Sponsored",
+      "date": "Date to be confirmed",
+      "time": "8:00 AM – 5:00 PM",
+      "schedule": [
+        "8:00 AM — Green open for practice",
+        "8:45 AM — Announcements and trial ends"
+      ],
+      "format": "singles",
+      "formatDetails": "Singles · 4 games of two 7-end sets",
+      "club": {
+        "name": "Long Beach Lawn Bowling Club",
+        "address": "1109 Federation Dr, Long Beach, CA 90804",
+        "mapUrl": "https://www.google.com/maps/search/?api=1&query=1109+Federation+Dr,+Long+Beach,+CA+90804"
+      },
+      "fee": "$30 per player",
+      "rules": [],
+      "noviceDefinition": "",
+      "livestreamNotice": "There may be livestreaming at this event. By entering, you are consenting to be livestreamed.",
+      "contact": {
+        "name": "Anne Nunes",
+        "phone": "714-267-0767",
+        "email": "anne.nunes@roadrunner.com",
+        "mailTo": "Anne Nunes, 427 Tidland Cir, Placentia, CA 92870"
+      },
+      "deadline": "Details for 2027 are being confirmed. The flyer will be posted here when it is ready.",
+      "entriesStatus": "upcoming",
+      "flyer": {
+        "externalUrl": "",
+        "localPath": "",
+        "type": "pdf"
+      },
+      "cops": {
+        "externalUrl": "",
+        "localPath": ""
+      },
+      "paypal": {
+        "system": "none"
+      },
+      "entries": {
+        "pubUrl": "",
+        "height": 400
+      },
+      "liveScoring": {
+        "pubUrl": "",
+        "height": 1800,
+        "width": "100%"
+      }
+    },
+    {
+      "id": "mens-novice-pairs-2027",
+      "title": "2027 SWD Men's Novice Pairs",
+      "subtitle": "Men's Sponsored",
+      "date": "Saturday, July 24, 2027",
+      "time": "8:00 AM – 5:00 PM",
+      "schedule": [
+        "8:30 AM — Check-in",
+        "8:45 AM — Announcements",
+        "9:00 AM — Start (sharp)"
+      ],
+      "format": "pairs",
+      "formatDetails": "Pairs · Skip / Lead · four 10-end games (format depends on entries)",
+      "club": {
+        "name": "Newport Harbor Lawn Bowling Club",
+        "address": "1550 Crown Dr N, Newport Beach, CA 92625",
+        "mapUrl": "https://www.google.com/maps/search/?api=1&query=1550+Crown+Dr+N,+Newport+Beach,+CA+92625"
+      },
+      "fee": "$40",
+      "rules": [],
+      "noviceDefinition": "A bowler who joined a club or division for the first time ever, less than two years (24 months) before the scheduled event.",
+      "livestreamNotice": "There may be livestreaming at this event. By entering, you are consenting to be livestreamed.",
+      "contact": {
+        "name": "Bill Brault",
+        "phone": "",
+        "email": "",
+        "mailTo": "Bill Brault, 427 Tidland Cir, Placentia, CA 92870"
+      },
+      "deadline": "Details for 2027 are being confirmed. The flyer will be posted here when it is ready.",
+      "entriesStatus": "upcoming",
+      "flyer": {
+        "externalUrl": "",
+        "localPath": "",
+        "type": "pdf"
+      },
+      "cops": {
+        "externalUrl": "",
+        "localPath": ""
+      },
+      "paypal": {
+        "system": "none"
+      },
+      "entries": {
+        "pubUrl": "",
+        "height": 400
+      },
+      "liveScoring": {
+        "pubUrl": "",
+        "height": 1800,
+        "width": "100%"
+      }
+    },
+    {
+      "id": "womens-division-rinks-2027",
+      "title": "2027 SWD Women's Division Rinks",
+      "subtitle": "Women's Sponsored",
+      "date": "Saturday, August 7, 2027",
+      "time": "8:00 AM – 5:00 PM",
+      "schedule": [
+        "8:00 AM — Green open for practice",
+        "8:15 AM — Check-in",
+        "8:45 AM — Announcements and trial ends"
+      ],
+      "format": "fours",
+      "formatDetails": "Rinks (Fours) · four 10-end games",
+      "club": {
+        "name": "Coronado Lawn Bowling Club",
+        "address": "1019 7th St, Coronado, CA 92118",
+        "mapUrl": "https://www.google.com/maps/search/?api=1&query=1019+7th+St,+Coronado,+CA+92118"
+      },
+      "fee": "$120/team",
+      "rules": [],
+      "noviceDefinition": "",
+      "livestreamNotice": "There may be livestreaming at this event. By entering, you are consenting to be livestreamed.",
+      "contact": {
+        "name": "Anne Nunes",
+        "phone": "714-267-0767",
+        "email": "anne.nunes@roadrunner.com",
+        "mailTo": "Anne Nunes, 427 Tidland Cir, Placentia, CA 92870"
+      },
+      "deadline": "Details for 2027 are being confirmed. The flyer will be posted here when it is ready.",
+      "entriesStatus": "upcoming",
+      "flyer": {
+        "externalUrl": "",
+        "localPath": "",
+        "type": "pdf"
+      },
+      "cops": {
+        "externalUrl": "",
+        "localPath": ""
+      },
+      "paypal": {
+        "system": "none"
+      },
+      "entries": {
+        "pubUrl": "",
+        "height": 400
+      },
+      "liveScoring": {
+        "pubUrl": "",
+        "height": 1800,
+        "width": "100%"
+      }
+    },
+    {
+      "id": "cary-macdonald-mens-pairs-2027",
+      "title": "2027 SWD Men's Cary/MacDonald Pairs",
+      "subtitle": "Men's Sponsored",
+      "date": "Saturday, August 7 – Sunday, August 8, 2027",
+      "time": "8:00 AM – 5:00 PM",
+      "schedule": [
+        "8:30 AM — Check-in",
+        "8:45 AM — Announcements",
+        "9:00 AM — Start (sharp)"
+      ],
+      "format": "pairs",
+      "formatDetails": "Pairs · Skip / Lead · 3 bowls · three 18-end games · Day 2: single elimination",
+      "club": {
+        "name": "Long Beach Lawn Bowling Club",
+        "address": "1109 Federation Dr, Long Beach, CA 90804",
+        "mapUrl": "https://www.google.com/maps/search/?api=1&query=1109+Federation+Dr,+Long+Beach,+CA+90804"
+      },
+      "fee": "$60",
+      "rules": [],
+      "noviceDefinition": "",
+      "livestreamNotice": "There may be livestreaming at this event. By entering, you are consenting to be livestreamed.",
+      "contact": {
+        "name": "Bill Brault",
+        "phone": "",
+        "email": "",
+        "mailTo": "Bill Brault, 427 Tidland Cir, Placentia, CA 92870"
+      },
+      "deadline": "Details for 2027 are being confirmed. The flyer will be posted here when it is ready.",
+      "entriesStatus": "upcoming",
+      "flyer": {
+        "externalUrl": "",
+        "localPath": "",
+        "type": "pdf"
+      },
+      "cops": {
+        "externalUrl": "",
+        "localPath": ""
+      },
+      "paypal": {
+        "system": "none"
+      },
+      "entries": {
+        "pubUrl": "",
+        "height": 400
+      },
+      "liveScoring": {
+        "pubUrl": "",
+        "height": 1800,
+        "width": "100%"
+      }
+    },
+    {
+      "id": "mens-vet-novice-mix-match-pairs-2027",
+      "title": "2027 SWD Men's Vet-Novice Mix/Match Pairs",
+      "subtitle": "Men's Sponsored",
+      "date": "Saturday, September 18, 2027",
+      "time": "8:00 AM – 5:00 PM",
+      "schedule": [
+        "8:30 AM — Check-in",
+        "8:45 AM — Announcements",
+        "9:00 AM — Start (sharp)"
+      ],
+      "format": "pairs",
+      "formatDetails": "Vet-Novice Mix/Match Pairs · Skip / Lead · four 10-end games (format depends on entries)",
+      "club": {
+        "name": "Laguna Beach / MacKenzie Park / Sun City Lawn Bowling Clubs",
+        "address": "",
+        "mapUrl": ""
+      },
+      "fee": "$40",
+      "rules": [],
+      "noviceDefinition": "A bowler who joined a club or division for the first time ever, less than two years (24 months) before the scheduled event.",
+      "livestreamNotice": "There may be livestreaming at this event. By entering, you are consenting to be livestreamed.",
+      "contact": {
+        "name": "Bill Brault",
+        "phone": "",
+        "email": "",
+        "mailTo": "Bill Brault, 427 Tidland Cir, Placentia, CA 92870"
+      },
+      "deadline": "Details for 2027 are being confirmed. The flyer will be posted here when it is ready.",
+      "entriesStatus": "upcoming",
+      "flyer": {
+        "externalUrl": "",
+        "localPath": "",
+        "type": "pdf"
+      },
+      "cops": {
+        "externalUrl": "",
+        "localPath": ""
+      },
+      "paypal": {
+        "system": "none"
+      },
+      "entries": {
+        "pubUrl": "",
+        "height": 400
+      },
+      "liveScoring": {
+        "pubUrl": "",
+        "height": 1800,
+        "width": "100%"
+      }
+    },
+    {
+      "id": "izzie-forbes-vet-novice-triples-2027",
+      "title": "2027 SWD Izzie Forbes Vet Novice Triples",
+      "subtitle": "Women's Sponsored",
+      "date": "Sunday, September 26, 2027",
+      "time": "9:00 AM – 5:00 PM",
+      "schedule": [
+        "8:00 AM — Green open for practice",
+        "8:45 AM — Announcements and trial ends"
+      ],
+      "format": "triples",
+      "formatDetails": "Mix/Match · Skip / Vice / Lead · 3 bowls · three 12-end games",
+      "club": {
+        "name": "Long Beach Lawn Bowling Club",
+        "address": "1109 Federation Dr, Long Beach, CA 90804",
+        "mapUrl": "https://www.google.com/maps/search/?api=1&query=1109+Federation+Dr,+Long+Beach,+CA+90804"
+      },
+      "fee": "$45/team",
+      "rules": [],
+      "noviceDefinition": "A bowler who joined a club or division for the first time ever, less than two years (24 months) before the scheduled event.",
+      "livestreamNotice": "There may be livestreaming at this event. By entering, you are consenting to be livestreamed.",
+      "contact": {
+        "name": "Anne Nunes",
+        "phone": "714-267-0767",
+        "email": "anne.nunes@roadrunner.com",
+        "mailTo": "Anne Nunes, 427 Tidland Cir, Placentia, CA 92870"
+      },
+      "deadline": "Details for 2027 are being confirmed. The flyer will be posted here when it is ready.",
+      "entriesStatus": "upcoming",
+      "flyer": {
+        "externalUrl": "",
+        "localPath": "",
+        "type": "pdf"
+      },
+      "cops": {
+        "externalUrl": "",
+        "localPath": ""
+      },
+      "paypal": {
+        "system": "none"
+      },
+      "entries": {
+        "pubUrl": "",
+        "height": 400
+      },
+      "liveScoring": {
+        "pubUrl": "",
+        "height": 1800,
+        "width": "100%"
+      }
+    },
+    {
+      "id": "womens-vet-novice-pairs-2027",
+      "title": "2027 SWD Women's Vet/Novice Pairs",
+      "subtitle": "Women's Sponsored · Vet/Novice Pairs",
+      "date": "Saturday, October 16, 2027",
+      "time": "8:15 AM check-in · 9:00 AM start",
+      "schedule": [
+        "8:00 AM — Green open for practice (until 8:35, if the greenskeeper has finished setup)",
+        "8:15 AM — Check-in",
+        "8:45 AM — Announcements and trial ends (attendance mandatory)",
+        "9:00 AM — Games start promptly",
+        "Lunch after the second game",
+        "Four 10-end games · 3 bowls · pairs"
+      ],
+      "format": "pairs",
+      "formatDetails": "Women's Vet/Novice Pairs · 3 bowls · four 10-end games",
+      "club": {
+        "name": "Long Beach Lawn Bowling Club",
+        "address": "1109 Federation Dr, Long Beach, CA 90804",
+        "mapUrl": "https://www.google.com/maps/search/?api=1&query=1109+Federation+Dr,+Long+Beach,+CA+90804"
+      },
+      "fee": "$30 per team",
+      "rules": [
+        "Four 10-end 3-bowl pairs games · open blind draw",
+        "A or B green option, dependent on the number of entries — every effort will be made to keep entry numbers even",
+        "All US entrants must be Bowls USA members; all others must belong to a Member National Authority",
+        "Entry fee $30 per team — enter by October 10, 2026 (no refunds after this date)",
+        "Enter and pay online at swlawnbowls.org, or mail the entry form with a check payable to SWD of Bowls USA to: Anne Nunes, 427 Tidland Cir, Placentia, CA 92870",
+        "Dress code: teams must match in colour of shirts and bottoms, white or coloured; collared shirts with sleeves (polo or button-down) — no T-shirts, no cutoffs",
+        "Footwear: flat-soled and heel-less shoes — this rule will be enforced",
+        "Practice allowed 8:00–8:35 AM; return all mats and jacks where you found them",
+        "Trial ends: three bowls in each direction before all games — not mandatory; if one team declines, the other may still play them",
+        "No time limits",
+        "Scoring: 3 points for a win, 1 for a tie, 0 for a loss · maximum of 7 plus points in any game",
+        "Tiebreaker: head-to-head result, then fewest opponent points allowed, then most ends won, then a one-end roll-off",
+        "No burnt ends — a jack driven off the rink is re-spotted on the 2-metre mark on the centre line",
+        "Late arrivals: 1 point and 1 end penalty for each 10 minutes after the official start; 30 minutes or more forfeits that game",
+        "Substitutes must be approved by the Tournament Director, may not have played in the same event and may not skip",
+        "Prize money awarded on each green, dependent on the number of entries — allocation posted at the venue",
+        "Bring your own lunch and water — Long Beach LBC provides hospitality"
+      ],
+      "noviceDefinition": "2-year novice — a bowler who joined a club or division for the first time ever less than two years (24 months) before the scheduled event. If you started bowling on or after October 1, 2024 you are still a novice. Eligibility will be confirmed before the start of play.",
+      "livestreamNotice": "There may be livestreaming at this event. By entering, you are consenting to be livestreamed.",
+      "contact": {
+        "name": "Anne Nunes",
+        "phone": "714-267-0767",
+        "email": "anne.nunes@roadrunner.com",
+        "mailTo": "Anne Nunes, 427 Tidland Cir, Placentia, CA 92870"
+      },
+      "deadline": "Details for 2027 are being confirmed. The flyer will be posted here when it is ready.",
+      "entriesStatus": "upcoming",
+      "flyer": {
+        "externalUrl": "",
+        "localPath": "",
+        "type": "pdf"
+      },
+      "cops": {
+        "externalUrl": "",
+        "localPath": ""
+      },
+      "paypal": {
+        "system": "none"
+      },
+      "entries": {
+        "pubUrl": "",
+        "height": 400
+      },
+      "liveScoring": {
+        "pubUrl": "",
+        "height": 1800,
+        "width": "100%"
+      }
+    },
+    {
+      "id": "womens-ca-bears-2027",
+      "title": "2027 SWD Women's CA Bears",
+      "subtitle": "Women's Sponsored · Change of venue to Laguna Woods",
+      "date": "Sunday, October 17, 2027",
+      "time": "8:00 AM – 5:00 PM",
+      "schedule": [
+        "8:00 AM — Green open for practice (until 8:35, if the greenskeeper has finished setup)",
+        "8:15 AM — Check-in",
+        "8:45 AM — Announcements and trial ends (attendance mandatory)",
+        "9:00 AM — Games start promptly"
+      ],
+      "format": "fours",
+      "formatDetails": "CA Bears (teams of four) · 1st game: 2-bowl Triples & 4-bowl Singles · 2nd game: 2-bowl Rinks · 3rd game: 3-bowl Pairs & 3-bowl Pairs",
+      "club": {
+        "name": "Laguna Woods Lawn Bowling Club",
+        "address": "Moulton Parkway, Gate 12, Laguna Woods, CA 92654",
+        "phone": "949-951-3027",
+        "mapUrl": "https://www.google.com/maps/search/?api=1&query=Laguna+Woods+Lawn+Bowling+Club+Gate+12+Moulton+Parkway+Laguna+Woods+CA+92654"
+      },
+      "fee": "$120/team",
+      "rules": [
+        "Four women constitute a team — members need not belong to the same club, but all must belong to the SWD",
+        "All players must be SWD and Bowls USA members; all other entrants must belong to a Member National Authority",
+        "All games played under the Laws of the Sport of Bowls, Crystal Mark 4th Edition",
+        "Format: 1st game 2-bowl Triples and 4-bowl Singles · 2nd game 2-bowl Rinks · 3rd game 3-bowl Pairs and 3-bowl Pairs",
+        "Pairs and Triples are 16-end games; Rinks are 14-end games; Singles play to 18 points",
+        "Teams arranged so that no team plays the same opponent and no teams from the same club play each other, if possible",
+        "Entry fee $120 per team — enter by October 11, 2026 (no refunds after this date)",
+        "Enter and pay online at swlawnbowls.org, or mail the entry form with a check payable to SWD of Bowls USA to: Anne Nunes, 427 Tidland Cir, Placentia, CA 92870",
+        "Dress code: teams must match in colour of shirts and bottoms, white or coloured; collared shirts with sleeves (polo or button-down) — no T-shirts, no cutoffs",
+        "Footwear: flat-soled and heel-less shoes — this rule will be enforced",
+        "Practice allowed 8:00–8:35 AM if the greenskeeper has finished setup; return all mats and jacks where you found them",
+        "Trial ends: before the first game only (unless you change greens), 2 bowls each way — not mandatory; if one team declines, the other may still play them",
+        "Time limits may be instituted prior to the start of the tournament",
+        "Scoring: 3 points for a win, 1 for a tie, 0 for a loss · maximum of 10 plus points in any game",
+        "Tiebreaker: head-to-head result, then fewest opponent points allowed, then most ends won, then a one-end roll-off",
+        "Movement of players: Appendix A, A.4 of the Laws (restricting the movement of players during play) may be invoked for all matches",
+        "No burnt ends — a jack driven off the rink is re-spotted on the 2-metre mark on the centre line",
+        "Late arrivals: 1 point and 1 end penalty for each 10 minutes after the official start; 30 minutes or more forfeits that game — may be waived in extenuating circumstances",
+        "Substitutes must be approved by the Tournament Director, may not have played in the same event and may not skip",
+        "Prize money: the number of entries determines the amount — allocation posted at the venue",
+        "Bowls with a legible ALBA, IBB, WBB or WB stamp, date and serial number are approved; there will be no inspection of bowls",
+        "Every effort will be made to keep entry numbers even",
+        "Bring your own lunch and water — Laguna Woods provides hospitality"
+      ],
+      "noviceDefinition": "",
+      "livestreamNotice": "There may be livestreaming at this event. By entering, you are consenting to be livestreamed.",
+      "contact": {
+        "name": "Anne Nunes",
+        "phone": "714-267-0767",
+        "email": "anne.nunes@roadrunner.com",
+        "mailTo": "Anne Nunes, 427 Tidland Cir, Placentia, CA 92870"
+      },
+      "deadline": "Details for 2027 are being confirmed. The flyer will be posted here when it is ready.",
+      "entriesStatus": "upcoming",
+      "flyer": {
+        "externalUrl": "",
+        "localPath": "",
+        "type": "pdf"
+      },
+      "cops": {
+        "externalUrl": "",
+        "localPath": ""
+      },
+      "paypal": {
+        "system": "none"
+      },
+      "entries": {
+        "pubUrl": "",
+        "height": 400
+      },
+      "liveScoring": {
+        "pubUrl": "",
+        "height": 1800,
+        "width": "100%"
+      }
+    },
+    {
+      "id": "mens-so-california-triples-2027",
+      "title": "2027 SWD Men's So. California Triples",
+      "subtitle": "Men's Sponsored",
+      "date": "Saturday, October 16 – Sunday, October 17, 2027",
+      "time": "8:00 AM – 5:00 PM",
+      "schedule": [
+        "8:00 AM — Check-in",
+        "8:30 AM — Announcements",
+        "8:45 AM — Trial ends",
+        "9:00 AM — Games start"
+      ],
+      "format": "triples",
+      "formatDetails": "Triples · 2 bowls · four 14-end games · Day 2: 18-end games",
+      "club": {
+        "name": "Newport Harbor Lawn Bowling Club",
+        "address": "1550 Crown Dr N, Newport Beach, CA 92625",
+        "mapUrl": "https://www.google.com/maps/search/?api=1&query=1550+Crown+Dr+N,+Newport+Beach,+CA+92625"
+      },
+      "fee": "$30",
+      "rules": [],
+      "noviceDefinition": "",
+      "livestreamNotice": "There may be livestreaming at this event. By entering, you are consenting to be livestreamed.",
+      "contact": {
+        "name": "Bill Brault",
+        "phone": "",
+        "email": "",
+        "mailTo": "Bill Brault, 427 Tidland Cir, Placentia, CA 92870"
+      },
+      "deadline": "Details for 2027 are being confirmed. The flyer will be posted here when it is ready.",
+      "entriesStatus": "upcoming",
+      "flyer": {
+        "externalUrl": "",
+        "localPath": "",
+        "type": "pdf"
+      },
+      "cops": {
+        "externalUrl": "",
+        "localPath": ""
+      },
+      "paypal": {
+        "system": "none"
+      },
+      "entries": {
+        "pubUrl": "",
+        "height": 400
+      },
+      "liveScoring": {
+        "pubUrl": "",
+        "height": 1800,
+        "width": "100%"
+      }
+    },
+    {
+      "id": "waterbury-2027",
+      "title": "2027 SWD Waterbury",
+      "subtitle": null,
+      "date": "Sunday, November 14, 2027",
+      "time": "8:00 AM – 5:00 PM",
+      "schedule": [
+        "8:30 AM — Check-in",
+        "8:45 AM — Announcements",
+        "9:00 AM — Start (sharp)"
+      ],
+      "format": "triples",
+      "formatDetails": "Triples · 3 bowls · four 10-end games",
+      "club": {
+        "name": "Laguna Woods Lawn Bowling Club",
+        "address": "Moulton Pkwy, Laguna Woods, CA 92637",
+        "mapUrl": "https://www.google.com/maps/search/?api=1&query=Moulton+Pkwy,+Laguna+Woods,+CA+92637"
+      },
+      "fee": "$60/team",
+      "rules": [],
+      "noviceDefinition": "",
+      "livestreamNotice": "There may be livestreaming at this event. By entering, you are consenting to be livestreamed.",
+      "contact": {
+        "name": "Anne Nunes",
+        "phone": "714-267-0767",
+        "email": "anne.nunes@roadrunner.com",
+        "mailTo": "Anne Nunes, 427 Tidland Cir, Placentia, CA 92870"
+      },
+      "deadline": "Details for 2027 are being confirmed. The flyer will be posted here when it is ready.",
+      "entriesStatus": "upcoming",
+      "flyer": {
+        "externalUrl": "",
+        "localPath": "",
+        "type": "pdf"
+      },
+      "cops": {
+        "externalUrl": "",
+        "localPath": ""
+      },
+      "paypal": {
+        "system": "none"
+      },
+      "entries": {
+        "pubUrl": "",
+        "height": 400
+      },
+      "liveScoring": {
+        "pubUrl": "",
+        "height": 1800,
+        "width": "100%"
+      }
+    },
+    {
+      "id": "mens-5-man-all-star-2027",
+      "title": "2027 SWD Men's 5-Man All-Star",
+      "subtitle": "Men's Sponsored",
+      "date": "Saturday, November 20, 2027",
+      "time": "8:00 AM – 5:00 PM",
+      "schedule": [
+        "8:30 AM — Check-in",
+        "8:45 AM — Announcements",
+        "9:00 AM — Start (sharp)"
+      ],
+      "format": "",
+      "formatDetails": "5-Man All-Star · AM: Pairs and Triples · PM Game 1: Pairs and Triples · PM Game 2: Singles and Rinks · Singles to 18 points · other games 14 ends",
+      "club": {
+        "name": "Newport Harbor Lawn Bowling Club",
+        "address": "1550 Crown Dr N, Newport Beach, CA 92625",
+        "mapUrl": "https://www.google.com/maps/search/?api=1&query=1550+Crown+Dr+N,+Newport+Beach,+CA+92625"
+      },
+      "fee": "$75",
+      "rules": [],
+      "noviceDefinition": "",
+      "livestreamNotice": "There may be livestreaming at this event. By entering, you are consenting to be livestreamed.",
+      "contact": {
+        "name": "Bill Brault",
+        "phone": "",
+        "email": "",
+        "mailTo": "Bill Brault, 427 Tidland Cir, Placentia, CA 92870"
+      },
+      "deadline": "Details for 2027 are being confirmed. The flyer will be posted here when it is ready.",
+      "entriesStatus": "upcoming",
+      "flyer": {
+        "externalUrl": "",
+        "localPath": "",
+        "type": "pdf"
+      },
+      "cops": {
+        "externalUrl": "",
+        "localPath": ""
+      },
+      "paypal": {
+        "system": "none"
+      },
+      "entries": {
+        "pubUrl": "",
+        "height": 400
+      },
+      "liveScoring": {
+        "pubUrl": "",
+        "height": 1800,
+        "width": "100%"
+      }
+    },
+    {
+      "id": "mens-us-nationals-singles-playdowns-2027",
+      "title": "2027 SWD Men's US Nationals Singles Playdowns",
+      "subtitle": "Men's Sponsored",
+      "date": "Saturday, May 22 – Monday, May 24, 2027",
+      "time": "8:00 AM – 5:00 PM",
+      "schedule": [
+        "8:30 AM — Check-in",
+        "8:45 AM — Announcements",
+        "9:00 AM — Start (sharp)"
+      ],
+      "format": "singles",
+      "formatDetails": "Singles · US Nationals Playdown · double elimination · 21-point games · three games a day",
+      "club": {
+        "name": "Long Beach Lawn Bowling Club",
+        "address": "1109 Federation Dr, Long Beach, CA 90804",
+        "mapUrl": "https://www.google.com/maps/search/?api=1&query=1109+Federation+Dr,+Long+Beach,+CA+90804"
+      },
+      "fee": "$30",
+      "rules": [],
+      "noviceDefinition": "",
+      "livestreamNotice": "There may be livestreaming at this event. By entering, you are consenting to be livestreamed.",
+      "contact": {
+        "name": "Bill Brault",
+        "phone": "",
+        "email": "",
+        "mailTo": "Bill Brault, 427 Tidland Cir, Placentia, CA 92870"
+      },
+      "deadline": "Details for 2027 are being confirmed. The flyer will be posted here when it is ready.",
+      "entriesStatus": "upcoming",
+      "flyer": {
+        "externalUrl": "",
+        "localPath": "",
+        "type": "pdf"
+      },
+      "cops": {
+        "externalUrl": "",
+        "localPath": ""
+      },
+      "paypal": {
+        "system": "none"
+      },
+      "entries": {
+        "pubUrl": "",
+        "height": 400
+      },
+      "liveScoring": {
+        "pubUrl": "",
+        "height": 1800,
+        "width": "100%"
+      }
+    },
+    {
+      "id": "womens-us-nationals-singles-playdowns-2027",
+      "title": "2027 SWD Women's US Nationals Singles Playdowns",
+      "subtitle": "Women's Sponsored",
+      "date": "Friday, May 21 – Sunday, May 23, 2027",
+      "time": "8:00 AM – 5:00 PM",
+      "schedule": [
+        "8:45 AM — Announcements and trial ends"
+      ],
+      "format": "singles",
+      "formatDetails": "Singles · US Nationals Playdown",
+      "club": {
+        "name": "Laguna Beach Lawn Bowling Club",
+        "address": "455 Cliff Dr, Laguna Beach, CA 92651",
+        "mapUrl": "https://www.google.com/maps/search/?api=1&query=455+Cliff+Dr,+Laguna+Beach,+CA+92651"
+      },
+      "fee": "$30 per player",
+      "rules": [],
+      "noviceDefinition": "",
+      "livestreamNotice": "There may be livestreaming at this event. By entering, you are consenting to be livestreamed.",
+      "contact": {
+        "name": "Anne Nunes",
+        "phone": "714-267-0767",
+        "email": "anne.nunes@roadrunner.com",
+        "mailTo": "Anne Nunes, 427 Tidland Cir, Placentia, CA 92870"
+      },
+      "deadline": "Details for 2027 are being confirmed. The flyer will be posted here when it is ready.",
+      "entriesStatus": "upcoming",
+      "flyer": {
+        "externalUrl": "",
+        "localPath": "",
+        "type": "pdf"
+      },
+      "cops": {
+        "externalUrl": "",
+        "localPath": ""
+      },
+      "paypal": {
+        "system": "none"
+      },
+      "entries": {
+        "pubUrl": "",
+        "height": 400
+      },
+      "liveScoring": {
+        "pubUrl": "",
+        "height": 1800,
+        "width": "100%"
+      }
+    },
+    {
+      "id": "mens-us-nationals-pairs-playdowns-2027",
+      "title": "2027 SWD Men's US Nationals Pairs Playdowns",
+      "subtitle": "Men's Sponsored",
+      "date": "Saturday, June 12 – Sunday, June 20, 2027",
+      "time": "8:00 AM – 5:00 PM",
+      "schedule": [
+        "8:15 AM — Check-in",
+        "8:30 AM — Announcements",
+        "9:00 AM — Start (sharp)"
+      ],
+      "format": "pairs",
+      "formatDetails": "Pairs · US Nationals Playdown · Skip / Lead · double elimination · 18-end games · two games a day",
+      "club": {
+        "name": "Newport Harbor LBC / Laguna Beach LBC",
+        "address": "Multiple clubs",
+        "mapUrl": ""
+      },
+      "fee": "$60",
+      "rules": [],
+      "noviceDefinition": "",
+      "livestreamNotice": "There may be livestreaming at this event. By entering, you are consenting to be livestreamed.",
+      "contact": {
+        "name": "Bill Brault",
+        "phone": "",
+        "email": "",
+        "mailTo": "Bill Brault, 427 Tidland Cir, Placentia, CA 92870"
+      },
+      "deadline": "Details for 2027 are being confirmed. The flyer will be posted here when it is ready.",
+      "entriesStatus": "upcoming",
+      "flyer": {
+        "externalUrl": "",
+        "localPath": "",
+        "type": "pdf"
+      },
+      "cops": {
+        "externalUrl": "",
+        "localPath": ""
+      },
+      "paypal": {
+        "system": "none"
+      },
+      "entries": {
+        "pubUrl": "",
+        "height": 400
+      },
+      "liveScoring": {
+        "pubUrl": "",
+        "height": 1800,
+        "width": "100%"
+      }
+    },
+    {
+      "id": "womens-us-nationals-pairs-playdowns-2027",
+      "title": "2027 SWD Women's US Nationals Pairs Playdowns",
+      "subtitle": "Women's Sponsored",
+      "date": "Saturday, June 12 – Sunday, June 20, 2027",
+      "time": "8:00 AM – 5:00 PM",
+      "schedule": [
+        "8:45 AM — Announcements and trial ends"
+      ],
+      "format": "pairs",
+      "formatDetails": "Pairs · US Nationals Playdown · Skip / Lead · two 18-end games a day",
+      "club": {
+        "name": "Newport Harbor LBC / Laguna Beach LBC",
+        "address": "Multiple clubs",
+        "mapUrl": ""
+      },
+      "fee": "$60 per team",
+      "rules": [],
+      "noviceDefinition": "",
+      "livestreamNotice": "There may be livestreaming at this event. By entering, you are consenting to be livestreamed.",
+      "contact": {
+        "name": "Anne Nunes",
+        "phone": "714-267-0767",
+        "email": "anne.nunes@roadrunner.com",
+        "mailTo": "Anne Nunes, 427 Tidland Cir, Placentia, CA 92870"
+      },
+      "deadline": "Details for 2027 are being confirmed. The flyer will be posted here when it is ready.",
+      "entriesStatus": "upcoming",
+      "flyer": {
+        "externalUrl": "",
+        "localPath": "",
+        "type": "pdf"
+      },
+      "cops": {
+        "externalUrl": "",
+        "localPath": ""
+      },
+      "paypal": {
+        "system": "none"
+      },
+      "entries": {
+        "pubUrl": "",
+        "height": 400
+      },
+      "liveScoring": {
+        "pubUrl": "",
+        "height": 1800,
+        "width": "100%"
+      }
+    },
+    {
+      "id": "fossati-friends-womens-triples-2027",
+      "title": "2027 Fossati & Friends Women's Triples",
+      "subtitle": "Women's Sponsored",
+      "date": "Sunday, September 19, 2027",
+      "time": "8:00 AM – 5:00 PM",
+      "schedule": [
+        "8:00 AM — Green open for practice",
+        "8:15 AM — Check-in",
+        "8:45 AM — Announcements and trial ends"
+      ],
+      "format": "triples",
+      "formatDetails": "Triples · Skip / Vice / Lead · 3 bowls · three 14-end games",
+      "club": {
+        "name": "Newport Harbor Lawn Bowling Club",
+        "address": "1550 Crown Dr N, Newport Beach, CA 92625",
+        "mapUrl": "https://www.google.com/maps/search/?api=1&query=1550+Crown+Dr+N,+Newport+Beach,+CA+92625"
+      },
+      "fee": "$90/team",
+      "rules": [],
+      "noviceDefinition": "",
+      "livestreamNotice": "There may be livestreaming at this event. By entering, you are consenting to be livestreamed.",
+      "contact": {
+        "name": "Anne Nunes",
+        "phone": "714-267-0767",
+        "email": "anne.nunes@roadrunner.com",
+        "mailTo": "Anne Nunes, 427 Tidland Cir, Placentia, CA 92870"
+      },
+      "deadline": "Details for 2027 are being confirmed. The flyer will be posted here when it is ready.",
+      "entriesStatus": "upcoming",
+      "flyer": {
+        "externalUrl": "",
+        "localPath": "",
+        "type": "pdf"
+      },
+      "cops": {
+        "externalUrl": "",
+        "localPath": ""
+      },
+      "paypal": {
+        "system": "none"
+      },
+      "entries": {
+        "pubUrl": "",
+        "height": 400
+      },
+      "liveScoring": {
+        "pubUrl": "",
+        "height": 1800,
+        "width": "100%"
+      }
+    },
+    {
+      "id": "womens-cal-5s-2027",
+      "title": "2027 SWD Women's Cal 5's",
+      "subtitle": "Women's Sponsored",
+      "date": "Sunday, March 21, 2027",
+      "time": "",
+      "schedule": [
+        "8:00am — Green open for practice",
+        "8:15am — Check-in",
+        "8:45am — Announcements and trial ends"
+      ],
+      "format": "fours",
+      "formatDetails": "",
+      "club": {
+        "name": "Laguna Beach LBC",
+        "address": "455 Cliff Drive, Laguna Beach, CA 92651",
+        "mapUrl": "https://www.google.com/maps/search/?api=1&query=455%20Cliff%20Drive%2C%20Laguna%20Beach%2C%20CA%2092651"
+      },
+      "fee": "$150/team",
+      "rules": [
+        "$150/team entry fee; enter by Mar 7 (no refunds after this date)",
+        "All players must be Bowls USA members",
+        "Shirts must have sleeves and collars, no cutoff bottoms",
+        "Teams must match colors for tops and bottoms",
+        "Bring your lunch and water bottle - Laguna will provide hospitality",
+        "TO ENTER: Sign up and submit entry fees at swlawnbowls.org OR send this form with a check payable to SWD of Bowls USA to: Anne Nunes, 427 Tidland Cir, Placentia, CA 92870. See swlawnbowls.org for entry confirmation."
+      ],
+      "noviceDefinition": "",
+      "livestreamNotice": "There may be livestreaming at this event. By entering, you are consenting to be livestreamed.",
+      "contact": {
+        "name": "Anne Nunes",
+        "phone": "714-267-0767",
+        "email": "anne.nunes@roadrunner.com",
+        "mailTo": "Anne Nunes, 427 Tidland Cir, Placentia, CA 92870"
+      },
+      "deadline": "Details for 2027 are being confirmed. The flyer will be posted here when it is ready.",
+      "entriesStatus": "upcoming",
+      "flyer": {
+        "externalUrl": "",
+        "localPath": "",
+        "type": "pdf"
+      },
+      "cops": {
+        "externalUrl": "",
+        "localPath": ""
+      },
+      "paypal": {
+        "system": "none"
+      },
+      "entries": {
+        "pubUrl": "",
+        "height": 400
+      },
+      "liveScoring": {
+        "pubUrl": "",
+        "height": 1800,
+        "width": "100%"
+      }
+    },
+    {
+      "id": "womens-heidi-rittner-australian-pairs-2027",
+      "title": "2027 SWD Women's Heidi Rittner Australian Pairs",
+      "subtitle": "Women's Sponsored · Rescheduled from April 12",
+      "date": "Saturday, April 24, 2027",
+      "time": "8:45 AM announcements · 9:00 AM start",
+      "schedule": [
+        "8:00 AM — Green open for practice (until 8:35, if the greenskeeper has finished setup)",
+        "8:45 AM — Announcements and trial ends (attendance mandatory)",
+        "9:00 AM — Games start promptly",
+        "Three 14-end games · Australian pairs 2-4-2 format"
+      ],
+      "format": "pairs",
+      "formatDetails": "Australian Pairs · 2-4-2 format · three 14-end games",
+      "club": {
+        "name": "Long Beach Lawn Bowling Club",
+        "address": "1109 Federation Dr, Long Beach, CA 90804",
+        "phone": "562-433-9063",
+        "mapUrl": "https://www.google.com/maps/search/?api=1&query=1109+Federation+Dr,+Long+Beach,+CA+90804"
+      },
+      "fee": "$60 per team",
+      "rules": [
+        "Sponsored by Erin Fernandes, in her mother's name",
+        "Two-woman team · three 14-end games · Australian pairs 2-4-2 format · open blind draw",
+        "All games played under the Laws of the Sport of Bowls, Crystal Mark 4th Edition",
+        "All US entrants must be Bowls USA members; all others must belong to a Member National Authority",
+        "Entry fee $60 per team — enter by November 14, 2026 (no refunds after this date)",
+        "Enter and pay online at swlawnbowls.org, or mail the entry form with a check payable to SWD of Bowls USA to: Anne Nunes, 427 Tidland Cir, Placentia, CA 92870",
+        "Dress code: teams must match in colour of shirts and bottoms, white or coloured; collared shirts with sleeves (polo or button-down) — no T-shirts, no cutoffs. Different lengths of the same colour are fine",
+        "Footwear: flat-soled and heel-less shoes — this rule will be enforced",
+        "Practice allowed 8:00–8:35 AM if the greenskeeper has finished setup; return all mats and jacks where you found them",
+        "Trial ends before the 1st game, 2 bowls each way, unless switching greens — not mandatory; if one team declines, the other may still play them",
+        "Time limits: in each round, once the 2nd-to-last team finishes, the last team throws no more jacks",
+        "Scoring: 3 points for a win, 1 for a tie, 0 for a loss · maximum of 10 plus points in any game",
+        "Tiebreaker: head-to-head result, then fewest opponent points allowed, then most ends won, then a one-end roll-off",
+        "Restriction of movement: in each end the first two bowlers may not visit the head. At the first crossover both bowlers go to the mat together and may not visit the head. At the final crossover the second bowler may stay in the head while their direct opponent delivers their first bowl; both may go to the head before their last bowl. Otherwise Law 13 (Possession of the Rink) applies",
+        "No burnt ends — a jack driven off the rink is re-spotted on the 2-metre mark on the centre line",
+        "Prize money: the number of entries determines the amount — allocation posted at the venue",
+        "Bowls with a legible ALBA, IBB, WBB or WB stamp, date and serial number are approved; there will be no inspection of bowls",
+        "Every effort will be made to keep entry numbers even",
+        "Bring your own lunch and water — Long Beach LBC provides hospitality"
+      ],
+      "noviceDefinition": "",
+      "livestreamNotice": "There may be livestreaming at this event. By entering, you are consenting to be livestreamed.",
+      "contact": {
+        "name": "Anne Nunes",
+        "phone": "714-267-0767",
+        "email": "anne.nunes@roadrunner.com",
+        "mailTo": "Anne Nunes, 427 Tidland Cir, Placentia, CA 92870"
+      },
+      "deadline": "Details for 2027 are being confirmed. The flyer will be posted here when it is ready.",
+      "entriesStatus": "upcoming",
+      "flyer": {
+        "externalUrl": "",
+        "localPath": "",
+        "type": "pdf"
+      },
+      "cops": {
+        "externalUrl": "",
+        "localPath": ""
+      },
+      "paypal": {
+        "system": "none"
+      },
+      "entries": {
+        "pubUrl": "",
+        "height": 400
+      },
+      "liveScoring": {
+        "pubUrl": "",
+        "height": 1800,
+        "width": "100%"
+      }
+    },
+    {
+      "id": "womens-vet-novice-triples-2027",
+      "title": "2027 SWD Women's Vet/Novice Triples",
+      "subtitle": "Women's Sponsored · Vet/Novice Triples · Moved & rescheduled from April 11",
+      "date": "Saturday, March 20, 2027",
+      "time": "8:15 AM check-in · 9:00 AM start",
+      "schedule": [
+        "8:00 AM — Green open for practice (until 8:35, if the greenskeeper has finished setup)",
+        "8:15 AM — Check-in",
+        "8:45 AM — Announcements and trial ends (attendance mandatory)",
+        "9:00 AM — Games start promptly",
+        "Four 12-end games · 2 bowls · triples"
+      ],
+      "format": "triples",
+      "formatDetails": "Women's Vet/Novice Triples · 2 bowls · four 12-end games",
+      "club": {
+        "name": "Newport Harbor Lawn Bowling Club",
+        "address": "1550 Crown Drive, Corona Del Mar, CA 92625",
+        "phone": "949-640-1022",
+        "mapUrl": "https://www.google.com/maps/search/?api=1&query=1550+Crown+Drive+Corona+Del+Mar+CA+92625"
+      },
+      "fee": "$45 per team",
+      "rules": [
+        "Teams of 3 women, including at least 1 novice — see the special novice definition below",
+        "Four 12-end 2-bowl triples games · open blind draw",
+        "All games played under the Laws of the Sport of Bowls, Crystal Mark 4th Edition",
+        "All US entrants must be Bowls USA members; all others must belong to a Member National Authority",
+        "Entry fee $45 per team — enter by November 8, 2026 (no refunds after this date)",
+        "Enter and pay online at swlawnbowls.org, or mail the entry form with a check payable to SWD of Bowls USA to: Anne Nunes, 427 Tidland Cir, Placentia, CA 92870",
+        "Dress code: teams must match in colour of shirts and bottoms, white or coloured; collared shirts with sleeves (polo or button-down) — no T-shirts, no cutoffs. Different lengths of the same colour are fine",
+        "Footwear: flat-soled and heel-less shoes — this rule will be enforced",
+        "Practice allowed 8:00–8:35 AM if the greenskeeper has finished setup; return all mats and jacks where you found them",
+        "Trial ends: two bowls in each direction before all games — not mandatory; if one team declines, the other may still play them",
+        "Time limits: in each round, once the 2nd-to-last team finishes, the last team throws no more jacks",
+        "Scoring: 3 points for a win, 1 for a tie, 0 for a loss · maximum of 8 plus points in any game",
+        "Tiebreaker: head-to-head result, then fewest opponent points allowed, then most ends won, then a one-end roll-off",
+        "Movement of players: Appendix A, A.4 of the Laws (restricting the movement of players during play) may be invoked for all matches",
+        "No burnt ends — a jack driven off the rink is re-spotted on the 2-metre mark on the centre line",
+        "Late arrivals: 1 point and 1 end penalty for each 10 minutes after the official start; 30 minutes or more forfeits that game — may be waived in extenuating circumstances",
+        "Prize money: cash awards for 1st, 2nd and 3rd place — the number of entries determines the amount, allocation posted at the venue",
+        "Bowls with a legible ALBA, IBB, WBB or WB stamp, date and serial number are approved; there will be no inspection of bowls",
+        "Every effort will be made to keep entry numbers even",
+        "Bring your own lunch and water — Newport Harbor LBC provides hospitality"
+      ],
+      "noviceDefinition": "Special novice definition for this event — because it was rescheduled from April 2026, novices who were eligible in April 2026 may still enter as a novice. For this event only: a bowler who joined a club or division for the first time ever less than two years (24 months) before April 2026. If you started bowling on or after April 2024 you are still a novice. (If age prevents a bowler from joining a club, novice status will be decided by the Tournament Committee case by case.) Eligibility will be confirmed before the start of play.",
+      "livestreamNotice": "There may be livestreaming at this event. By entering, you are consenting to be livestreamed.",
+      "contact": {
+        "name": "Anne Nunes",
+        "phone": "714-267-0767",
+        "email": "anne.nunes@roadrunner.com",
+        "mailTo": "Anne Nunes, 427 Tidland Cir, Placentia, CA 92870"
+      },
+      "deadline": "Details for 2027 are being confirmed. The flyer will be posted here when it is ready.",
+      "entriesStatus": "upcoming",
+      "flyer": {
+        "externalUrl": "",
+        "localPath": "",
+        "type": "pdf"
+      },
+      "cops": {
+        "externalUrl": "",
+        "localPath": ""
+      },
+      "paypal": {
+        "system": "none"
+      },
+      "entries": {
+        "pubUrl": "",
+        "height": 400
+      },
+      "liveScoring": {
+        "pubUrl": "",
+        "height": 1800,
+        "width": "100%"
+      }
+    },
+    {
+      "id": "mumma-mixed-pairs-2027",
+      "title": "2027 SWD Mumma Mixed Pairs",
+      "subtitle": null,
+      "date": "Saturday, February 27, 2027",
+      "time": "",
+      "schedule": [
+        "8:00am — Green open for practice",
+        "8:15am — Check-in",
+        "8:45am — Announcements and trial ends"
+      ],
+      "format": "pairs",
+      "formatDetails": "THREE 12-END GAMES",
+      "club": {
+        "name": "Riverside LBC",
+        "address": "Fairmount Park, 4020 Bowling Green Drive, Riverside, CA 92501",
+        "mapUrl": "https://www.google.com/maps/search/?api=1&query=Fairmount%20Park%2C%204020%20Bowling%20Green%20Drive%2C%20Riverside%2C%20CA%2092501"
+      },
+      "fee": "$60/team",
+      "rules": [
+        "$60/team entry fee; enter by Feb 21 (no refunds after this date)",
+        "All players must be Bowls USA members",
+        "Shirts must have sleeves and collars, no cutoff bottoms",
+        "Teams must match colors for tops and bottoms",
+        "Bring your lunch and water - Riverside will provide hospitality",
+        "TO ENTER: Sign up and submit entry fees at swlawnbowls.org OR send this form with a check payable to SWD of Bowls USA to: Anne Nunes, 427 Tidland Cir, Placentia, CA 92870. See swlawnbowls.org for entry confirmation."
+      ],
+      "noviceDefinition": "",
+      "livestreamNotice": "There may be livestreaming at this event. By entering, you are consenting to be livestreamed.",
+      "contact": {
+        "name": "Anne Nunes",
+        "phone": "714-267-0767",
+        "email": "anne.nunes@roadrunner.com",
+        "mailTo": "Anne Nunes, 427 Tidland Cir, Placentia, CA 92870"
+      },
+      "deadline": "Details for 2027 are being confirmed. The flyer will be posted here when it is ready.",
+      "entriesStatus": "upcoming",
+      "flyer": {
+        "externalUrl": "",
+        "localPath": "",
+        "type": "pdf"
+      },
+      "cops": {
+        "externalUrl": "",
+        "localPath": ""
+      },
+      "paypal": {
+        "system": "none"
+      },
+      "entries": {
+        "pubUrl": "",
+        "height": 400
+      },
+      "liveScoring": {
+        "pubUrl": "",
+        "height": 1800,
+        "width": "100%"
+      }
+    },
+    {
+      "id": "open-2-2-getaway-rinks-2027",
+      "title": "2027 SWD Open 2+2 Getaway Rinks",
+      "subtitle": null,
+      "date": "Friday, April 16, 2027",
+      "time": "",
+      "schedule": [
+        "8:00am — Green open for practice",
+        "8:30am — Announcements",
+        "8:45am — Trial ends"
+      ],
+      "format": "2+2",
+      "formatDetails": "4 10-END GAMES",
+      "club": {
+        "name": "Laguna Beach LBC",
+        "address": "455 Cliff Drive, Laguna Beach, CA 92651",
+        "mapUrl": "https://www.google.com/maps/search/?api=1&query=455%20Cliff%20Drive%2C%20Laguna%20Beach%2C%20CA%2092651"
+      },
+      "fee": "$120 per team",
+      "rules": [
+        "$120 per team, enter by Friday Apr 24 9PM (no refunds after this date)",
+        "Teams to consist of 2 men and 2 women, all members in good standing of a bowls club",
+        "Shirts must have sleeves and collars, no cutoff bottoms",
+        "Team members’ shirts and below-the-waist attire must be matching",
+        "Bring your lunch and water bottle - Laguna Beach will provide hospitality",
+        "Entries accepted in even numbers only",
+        "TO ENTER: Sign up and submit entry fees at swlawnbowls.org OR send this form with a check payable to SWD of Bowls USA to: Anne Nunes, 427 Tidland Cir, Placentia, CA 92870. See swlawnbowls.org for entry confirmation."
+      ],
+      "noviceDefinition": "",
+      "livestreamNotice": "There may be livestreaming at this event. By entering, you are consenting to be livestreamed.",
+      "contact": {
+        "name": "Anne Nunes",
+        "phone": "714-267-0767",
+        "email": "anne.nunes@roadrunner.com",
+        "mailTo": "Anne Nunes, 427 Tidland Cir, Placentia, CA 92870"
+      },
+      "deadline": "Details for 2027 are being confirmed. The flyer will be posted here when it is ready.",
+      "entriesStatus": "upcoming",
+      "flyer": {
+        "externalUrl": "",
+        "localPath": "",
+        "type": "pdf"
+      },
+      "cops": {
+        "externalUrl": "",
+        "localPath": ""
+      },
+      "paypal": {
+        "system": "none"
+      },
+      "entries": {
+        "pubUrl": "",
+        "height": 400
+      },
+      "liveScoring": {
+        "pubUrl": "",
+        "height": 1800,
+        "width": "100%"
+      }
+    },
+    {
+      "id": "womens-sw-open-2027",
+      "title": "2027 Women's SW Open",
+      "subtitle": "Women's Sponsored",
+      "date": "Saturday, April 10 – Sunday, April 11, 2027",
+      "time": "",
+      "schedule": [
+        "8:00am — Green open for practice",
+        "8:30am — Announcements",
+        "8:45am — Trial ends"
+      ],
+      "format": "fours",
+      "formatDetails": "four 10-end games",
+      "club": {
+        "name": "Laguna Beach LBC",
+        "address": "455 Cliff Drive, Laguna Beach, CA 92651",
+        "mapUrl": "https://www.google.com/maps/search/?api=1&query=455%20Cliff%20Drive%2C%20Laguna%20Beach%2C%20CA%2092651"
+      },
+      "fee": "$30 per person",
+      "rules": [
+        "$30 per person per event, enter by Friday Apr 17 9PM (no refunds after this date)",
+        "All players must be Bowls USA members or belong to WB Member National Authority",
+        "Shirts must have sleeves and collars, no cutoff bottoms",
+        "Team members’ shirts and below-the-waist attire must be matching",
+        "Bring your lunch and water bottle - clubs will provide hospitality",
+        "Entries accepted in even numbers only",
+        "TO ENTER: Sign up and submit entry fees at swlawnbowls.org OR send this form with a check payable to SWD of Bowls USA to: Anne Nunes, 427 Tidland Cir, Placentia, CA 92870. See swlawnbowls.org for entry confirmation."
+      ],
+      "noviceDefinition": "",
+      "livestreamNotice": "There may be livestreaming at these events. By entering, you are consenting to be livestreamed.",
+      "contact": {
+        "name": "Anne Nunes",
+        "phone": "714-267-0767",
+        "email": "anne.nunes@roadrunner.com",
+        "mailTo": "Anne Nunes, 427 Tidland Cir, Placentia, CA 92870"
+      },
+      "deadline": "Details for 2027 are being confirmed. The flyer will be posted here when it is ready.",
+      "entriesStatus": "upcoming",
+      "flyer": {
+        "externalUrl": "",
+        "localPath": "",
+        "type": "pdf"
+      },
+      "cops": {
+        "externalUrl": "",
+        "localPath": ""
+      },
+      "paypal": {
+        "system": "none"
+      },
+      "entries": {
+        "pubUrl": "",
+        "height": 400
+      },
+      "liveScoring": {
+        "pubUrl": "",
+        "height": 1800,
+        "width": "100%"
+      }
+    },
+    {
+      "id": "mens-southern-california-rinks-championship-2027",
+      "title": "2027 Men's Southern California Rinks Championship",
+      "subtitle": "Men's Sponsored",
+      "date": "Saturday, March 20 – Sunday, March 21, 2027",
+      "time": "",
+      "schedule": [
+        "9:00 AM — Sharp"
+      ],
+      "format": "fours",
+      "formatDetails": "",
+      "club": {
+        "name": "Santa Monica LBC",
+        "address": "2349 Wilshire Blvd, Santa Monica, CA 90403",
+        "mapUrl": "https://www.google.com/maps/search/?api=1&query=2349%20Wilshire%20Blvd%2C%20Santa%20Monica%2C%20CA%2090403"
+      },
+      "fee": "$120",
+      "rules": [
+        "Team Southwest Point Criteria Event"
+      ],
+      "noviceDefinition": "",
+      "livestreamNotice": "There may be livestreaming at this event. By entering, you are consenting to be livestreamed.",
+      "contact": {
+        "name": "",
+        "phone": "",
+        "email": "",
+        "mailTo": ""
+      },
+      "deadline": "Details for 2027 are being confirmed. The flyer will be posted here when it is ready.",
+      "entriesStatus": "upcoming",
+      "flyer": {
+        "externalUrl": "",
+        "localPath": "",
+        "type": "pdf"
+      },
+      "cops": {
+        "externalUrl": "",
+        "localPath": ""
+      },
+      "paypal": {
+        "system": "none"
+      },
+      "entries": {
+        "pubUrl": "",
+        "height": 400
+      },
+      "liveScoring": {
+        "pubUrl": "",
+        "height": 1800,
+        "width": "100%"
+      }
+    },
+    {
+      "id": "mixed-pairs-2027",
+      "title": "2027 SWD Mixed Pairs",
+      "subtitle": null,
+      "date": "Sunday, April 18, 2027",
+      "time": "",
+      "schedule": [
+        "9:00 AM — Sharp"
+      ],
+      "format": "pairs",
+      "formatDetails": "",
+      "club": {
+        "name": "Laguna Woods Lawn Bowling Club",
+        "address": "Moulton Parkway, Gate 12, Laguna Woods, CA 92654",
+        "mapUrl": "https://www.google.com/maps/search/?api=1&query=Moulton%20Parkway%2C%20Gate%2012%2C%20Laguna%20Woods%2C%20CA%2092654"
+      },
+      "fee": "$60",
+      "rules": [
+        "A Green: $60 · B Green: $60"
+      ],
+      "noviceDefinition": "",
+      "livestreamNotice": "There may be livestreaming at this event. By entering, you are consenting to be livestreamed.",
+      "contact": {
+        "name": "",
+        "phone": "",
+        "email": "",
+        "mailTo": ""
+      },
+      "deadline": "Details for 2027 are being confirmed. The flyer will be posted here when it is ready.",
+      "entriesStatus": "upcoming",
+      "flyer": {
+        "externalUrl": "",
+        "localPath": "",
+        "type": "pdf"
+      },
+      "cops": {
+        "externalUrl": "",
+        "localPath": ""
+      },
+      "paypal": {
+        "system": "none"
+      },
+      "entries": {
+        "pubUrl": "",
+        "height": 400
+      },
+      "liveScoring": {
+        "pubUrl": "",
+        "height": 1800,
+        "width": "100%"
+      }
+    },
+    {
+      "id": "mens-murray-allison-singles-2027",
+      "title": "2027 Men's Murray-Allison Singles",
+      "subtitle": "Men's Sponsored",
+      "date": "Saturday, April 24 – Sunday, April 25, 2027",
+      "time": "",
+      "schedule": [
+        "9:00 AM — Sharp (Trial ends at 8:45 AM)"
+      ],
+      "format": "singles",
+      "formatDetails": "Games to 18 points through to the finals · Finals to 21 points (Murray and Allison flights)",
+      "club": {
+        "name": "Riverside LBC",
+        "address": "Fairmount Park, 4020 Bowling Green Drive, Riverside, CA 92501",
+        "mapUrl": "https://www.google.com/maps/search/?api=1&query=Fairmount%20Park%2C%204020%20Bowling%20Green%20Drive%2C%20Riverside%2C%20CA%2092501"
+      },
+      "fee": "$30",
+      "rules": [
+        "Team Southwest Point Criteria Event",
+        "$30.00 per person per event",
+        "Must belong to Bowls USA or WB Member National Authority"
+      ],
+      "noviceDefinition": "",
+      "livestreamNotice": "There may be livestreaming at this event. By entering, you are consenting to be livestreamed.",
+      "contact": {
+        "name": "",
+        "phone": "",
+        "email": "",
+        "mailTo": ""
+      },
+      "deadline": "Details for 2027 are being confirmed. The flyer will be posted here when it is ready.",
+      "entriesStatus": "upcoming",
+      "flyer": {
+        "externalUrl": "",
+        "localPath": "",
+        "type": "pdf"
+      },
+      "cops": {
+        "externalUrl": "",
+        "localPath": ""
+      },
+      "paypal": {
+        "system": "none"
+      },
+      "entries": {
+        "pubUrl": "",
+        "height": 400
+      },
+      "liveScoring": {
+        "pubUrl": "",
+        "height": 1800,
+        "width": "100%"
+      }
+    },
+    {
+      "id": "mens-southwest-division-open-2027",
+      "title": "2027 Men's Southwest Division Open",
+      "subtitle": "Men's Sponsored",
+      "date": "Saturday, April 10 – Thursday, April 15, 2027",
+      "time": "",
+      "schedule": [
+        "9:00 AM — Sharp (Trial ends at 8:45 AM)"
+      ],
+      "format": "fours",
+      "formatDetails": "three 14-end games",
+      "club": {
+        "name": "Long Beach LBC",
+        "address": "",
+        "mapUrl": ""
+      },
+      "fee": "$30",
+      "rules": [
+        "Team Southwest Point Criteria Event",
+        "$30.00 per person per event"
+      ],
+      "noviceDefinition": "",
+      "livestreamNotice": "There may be livestreaming at this event. By entering, you are consenting to be livestreamed.",
+      "contact": {
+        "name": "",
+        "phone": "",
+        "email": "",
+        "mailTo": ""
+      },
+      "deadline": "Details for 2027 are being confirmed. The flyer will be posted here when it is ready.",
+      "entriesStatus": "upcoming",
+      "flyer": {
+        "externalUrl": "",
+        "localPath": "",
+        "type": "pdf"
+      },
+      "cops": {
+        "externalUrl": "",
+        "localPath": ""
+      },
+      "paypal": {
+        "system": "none"
+      },
+      "entries": {
+        "pubUrl": "",
+        "height": 400
+      },
+      "liveScoring": {
+        "pubUrl": "",
+        "height": 1800,
+        "width": "100%"
+      }
+    },
+    {
+      "id": "coronado-crown-city-cup-2027",
+      "title": "2027 Coronado Crown City Cup",
+      "subtitle": "Inaugural · Club Invitational · Mixed Triples",
+      "date": "Saturday, June 5 – Sunday, June 6, 2027",
+      "time": "8:30 AM – 5:00 PM",
+      "schedule": [
+        "8:25 AM — Roll-ups end",
+        "8:30 AM — Announcements",
+        "8:45 AM — Trial ends",
+        "9:00 AM Sharp — Official start, first game of each day"
+      ],
+      "format": "triples",
+      "formatDetails": "Three-bowl Mixed Triples · 10-end games (7 min / 8 max) · Two-division pool play · Up to 16 teams",
+      "club": {
+        "name": "Coronado Lawn Bowling Club",
+        "address": "1019 7th Street, Coronado, CA 92118",
+        "phone": "619-319-5509",
+        "mapUrl": "https://www.google.com/maps/search/?api=1&query=1019+7th+Street+Coronado+CA+92118"
+      },
+      "fee": "$450 per team ($150 per player)",
+      "rules": [
+        "Three-bowl Mixed Triples · 10 ends per game · 7 games minimum, 8 maximum",
+        "Seven pool-play games across Saturday & Sunday, then divisional finals",
+        "16-team field: two 8-team divisions set by blind draw Saturday morning",
+        "14-team field: two 7-team divisions pre-set by the Tournament Committee, plus one cross-divisional game (same rink each day)",
+        "Scoring: 3 pts for a win, 1 pt for a tie · Max plus/minus 10 per game · Highest game points wins the division",
+        "Divisional winners play for Champion / 2nd · Runners-up play for 3rd / 4th",
+        "Prizes (16-team field): 1st $3,000 · 2nd $1,725 · 3rd $975 · 4th $600 per team · 14-team payouts TBD, announced before play Sunday",
+        "Late arrival: 1 pt + 1 end per 10 min late · 30+ min = forfeit (may be waived for extenuating circumstances)",
+        "No T-shirts · Matching team outfits encouraged",
+        "No cell phone use by players on the rink of play",
+        "No smoking or vaping anywhere at the facility",
+        "Lunch, snacks & water provided both days · Tended bar Sunday for the finals"
+      ],
+      "noviceDefinition": "",
+      "livestreamNotice": "There may be livestreaming at this event. By entering, you are consenting to be livestreamed.",
+      "contact": {
+        "name": "Russ Kindorf",
+        "phone": "",
+        "email": "kindorfr@gmail.com",
+        "mailTo": "Ken Hunt, 141 Orange Ave, Unit 301, Coronado, CA 92118 (checks payable to Coronado Lawn Bowling Club)"
+      },
+      "deadline": "Details for 2027 are being confirmed. The flyer will be posted here when it is ready.",
+      "entriesStatus": "upcoming",
+      "flyer": {
+        "externalUrl": "",
+        "localPath": "",
+        "type": "pdf"
+      },
+      "cops": {
+        "externalUrl": "",
+        "localPath": ""
+      },
+      "paypal": {
+        "system": "none"
+      },
+      "entries": {
+        "pubUrl": "",
+        "height": 400
+      },
+      "liveScoring": {
+        "pubUrl": "",
+        "height": 1800,
+        "width": "100%"
+      }
+    },
+    {
+      "id": "martinez-triples-2027",
+      "title": "2027 Amador Martinez Triples",
+      "subtitle": "Oxnard LBC Club Invitational",
+      "date": "Saturday, June 26, 2027",
+      "time": "9:00 AM – 5:00 PM",
+      "schedule": [
+        "9:00 AM — Announcements",
+        "9:15 AM — Tournament begins"
+      ],
+      "format": "triples",
+      "formatDetails": "Three 12-end games · Teams may be mixed or matched",
+      "club": {
+        "name": "Oxnard Lawn Bowls Club",
+        "address": "350 N \"C\" St, Oxnard, CA 93030",
+        "mapUrl": "https://www.google.com/maps/search/?api=1&query=350+N+C+St+Oxnard+CA+93030"
+      },
+      "fee": "$120 per team",
+      "rules": [
+        "Three 12-end games",
+        "Teams may be mixed or matched",
+        "100% payout",
+        "Morning refreshments, lunch salad and dessert provided (or BYO)"
+      ],
+      "noviceDefinition": "",
+      "livestreamNotice": "",
+      "contact": {
+        "name": "Jack Bucey",
+        "phone": "805-630-6485",
+        "email": "jaybee.bucey@gmail.com",
+        "mailTo": "Jack Bucey, 117 Via Pasito, Ventura, CA 93003 (checks payable to Oxnard LBC)"
+      },
+      "deadline": "Details for 2027 are being confirmed. The flyer will be posted here when it is ready.",
+      "entriesStatus": "upcoming",
+      "flyer": {
+        "externalUrl": "",
+        "localPath": "",
+        "type": "pdf"
+      },
+      "cops": {
+        "externalUrl": "",
+        "localPath": ""
+      },
+      "paypal": {
+        "system": "none"
+      },
+      "entries": {
+        "pubUrl": "",
+        "height": 400
+      },
+      "liveScoring": {
+        "pubUrl": "",
+        "height": 1800,
+        "width": "100%"
+      },
+      "category": "Mixed"
+    },
+    {
+      "id": "pat-gonzales-mixed-aussie-pairs-2027",
+      "title": "25th Annual Pat Gonzales Mixed Aussie Pairs",
+      "subtitle": "Long Beach Sponsored",
+      "date": "Saturday, July 10, 2027",
+      "time": "8:00 AM – 5:00 PM",
+      "schedule": [
+        "8:00 AM — Check-in (practice allowed 8:00–8:30 AM)",
+        "8:30 AM — Announcements (mandatory attendance)",
+        "9:00 AM — Bowling begins"
+      ],
+      "format": "pairs",
+      "formatDetails": "Three (3) 12-end games · 4-Bowl Australian Pairs (2-4-2) · Quinnell Scoring",
+      "club": {
+        "name": "Long Beach Lawn Bowling Club",
+        "address": "1109 Federation Dr, Long Beach, CA 90804",
+        "phone": "562-433-9063",
+        "mapUrl": "https://www.google.com/maps/search/?api=1&query=1109+Federation+Dr,+Long+Beach,+CA+90804"
+      },
+      "fee": "$60/team",
+      "rules": [
+        "Open to all members of clubs affiliated with SWD, Bowls USA, World Bowls",
+        "Entries limited to 32 teams",
+        "Players may designate A or B green",
+        "Quinnell scoring: 1 pt per end won · 1.5 pts for game tie · 3 pts for game win (plus points not counted)",
+        "Total points per game = ends + 3 (12 ends = 15 points to divide between teams)",
+        "Two trial bowls in each direction per player per game",
+        "Burnt end: jack re-spotted on 2-meter mark on centerline",
+        "Shirts must have a collar; below-the-waist any color (must match teammate); whites preferred",
+        "Flat-soled shoes with heel strap; no T-shirts or cutoffs",
+        "Bring your own lunch and refillable water bottle; LBLB will provide hospitality",
+        "Late penalty: 1 point + 1 end forfeited per 10 minutes late; 30+ min late = game forfeited"
+      ],
+      "noviceDefinition": "",
+      "livestreamNotice": "",
+      "contact": {
+        "name": "Doreen Hall",
+        "phone": "562-756-0559",
+        "email": "dorhall@hotmail.com",
+        "mailTo": "Make checks payable to Doreen Hall. Text 562-756-0559 to reserve your spot and arrange check delivery."
+      },
+      "deadline": "Details for 2027 are being confirmed. The flyer will be posted here when it is ready.",
+      "entriesStatus": "upcoming",
+      "flyer": {
+        "externalUrl": "",
+        "localPath": "",
+        "type": "pdf"
+      },
+      "cops": {
+        "externalUrl": "",
+        "localPath": ""
+      },
+      "paypal": {
+        "system": "none"
+      },
+      "entries": {
+        "pubUrl": "",
+        "height": 400
+      },
+      "liveScoring": {
+        "pubUrl": "",
+        "height": 1800,
+        "width": "100%"
+      }
+    },
+    {
+      "id": "cambria-open-pairs-2027",
+      "title": "7th Annual Cambria Open Pairs",
+      "subtitle": "Cambria LBC Club Invitational",
+      "date": "Saturday, August 21 – Sunday, August 22, 2027",
+      "time": "",
+      "schedule": [
+        "Friday, July 17 — Practice day, 9:00 AM – 4:30 PM (green open)",
+        "Saturday, July 18 — Day 1: Sectional round robin, four 14-end games",
+        "Sunday, July 19 — Day 2: Sectional round robin, three 14-end games, then finals"
+      ],
+      "format": "pairs",
+      "formatDetails": "Sectional 3-bowl pairs · Seven 14-end games + finals · 16 teams, two sections of 8 with seeding",
+      "club": {
+        "name": "Cambria Lawn Bowls Club",
+        "address": "Joslyn Center, 950 Main Street, Cambria, CA 93428",
+        "mapUrl": "https://www.google.com/maps/search/?api=1&query=950+Main+Street+Cambria+CA+93428"
+      },
+      "fee": "$280 per team",
+      "rules": [
+        "Open to all members of clubs affiliated with Bowls USA or World Bowls",
+        "Field limited to 16 teams — two sections of 8 with seeding",
+        "Seven 14-end games total (four on Day 1, three on Day 2), plus 14-end finals",
+        "Finals: top two teams in each section play for 1st/2nd; next two play for 3rd/4th",
+        "Scoring: 3 points for a win, 1 for a tie; maximum 10 plus/minus points per game",
+        "A bye counts as a win, scored as the average winning score for that round",
+        "Trial ends: two bowls in each direction per player, first game of each day only",
+        "Player movement — Leads: no visits to the head; Skips: after their second bowl",
+        "Burnt end: jack re-spotted on the 2-meter mark on the centerline",
+        "No time limit; once the second-to-last team finishes, the last team throws no more jacks",
+        "Substitutes must be approved by the Tournament Director before play; no substitute may play skip",
+        "Dress code: club shirts or matching team shirts (no t-shirts)",
+        "Late penalty: 1 point + 1 end per 10 minutes late; 30+ minutes late forfeits the game",
+        "No smoking or vaping anywhere at the facility",
+        "After you submit the entry form you'll get an automatic “submitted successfully” email — this does NOT confirm entry. A confirmation email with payment details follows within 48 hours.",
+        "Prizes: payout to the top 5 finishers; 1st place $1,200 (based on 16-team entries)"
+      ],
+      "noviceDefinition": "",
+      "livestreamNotice": "",
+      "contact": {
+        "name": "",
+        "phone": "",
+        "email": "",
+        "mailTo": ""
+      },
+      "deadline": "Details for 2027 are being confirmed. The flyer will be posted here when it is ready.",
+      "entriesStatus": "upcoming",
+      "flyer": {
+        "externalUrl": "",
+        "localPath": "",
+        "type": "pdf"
+      },
+      "cops": {
+        "externalUrl": "",
+        "localPath": ""
+      },
+      "paypal": {
+        "system": "none"
+      },
+      "entries": {
+        "pubUrl": "",
+        "height": 400
+      },
+      "liveScoring": {
+        "pubUrl": "",
+        "height": 1800,
+        "width": "100%"
+      }
+    },
+    {
+      "id": "san-diego-mixed-triples-2027",
+      "title": "2027 San Diego Invitational Mixed Triples",
+      "subtitle": "San Diego Lawn Bowling Club Invitational",
+      "date": "Saturday, July 31, 2027",
+      "time": "8:30 AM check-in · 9:00 AM start",
+      "schedule": [
+        "8:30 AM — Check-in",
+        "8:45 AM — Announcements",
+        "8:50 AM — Trial ends",
+        "9:00 AM — Games start (two games before lunch)",
+        "Four 10-end games · 3 bowls · Bring your own lunch"
+      ],
+      "format": "triples",
+      "formatDetails": "Mixed Triples · 3 bowls · 4 games of 10 ends",
+      "club": {
+        "name": "San Diego Lawn Bowling Club",
+        "address": "Corner of El Prado and Balboa Drive, Balboa Park, San Diego, CA",
+        "phone": "",
+        "mapUrl": "https://www.google.com/maps/search/?api=1&query=San+Diego+Lawn+Bowling+Club+El+Prado+and+Balboa+Drive+Balboa+Park+San+Diego+CA"
+      },
+      "fee": "$120 per team",
+      "rules": [
+        "Mixed Triples — identify all team members and their respective positions with payment",
+        "4 games of 10 ends · 3 bowls",
+        "Check-in 8:30 AM · Announcements 8:45 AM · Trial ends 8:50 AM · Play starts 9:00 AM",
+        "Two games before lunch · bring your own lunch",
+        "Light refreshments and beverages provided after games; limited breakfast and lunch items available",
+        "Entry fee $120.00 per team — send check payable to SDLBC and mail to: Leonard Wasserman, 12775 Azzuro Court, San Diego, CA 92130"
+      ],
+      "noviceDefinition": "",
+      "livestreamNotice": "",
+      "contact": {
+        "name": "Len Wasserman",
+        "phone": "(858) 243-4930",
+        "email": "leonardwasserman92@gmail.com",
+        "mailTo": "Leonard Wasserman, 12775 Azzuro Court, San Diego, CA 92130"
+      },
+      "deadline": "Details for 2027 are being confirmed. The flyer will be posted here when it is ready.",
+      "entriesStatus": "upcoming",
+      "flyer": {
+        "externalUrl": "",
+        "localPath": "",
+        "type": "pdf"
+      },
+      "cops": {
+        "externalUrl": "",
+        "localPath": ""
+      },
+      "paypal": {
+        "system": "none"
+      },
+      "entries": {
+        "pubUrl": "",
+        "height": 400
+      },
+      "liveScoring": {
+        "pubUrl": "",
+        "height": 1800,
+        "width": "100%"
+      }
+    },
+    {
+      "id": "all-comers-open-pairs-2027",
+      "title": "2027 All Comers II",
+      "subtitle": "2nd Annual · Open 3-Bowl Pairs · Labor Day Weekend",
+      "date": "Saturday, September 4 – Monday, September 6, 2027",
+      "time": "8:15 AM check-in · 9:00 AM start",
+      "schedule": [
+        "8:15 AM — Check-in & roll-ups begin",
+        "8:40 AM — Roll-ups end",
+        "8:45 AM — Announcements",
+        "9:00 AM Sharp — Competition begins",
+        "Mon, Sep 7 — Finals in the morning; Grand Final Championship games ~2:00 PM"
+      ],
+      "format": "pairs",
+      "formatDetails": "Open 3-Bowl Pairs (2 men, 2 women, or 1 man + 1 woman) · 5 qualifying games of 10 ends each day · Top 4 per day advance to Monday's finals · Max 28 teams (14 per day, even numbers only)",
+      "club": {
+        "name": "Hermosa Beach Lawn Bowling Club",
+        "address": "861 Valley Drive, Hermosa Beach, CA 90254",
+        "phone": "",
+        "mapUrl": "https://www.google.com/maps/search/?api=1&query=861+Valley+Drive+Hermosa+Beach+CA+90254"
+      },
+      "fee": "$150 per team",
+      "rules": [
+        "Open 3-Bowl Pairs — teams of two (2 men, 2 women, or 1 man + 1 woman); designate Skip and Lead",
+        "Qualifying (Sat & Sun): 5 games of 10 ends each day — 2 morning, 3 afternoon (~1 hr 20 min per game)",
+        "Scoring: 3 pts for a win, 1 for a tie, 0 for a loss · 7 plus/minus points maximum per game",
+        "Top 4 teams from Saturday and top 4 from Sunday advance to Monday's Grand Finals",
+        "Finals (Mon): Quarter & Semi finals 14 ends · Championship 1st/2nd 18 ends, 3rd/4th 14 ends",
+        "Blind draw for rink assignment and opponents at check-in each day",
+        "Trial ends: 2 bowls each direction · Leads may not visit the head until all their bowls are delivered; Skips only after their 2nd bowl",
+        "Matching shirts and below-the-waist attire required",
+        "No substitutions once a game begins (unexpected injury/illness at Tournament Director's discretion)",
+        "No smoking anywhere at HBLBC · No un-muted cell phones on or around the green",
+        "Prizes: $8,000 total to the top 8 teams — 1st $4,000 · 2nd $1,500 · 3rd $900 · 4th $600 · 5th–8th $150–$350 · plus 2 custom trophies & 2 custom sets of bowls for 1st"
+      ],
+      "noviceDefinition": "",
+      "livestreamNotice": "This event may be live streamed and officially photographed each day. By entering, you agree your image may be used for marketing and advertising by All Comers.",
+      "contact": {
+        "name": "Darrell deCastro — Tournament Director",
+        "phone": "",
+        "email": "darrelldecastro@gmail.com",
+        "mailTo": "All Comers, Hermosa Beach Lawn Bowling Club, 861 Valley Drive, Hermosa Beach, CA 90254"
+      },
+      "deadline": "Details for 2027 are being confirmed. The flyer will be posted here when it is ready.",
+      "entriesStatus": "upcoming",
+      "flyer": {
+        "externalUrl": "",
+        "localPath": "",
+        "type": "pdf"
+      },
+      "cops": {
+        "externalUrl": "",
+        "localPath": ""
+      },
+      "paypal": {
+        "system": "none"
+      },
+      "entries": {
+        "pubUrl": "",
+        "height": 400
+      },
+      "liveScoring": {
+        "pubUrl": "",
+        "height": 1800,
+        "width": "100%"
+      }
+    },
+    {
+      "id": "maccabee-pairs-2027",
+      "title": "2027 Maccabee Pairs",
+      "subtitle": "Club Sponsored",
+      "date": "Date to be confirmed",
+      "time": "8:30 AM check-in · 9:00 AM start",
+      "schedule": [
+        "8:30 AM — Registration",
+        "9:00 AM — Play starts"
+      ],
+      "format": "pairs",
+      "formatDetails": "4-Bowl Pairs · 4 games × 10 ends",
+      "club": {
+        "name": "Beverly Hills Lawn Bowling Club",
+        "address": "401 S Roxbury Dr, Beverly Hills, CA 90212",
+        "mapUrl": "https://www.google.com/maps/search/?api=1&query=401+S+Roxbury+Dr+Beverly+Hills+CA+90212"
+      },
+      "fee": "$100 per team",
+      "rules": [
+        "Open to all — men's, women's, mixed, or matched teams of two",
+        "4 bowls · 4 games of 10 ends",
+        "Check-in 8:30 AM · Play starts 9:00 AM",
+        "Bring your own lunch; light snacks provided",
+        "Entry fee $100 per team — pay via Zelle to treasurer@bhlbc.com, or check payable to BHLBC",
+        "Submit entries: text players' names to 818-571-4261, or mail to Catherine Uribe, 19118 Vista Grande Way, Porter Ranch, CA 91326"
+      ],
+      "noviceDefinition": "",
+      "livestreamNotice": "",
+      "contact": {
+        "name": "Catherine Uribe",
+        "phone": "818-571-4261",
+        "email": "",
+        "mailTo": "Catherine Uribe, 19118 Vista Grande Way, Porter Ranch, CA 91326"
+      },
+      "deadline": "Details for 2027 are being confirmed. The flyer will be posted here when it is ready.",
+      "entriesStatus": "upcoming",
+      "flyer": {
+        "externalUrl": "",
+        "localPath": "",
+        "type": "pdf"
+      },
+      "cops": {
+        "externalUrl": "",
+        "localPath": ""
+      },
+      "paypal": {
+        "system": "none"
+      },
+      "entries": {
+        "pubUrl": "",
+        "height": 400
+      },
+      "liveScoring": {
+        "pubUrl": "",
+        "height": 1800,
+        "width": "100%"
+      }
+    },
+    {
+      "id": "eileen-morton-powerplay-triples-2027",
+      "title": "2027 Eileen Morton Powerplay Triples",
+      "subtitle": "2-Bowl Triples · Southwest's Only Powerplay Tournament",
+      "date": "Saturday, August 28, 2027",
+      "time": "8:15 AM check-in & practice · 9:00 AM trial ends",
+      "schedule": [
+        "8:15 AM — Check-in and practice begins",
+        "8:50 AM — Announcements",
+        "9:00 AM — Trial ends begin"
+      ],
+      "format": "triples",
+      "formatDetails": "2-Bowl Triples · any mix of genders · Four 12-end games (trial ends before the first game only) · 1 powerplay allowed per game — doubles your team's score on an end, must be declared before the jack is set · Maximum of 14 teams",
+      "club": {
+        "name": "Santa Barbara Lawn Bowls Club",
+        "address": "1216 De La Vina St., Santa Barbara, CA 93101",
+        "phone": "",
+        "mapUrl": "https://www.google.com/maps/search/?api=1&query=1216+De+La+Vina+St+Santa+Barbara+CA+93101"
+      },
+      "fee": "$120 per team · 100% paid out in prizes ($1,000 to the winning team, assuming 14 teams register)",
+      "rules": [
+        "Snacks, beverages, and lunch provided",
+        "Scoring: 3 game points for a win, 1 for a tie, 0 for a loss · 5 plus/minus points maximum per game",
+        "A bye, if necessary, counts as a game won, with an average winning score for that round",
+        "Tournament rank determined by game points, then plus points, then points against",
+        "Tournament tie: one-end playoff between the skips to determine the winner",
+        "Burnt end: jack re-spotted on the 2-meter mark on the centerline",
+        "Teams should wear matching shirts",
+        "When the second-to-last team finishes each game, the last team may not roll another jack",
+        "Skips may visit the head after their first bowl; Leads and Vices may not visit the head",
+        "Substitutes must be identified and approved by the Tournament Director before the start of any game (exception for unexpected injury/illness) — no substitute may play skip",
+        "Prize money: 1st $1,005 · 2nd $465 · 3rd $210"
+      ],
+      "noviceDefinition": "",
+      "livestreamNotice": "",
+      "contact": {
+        "name": "Santa Barbara Lawn Bowls Club",
+        "phone": "",
+        "email": "",
+        "mailTo": ""
+      },
+      "deadline": "Details for 2027 are being confirmed. The flyer will be posted here when it is ready.",
+      "entriesStatus": "upcoming",
+      "flyer": {
+        "externalUrl": "",
+        "localPath": "",
+        "type": "pdf"
+      },
+      "cops": {
+        "externalUrl": "",
+        "localPath": ""
+      },
+      "paypal": {
+        "system": "none"
+      },
+      "entries": {
+        "pubUrl": "",
+        "height": 400
+      },
+      "liveScoring": {
+        "pubUrl": "",
+        "height": 1800,
+        "width": "100%"
+      }
+    },
+    {
+      "id": "laguna-open-pairs-2027",
+      "title": "2027 Laguna Open Pairs",
+      "subtitle": "SWD Open Pairs · Women Sat Aug 15 · Men Sun Aug 16",
+      "date": "Saturday, August 14 – Sunday, August 15, 2027",
+      "time": "",
+      "schedule": [],
+      "format": "pairs",
+      "formatDetails": "Open Pairs — full format and schedule to be posted soon",
+      "club": {
+        "name": "Laguna Beach Lawn Bowling Club",
+        "address": "455 Cliff Dr, Laguna Beach, CA 92651",
+        "phone": "949-494-1811",
+        "mapUrl": "https://www.google.com/maps/search/?api=1&query=455+Cliff+Dr+Laguna+Beach+CA+92651"
+      },
+      "fee": "TBD — check back soon",
+      "rules": [
+        "Full conditions of play to be posted soon — contact the club for details"
+      ],
+      "noviceDefinition": "",
+      "livestreamNotice": "",
+      "contact": {
+        "name": "Laguna Beach Lawn Bowling Club",
+        "phone": "949-494-1811",
+        "email": "info@lagunabeachlawnbowlingclub.com",
+        "mailTo": ""
+      },
+      "deadline": "Details for 2027 are being confirmed. The flyer will be posted here when it is ready.",
+      "entriesStatus": "upcoming",
+      "flyer": {
+        "externalUrl": "",
+        "localPath": "",
+        "type": "pdf"
+      },
+      "cops": {
+        "externalUrl": "",
+        "localPath": ""
+      },
+      "paypal": {
+        "system": "none"
+      },
+      "entries": {
+        "pubUrl": "",
+        "height": 400
+      },
+      "liveScoring": {
+        "pubUrl": "",
+        "height": 1800,
+        "width": "100%"
+      },
+      "category": "Open"
+    },
+    {
+      "id": "newport-911-mixed-rinks-2027",
+      "title": "2027 Newport Harbor 911 Mixed Rinks",
+      "subtitle": "Mixed Rinks",
+      "date": "Saturday, September 11, 2027",
+      "time": "8:45 AM announcements · 9:00 AM trial ends",
+      "schedule": [
+        "8:45 AM — Announcements",
+        "9:00 AM — Trial ends",
+        "Four 10-end games"
+      ],
+      "format": "rinks",
+      "formatDetails": "Mixed Rinks (4-player teams, at least 1 female + 1 male) · Four 10-end games",
+      "club": {
+        "name": "Newport Harbor LBC",
+        "address": "1550 Crown Drive North, Corona del Mar, CA 92625",
+        "mapUrl": "https://www.google.com/maps/search/?api=1&query=1550+Crown+Drive+North+Corona+del+Mar+CA+92625"
+      },
+      "fee": "$120 per team",
+      "rules": [
+        "All entered teams must consist of at least one female and one male player",
+        "Four 10-end games",
+        "Limited to 24 teams — entries accepted in even numbers only",
+        "$800 to the 1st place team (dependent upon number of entries)",
+        "Bring your own lunch and a refillable water bottle",
+        "Open to all members of clubs affiliated with the SWD",
+        "Dress Code: Club shirts or any matching team shirts",
+        "Standard SWD Conditions of Play for Rinks, with time-limit applied (no jacks rolled once the 2nd-to-last game in any round completes play)"
+      ],
+      "noviceDefinition": "",
+      "livestreamNotice": "",
+      "contact": {
+        "name": "",
+        "phone": "",
+        "email": "",
+        "mailTo": "NHLBC – Newport 911 Rinks, Newport Harbor LBC, 1550 Crown Drive North, Corona del Mar, CA 92625"
+      },
+      "deadline": "Details for 2027 are being confirmed. The flyer will be posted here when it is ready.",
+      "entriesStatus": "upcoming",
+      "flyer": {
+        "externalUrl": "",
+        "localPath": "",
+        "type": "pdf"
+      },
+      "cops": {
+        "externalUrl": "",
+        "localPath": ""
+      },
+      "paypal": {
+        "system": "none"
+      },
+      "entries": {
+        "pubUrl": "",
+        "height": 400
+      },
+      "liveScoring": {
+        "pubUrl": "",
+        "height": 1800,
+        "width": "100%"
+      }
+    },
+    {
+      "id": "oaks-north-mixed-triples-2027",
+      "title": "2027 Oaks North Mixed Triples",
+      "subtitle": "Oaks North Lawn Bowling Club Invitational",
+      "date": "Saturday, October 23, 2027",
+      "time": "8:30 AM registration · 9:00 AM start",
+      "schedule": [
+        "8:30 AM — Register",
+        "8:45 AM — Announcements",
+        "9:00 AM — Games start",
+        "Three 12-end games"
+      ],
+      "format": "triples",
+      "formatDetails": "Mixed Triples · Three 12-end games",
+      "club": {
+        "name": "Oaks North Lawn Bowling Club",
+        "address": "Oaks North Community Center, 12578 Oaks North Drive, San Diego, CA 92128",
+        "phone": "",
+        "mapUrl": "https://www.google.com/maps/search/?api=1&query=12578+Oaks+North+Drive+San+Diego+CA+92128"
+      },
+      "fee": "$120 per team",
+      "rules": [
+        "Teams must be mixed",
+        "Three 12-end games",
+        "Entry fee $120 per team — make check payable to Oaks North Lawn Bowling Club (ONLBC)",
+        "Reserve your spot via email to donthorp@gmail.com",
+        "Entry fee and form must be received by US Mail within 72 hours of the email reservation",
+        "Mail to: Don Thorp, 17770 Plaza Acosta, San Diego, CA 92128",
+        "Name all players and include the skip's name, email and phone number",
+        "Prizes based on the number of entries",
+        "Salads, desserts and water provided — bring your own lunch",
+        "Dress code: whites or team colors preferred",
+        "Trial ends will be played in the first game only",
+        "Practice allowed one hour before announcements, in the opposite direction of the playing rinks",
+        "The green is closed Friday for maintenance until 4 PM — guests may practice 4–6 PM but must be accompanied by an Oaks North member (contact the TD for help finding a host)",
+        "Winner determined by most wins; ties broken by head-to-head result, then plus/minus points (maximum 10 per game), then fewest opponent points allowed, then a one-end roll-off",
+        "Bowls must be delivered in a rolling manner, released no more than 6–8 inches from the surface — no dropping or lobbing",
+        "The Tournament Director may add time limits or rules to speed up a slow game"
+      ],
+      "noviceDefinition": "",
+      "livestreamNotice": "",
+      "contact": {
+        "name": "Don Thorp",
+        "phone": "",
+        "email": "donthorp@gmail.com",
+        "mailTo": "Don Thorp, 17770 Plaza Acosta, San Diego, CA 92128"
+      },
+      "deadline": "Details for 2027 are being confirmed. The flyer will be posted here when it is ready.",
+      "entriesStatus": "upcoming",
+      "flyer": {
+        "externalUrl": "",
+        "localPath": "",
+        "type": "pdf"
+      },
+      "cops": {
+        "externalUrl": "",
+        "localPath": ""
+      },
+      "paypal": {
+        "system": "none"
+      },
+      "entries": {
+        "pubUrl": "",
+        "height": 400
+      },
+      "liveScoring": {
+        "pubUrl": "",
+        "height": 1800,
+        "width": "100%"
+      }
+    },
+    {
+      "id": "ralph-ecton-triples-2027",
+      "title": "2027 Ralph Ecton Triples",
+      "subtitle": "Oxnard Lawn Bowling Club Tournament",
+      "date": "Saturday, October 9, 2027",
+      "time": "9:00 AM announcements · 9:15 AM start",
+      "schedule": [
+        "9:00 AM — Announcements",
+        "9:15 AM — Tournament begins",
+        "Three 12-end games"
+      ],
+      "format": "triples",
+      "formatDetails": "Triples (mixed or matched) · Three 12-end games",
+      "club": {
+        "name": "Oxnard Lawn Bowls Club",
+        "address": "350 N \"C\" St, Oxnard, CA 93030",
+        "phone": "",
+        "mapUrl": "https://www.google.com/maps/search/?api=1&query=350+N+C+St+Oxnard+CA+93030"
+      },
+      "fee": "$120 per team",
+      "rules": [
+        "Teams may be mixed or matched",
+        "Three 12-end games",
+        "Entry fee $120.00 per team — 100% payout",
+        "Make check payable to Oxnard LBC",
+        "Send your application and check to: Jack Bucey, 117 Via Pasito, Ventura, CA 93003",
+        "Enter early to ensure your place — first come, first served",
+        "Morning refreshments with lunch salad and dessert provided, or bring your own"
+      ],
+      "noviceDefinition": "",
+      "livestreamNotice": "",
+      "contact": {
+        "name": "Jack Bucey",
+        "phone": "805-630-6485",
+        "email": "jaybee.bucey@gmail.com",
+        "mailTo": "Jack Bucey, 117 Via Pasito, Ventura, CA 93003 (checks payable to Oxnard LBC)"
+      },
+      "deadline": "Details for 2027 are being confirmed. The flyer will be posted here when it is ready.",
+      "entriesStatus": "upcoming",
+      "flyer": {
+        "externalUrl": "",
+        "localPath": "",
+        "type": "pdf"
+      },
+      "cops": {
+        "externalUrl": "",
+        "localPath": ""
+      },
+      "paypal": {
+        "system": "none"
+      },
+      "entries": {
+        "pubUrl": "",
+        "height": 400
+      },
+      "liveScoring": {
+        "pubUrl": "",
+        "height": 1800,
+        "width": "100%"
+      }
+    },
+    {
+      "id": "groves-mixed-triples-2027",
+      "title": "2027 Groves Mixed Triples Classic",
+      "subtitle": "The Groves Lawn Bowling Club · Rotating Triples",
+      "date": "Saturday, October 30, 2027",
+      "time": "8:15 AM check-in · 9:00 AM start",
+      "schedule": [
+        "8:15 AM — Check-in begins",
+        "8:15–8:40 AM — Roll-ups permitted",
+        "8:45 AM — Announcements",
+        "9:00 AM — Official start",
+        "Lunch after the first game",
+        "Three games · 3 bowls · 12 ends"
+      ],
+      "format": "triples",
+      "formatDetails": "Mixed Rotating Triples · 3 bowls · 3 games of 12 ends",
+      "club": {
+        "name": "The Groves Lawn Bowling Club",
+        "address": "5200 Irvine Blvd, Irvine, CA 92620",
+        "phone": "",
+        "mapUrl": "https://www.google.com/maps/search/?api=1&query=5200+Irvine+Blvd+Irvine+CA+92620"
+      },
+      "fee": "$90 per team",
+      "rules": [
+        "Teams must consist of 3 people and include at least one man and one woman",
+        "14 teams maximum · even numbers of teams only · no byes",
+        "Rotating Triples — bowling order rotates during the game so all players play each position (ends 1–3 Lead-Vice-Skip, 4–6 Vice-Skip-Lead, 7–9 Skip-Lead-Vice, 10–12 Lead-Vice-Skip)",
+        "Each game is 4 sets of 3 ends · 10 set-points to the team winning each set, plus 20 set-points for the highest total score · 60 set-points available per game",
+        "Tournament scoring: 3 win-points per win, 1 per tie; ties broken by win-points, then set-points, then game score, then opponent score allowed, then a one-end roll-off",
+        "Trial ends: two bowls in each direction before each game",
+        "Prizes to the top 3 teams — approximately 50% / 30% / 20% of the purse",
+        "Dress code: team shirts and below-the-waist attire should match; flat-soled shoes required",
+        "No substitutions once a game has started",
+        "Late arrivals: 1 point and 1 end penalty per 10 minutes after the official start; 30 minutes or more forfeits that game",
+        "Light hospitality provided — bring your own lunch",
+        "Entry fee $90 per team — make checks payable to “Anne Nunes” and mail the fee with the flyer to: Anne Nunes, 427 Tidland Circle, Placentia, CA 92870",
+        "Played under the Laws of the Sport of Bowls, Crystal Mark 4th Edition, except where the Conditions of Play specify otherwise"
+      ],
+      "noviceDefinition": "",
+      "livestreamNotice": "",
+      "contact": {
+        "name": "Anne Nunes",
+        "phone": "",
+        "email": "anne.nunes@roadrunner.com",
+        "mailTo": "Anne Nunes, 427 Tidland Circle, Placentia, CA 92870 (checks payable to “Anne Nunes”)"
+      },
+      "deadline": "Details for 2027 are being confirmed. The flyer will be posted here when it is ready.",
+      "entriesStatus": "upcoming",
+      "flyer": {
+        "externalUrl": "",
+        "localPath": "",
+        "type": "pdf"
+      },
+      "cops": {
+        "externalUrl": "",
+        "localPath": ""
+      },
+      "paypal": {
+        "system": "none"
+      },
+      "entries": {
+        "pubUrl": "",
+        "height": 400
+      },
+      "liveScoring": {
+        "pubUrl": "",
+        "height": 1800,
+        "width": "100%"
+      }
+    },
+    {
+      "id": "bill-hiscock-mixed-triples-2027",
+      "title": "2027 Bill Hiscock Mixed Triples",
+      "subtitle": "Coronado Lawn Bowling Club · Two-Bowl Mixed Triples",
+      "date": "Sunday, October 24, 2027",
+      "time": "8:30 AM announcements · 9:00 AM start",
+      "schedule": [
+        "8:25 AM — Roll-ups end (greens open once ready)",
+        "8:30 AM — Announcements",
+        "8:45 AM — Trial ends (two bowls each way, before the first game only)",
+        "9:00 AM — First game starts",
+        "Four 12-end games · 2 bowls · mixed triples",
+        "Bring your own lunch — heavy snacks and water provided"
+      ],
+      "format": "triples",
+      "formatDetails": "Two-Bowl Mixed Triples · four 12-end games",
+      "club": {
+        "name": "Coronado Lawn Bowling Club",
+        "address": "John D. Spreckels Center & Bowling Green, 1019 7th Street, Coronado, CA 92118",
+        "mapUrl": "https://www.google.com/maps/search/?api=1&query=1019+7th+Street+Coronado+CA+92118",
+        "phone": "619-319-5509"
+      },
+      "fee": "$120 per team ($40 per player)",
+      "rules": [
+        "Named for Bill Hiscock, a lawn bowling legend, in honour of his many accomplishments",
+        "Two-bowl mixed triples · four 12-end games · all 12 ends must be played · 16 teams maximum",
+        "Players may change position at the beginning of each game",
+        "Entry fee $120 per team ($40 per player)",
+        "Registration begins Wednesday, August 26",
+        "To enter: email your team members (Skip, Vice and Lead) to Russ Kindorf at kindorfr@gmail.com",
+        "Tournament is capped at 16 teams — your email date stamp represents your team's entry date",
+        "Mail your check to: Ken Hunt, 141 Orange Ave, Unit 301, Coronado, CA 92118",
+        "Make the check payable to Coronado Lawn Bowling Club",
+        "Electronic payment is being set up and may be available before the tournament — more information to follow",
+        "Tournament is capped at 16 teams",
+        "Scoring: 3 points for a win, 1 for a tie · maximum plus/minus 8 points in any game · the team with the most game points wins",
+        "If a bye is necessary, the “winner” is allocated the average combined score of the other games in that round",
+        "Tiebreaker: plus/minus points, then head-to-head result, then fewest opponent points allowed, then most ends won, then a one-end roll-off",
+        "No time limits, though the Tournament Committee may add them based on pace of play",
+        "Trial ends: two bowls in each direction per player before the first game only — none for later games",
+        "Restriction of movement: leads move after the delivery of their vice's second bowl; vices after their own second bowl; vices may not stand with the skip at the start of an end; skips after each of their bowls, and may remain in the head until the opposing skip's first bowl",
+        "Burnt end: the jack is re-spotted on the 2-metre mark on the centre line",
+        "Practice: allowed Friday, October 9 once the greens are ready; roll-ups on Saturday and Sunday once the greens are ready, ending promptly at 8:25 AM",
+        "Late arrivals: 1 point and 1 end penalty for each 10 minutes after the official start; 30 minutes or more forfeits that game — may be waived in extenuating circumstances",
+        "Substitutes must be approved by the Tournament Committee or their representative, and may not skip",
+        "Dress code: teams are encouraged to wear matching outfits (shirts, and colours of bottoms recommended) — no T-shirts",
+        "No smoking or vaping anywhere at the facility · no cell phone use by players on the rink of play",
+        "Prize pool: 1st, 2nd and 3rd place — amounts depend on the final entry count and are announced before the start of play",
+        "Umpires are introduced before play as available; the umpire's decision is final",
+        "Bring your own lunch; heavy snacks and water are provided — your own water bottle is encouraged",
+        "Tournament Committee: Russ Kindorf, Bob Grobe and Mike Lane"
+      ],
+      "noviceDefinition": "",
+      "livestreamNotice": "",
+      "contact": {
+        "name": "Russ Kindorf",
+        "phone": "",
+        "email": "kindorfr@gmail.com",
+        "mailTo": "Checks to: Ken Hunt, 141 Orange Ave, Unit 301, Coronado, CA 92118"
+      },
+      "deadline": "Details for 2027 are being confirmed. The flyer will be posted here when it is ready.",
+      "entriesStatus": "upcoming",
+      "flyer": {
+        "externalUrl": "",
+        "localPath": "",
+        "type": "pdf"
+      },
+      "cops": {
+        "externalUrl": "",
+        "localPath": ""
+      },
+      "paypal": {
+        "system": "none"
+      },
+      "entries": {
+        "pubUrl": "",
+        "height": 400
+      },
+      "liveScoring": {
+        "pubUrl": "",
+        "height": 1800,
+        "width": "100%"
+      }
+    },
+    {
+      "id": "santa-ana-mixed-triples-2027",
+      "title": "2027 Santiago Park Mixed Triples",
+      "subtitle": "Santa Ana Lawn Bowling Club · Mixed Triples",
+      "date": "Saturday, November 6, 2027",
+      "time": "8:00 AM check-in · 9:00 AM start",
+      "schedule": [
+        "8:00 AM — Registration",
+        "8:00–8:30 AM — Practice (opposite direction of the playing rinks)",
+        "8:35 AM — Announcements",
+        "8:45 AM — Trial ends",
+        "9:00 AM sharp — Games start",
+        "Two 10-end games, lunch, then two 10-end games"
+      ],
+      "format": "triples",
+      "formatDetails": "Mixed Triples · 3 bowls · 4 games of 10 ends",
+      "club": {
+        "name": "Santa Ana Lawn Bowling Club",
+        "address": "Santiago Park, 510 Memory Lane, Santa Ana, CA 92706",
+        "phone": "",
+        "mapUrl": "https://www.google.com/maps/search/?api=1&query=510+Memory+Lane+Santa+Ana+CA+92706"
+      },
+      "fee": "$45 per team",
+      "rules": [
+        "Teams must be mixed",
+        "16 teams maximum · players form their own teams",
+        "Four 10-end, 3-bowl triples games",
+        "Maximum 10 plus points per game",
+        "Winner determined by most wins; ties broken by head-to-head result, then plus/minus points (maximum ten per game), then fewest opponent points allowed, then a one-end roll-off",
+        "Trial ends will be played in the first games only",
+        "Practice allowed from 8:00 to 8:30 AM, in the opposite direction of the playing rinks",
+        "Bowls must be delivered in a rolling manner, released no more than 6–8 inches from the surface — no dropping or lobbing",
+        "The Tournament Director may add time limits or rules to speed up a slow game",
+        "Prizes based on the number of entries",
+        "Dress code: matching tops",
+        "Hospitality: salads, snacks, desserts and water provided — bring your own lunch and drinks",
+        "Reserve your spot by email to SALBCsantiagopark@gmail.com — name all players and include the skip’s name, email and phone number",
+        "Entry fee $45 per team — make checks payable to “Santa Ana Lawn Bowling Club” and mail the fee with the entry form to: Frank Stevens, 12362 Ranchwood Road, Santa Ana, CA 92705",
+        "The entry fee and form must be received to confirm your emailed reservation; confirmation of receipt will be emailed from SALBCsantiagopark@gmail.com"
+      ],
+      "noviceDefinition": "",
+      "livestreamNotice": "",
+      "contact": {
+        "name": "Frank Stevens",
+        "phone": "",
+        "email": "SALBCsantiagopark@gmail.com",
+        "mailTo": "Frank Stevens, 12362 Ranchwood Road, Santa Ana, CA 92705 (checks payable to “Santa Ana Lawn Bowling Club”)"
+      },
+      "deadline": "Details for 2027 are being confirmed. The flyer will be posted here when it is ready.",
+      "entriesStatus": "upcoming",
+      "flyer": {
+        "externalUrl": "",
+        "localPath": "",
+        "type": "pdf"
+      },
+      "cops": {
+        "externalUrl": "",
+        "localPath": ""
+      },
+      "paypal": {
+        "system": "none"
+      },
+      "entries": {
+        "pubUrl": "",
+        "height": 400
+      },
+      "liveScoring": {
+        "pubUrl": "",
+        "height": 1800,
+        "width": "100%"
+      }
+    },
+    {
+      "id": "sun-city-mixed-match-triples-2027",
+      "title": "2027 Sun City Mixed/Match Triples",
+      "subtitle": "Sun City Lawn Bowls Club · Mixed/Match Triples",
+      "date": "Saturday, November 13, 2027",
+      "time": "8:30 AM check-in · 9:00 AM start",
+      "schedule": [
+        "8:30 AM — Check-in",
+        "9:00 AM — Bowl",
+        "Bring your lunch"
+      ],
+      "format": "triples",
+      "formatDetails": "Mixed/Match Triples · Three 12-end games",
+      "club": {
+        "name": "Sun City Lawn Bowls Club",
+        "address": "26850 Sun City Blvd, Menifee, CA 92586",
+        "phone": "",
+        "mapUrl": "https://www.google.com/maps/search/?api=1&query=26850+Sun+City+Blvd+Menifee+CA+92586"
+      },
+      "fee": "$45 per team",
+      "rules": [
+        "Three 12-end games",
+        "Scoring: 3 points for a win, 1 for a tie, plus points",
+        "Maximum 20 teams",
+        "Entry fee $45 per team — make checks payable to “SunCityLawnBowl”",
+        "Mail entries to: Sun City Lawn Bowls Club, P.O. Box 411, Sun City, CA 92586",
+        "Questions and entries: suncitylawnbowls22@gmail.com",
+        "If there is an uneven number of entries at the deadline, the last team’s entry will be declined and the entry fee refunded",
+        "Bring your own lunch"
+      ],
+      "noviceDefinition": "",
+      "livestreamNotice": "",
+      "contact": {
+        "name": "Sun City Lawn Bowls Club",
+        "phone": "",
+        "email": "suncitylawnbowls22@gmail.com",
+        "mailTo": "Sun City Lawn Bowls Club, P.O. Box 411, Sun City, CA 92586 (checks payable to “SunCityLawnBowl”)"
+      },
+      "deadline": "Details for 2027 are being confirmed. The flyer will be posted here when it is ready.",
+      "entriesStatus": "upcoming",
+      "flyer": {
+        "externalUrl": "",
+        "localPath": "",
+        "type": "pdf"
+      },
+      "cops": {
+        "externalUrl": "",
+        "localPath": ""
+      },
+      "paypal": {
+        "system": "none"
+      },
+      "entries": {
+        "pubUrl": "",
+        "height": 400
+      },
+      "liveScoring": {
+        "pubUrl": "",
+        "height": 1800,
+        "width": "100%"
+      }
+    },
+    {
+      "id": "joline-beck-mixed-pairs-2027",
+      "title": "2027 Inaugural Joline Beck Mixed Pairs",
+      "subtitle": "Santa Ana Lawn Bowling Club · Mixed Pairs",
+      "date": "Saturday, December 4, 2027",
+      "time": "8:00 AM check-in · 9:00 AM start",
+      "schedule": [
+        "8:00 AM — Registration",
+        "8:00–8:30 AM — Practice (opposite direction of the playing rinks)",
+        "8:35 AM — Announcements",
+        "8:45 AM — Trial ends",
+        "9:00 AM sharp — Games start",
+        "Two 10-end games, lunch, then two 10-end games"
+      ],
+      "format": "pairs",
+      "formatDetails": "Mixed Pairs · 4 bowls · 4 games of 10 ends",
+      "club": {
+        "name": "Santa Ana Lawn Bowling Club",
+        "address": "Santiago Park, 510 Memory Lane, Santa Ana, CA 92706",
+        "phone": "",
+        "mapUrl": "https://www.google.com/maps/search/?api=1&query=510+Memory+Lane+Santa+Ana+CA+92706"
+      },
+      "fee": "$40 per team",
+      "rules": [
+        "Teams must be mixed",
+        "16 teams maximum · players form their own teams",
+        "Four 10-end, 4-bowl pairs games",
+        "Maximum 10 plus points per game",
+        "Winner determined by most wins; ties broken by head-to-head result, then plus/minus points (maximum ten per game), then fewest opponent points allowed, then a one-end roll-off",
+        "Trial ends will be played in the first games only",
+        "Practice allowed from 8:00 to 8:30 AM, in the opposite direction of the playing rinks",
+        "Bowls must be delivered in a rolling manner, released no more than 6–8 inches from the surface — no dropping or lobbing",
+        "The Tournament Director may add time limits or rules to speed up a slow game",
+        "Prizes based on the number of entries",
+        "Dress code: matching tops",
+        "Hospitality: salads, snacks and water provided — bring your own lunch and drinks",
+        "Reserve your spot by email to SALBCsantiagopark@gmail.com — name both players and include the skip’s name, email and phone number",
+        "Entry fee $40 per team — make checks payable to “Santa Ana Lawn Bowling Club” and mail the fee with the entry form to: Frank Stevens, 12362 Ranchwood Road, Santa Ana, CA 92705",
+        "The entry fee and form must be received to confirm your emailed reservation; confirmation of receipt will be emailed from SALBCsantiagopark@gmail.com"
+      ],
+      "noviceDefinition": "",
+      "livestreamNotice": "",
+      "contact": {
+        "name": "Frank Stevens",
+        "phone": "",
+        "email": "SALBCsantiagopark@gmail.com",
+        "mailTo": "Frank Stevens, 12362 Ranchwood Road, Santa Ana, CA 92705 (checks payable to “Santa Ana Lawn Bowling Club”)"
+      },
+      "deadline": "Details for 2027 are being confirmed. The flyer will be posted here when it is ready.",
+      "entriesStatus": "upcoming",
+      "flyer": {
+        "externalUrl": "",
+        "localPath": "",
+        "type": "pdf"
+      },
+      "cops": {
+        "externalUrl": "",
+        "localPath": ""
+      },
+      "paypal": {
+        "system": "none"
+      },
+      "entries": {
+        "pubUrl": "",
+        "height": 400
+      },
+      "liveScoring": {
+        "pubUrl": "",
+        "height": 1800,
+        "width": "100%"
+      }
     }
   ]
 }
