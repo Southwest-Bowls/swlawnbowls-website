@@ -1,0 +1,328 @@
+{
+  "_about": "Dates for the 2027 rollover, read from Anne's 'Preliminary SWD 2027 Tournament Schedule' (dated 11/28/2026; the same Google Sheet that /2027-tournament-schedule shows). Keyed by the 2026 event id. confidence 'high' = name and club both match; 'check' = matched with a difference a person should look at. A 2026 event with no entry here gets 'Date to be confirmed'. Edit this file when Anne's sheet changes, then re-run scripts/rollover-events.mjs (see docs/ROLLOVER.md).",
+  "from": 2026,
+  "to": 2027,
+  "dates": {
+    "womens-novice-singles-2026": {
+      "start": "2027-06-27",
+      "anneRow": "Jun 27th-Sun: Men's Novice Singles / Women's Novice Singles (Newport Harbor)",
+      "clubConfirmedByAnne": "N",
+      "confidence": "high"
+    },
+    "mens-novice-singles-2026": {
+      "start": "2027-06-27",
+      "anneRow": "Jun 27th-Sun: Men's Novice Singles / Women's Novice Singles (Newport Harbor)",
+      "clubConfirmedByAnne": "N",
+      "confidence": "high"
+    },
+    "joe-siegman-pairs-2026": {
+      "start": "2027-05-01",
+      "anneRow": "May 1st-Sat: Joe Siegman Pairs (Beverly Hills)",
+      "clubConfirmedByAnne": "Y",
+      "confidence": "high"
+    },
+    "friendly-valley-mix-match-triples-2026": {
+      "start": "2027-05-15",
+      "anneRow": "May 15th-Sat: Friendly Valley Mix/Match Triples (Friendly Valley)",
+      "clubConfirmedByAnne": "Y",
+      "confidence": "high"
+    },
+    "jack-beckley-friendship-tournament-2026": {
+      "start": "2027-05-02",
+      "anneRow": "May 2nd-Sun: Beckley Invitational Rinks (Santa Monica)",
+      "clubConfirmedByAnne": "N",
+      "confidence": "check",
+      "note": "Row name differs from the 2026 title; matched on name and club (Santa Monica)."
+    },
+    "bhlbc-disney-pairs-2026": {
+      "start": "2027-05-16",
+      "anneRow": "May 16th-Sun: Disney Pairs Tournament (Beverly Hills)",
+      "clubConfirmedByAnne": "Y",
+      "confidence": "check",
+      "note": "Anne lists one day (Sun); the 2026 event ran three days over Memorial Day weekend."
+    },
+    "john-clark-2-bowls-triples-2026": {
+      "start": "2027-07-11",
+      "anneRow": "July 11th-Sun: John Clark Mixed Triples (Hermosa Beach)",
+      "clubConfirmedByAnne": "N",
+      "confidence": "high"
+    },
+    "truvic-seniors-3-bowls-pairs-2026": {
+      "start": "2027-07-17",
+      "anneRow": "July 17th-Sat: Senior Pairs (Beverly Hills)",
+      "clubConfirmedByAnne": "Y",
+      "confidence": "high"
+    },
+    "mens-novice-pairs-2026": {
+      "start": "2027-07-24",
+      "anneRow": "July 24th-Sat: Men's Novice Pairs (Newport Harbor)",
+      "clubConfirmedByAnne": "N",
+      "confidence": "high"
+    },
+    "womens-division-rinks-2026": {
+      "start": "2027-08-07",
+      "anneRow": "Aug 7th-Sat: Women's Division Rinks (Coronado)",
+      "clubConfirmedByAnne": "Y",
+      "confidence": "high"
+    },
+    "cary-macdonald-mens-pairs-2026": {
+      "start": "2027-08-07",
+      "end": "2027-08-08",
+      "anneRow": "Aug 7th-Sat / Aug 8th-Sun: Cary MacDonald Men's Pairs (Long Beach)",
+      "clubConfirmedByAnne": "Y",
+      "confidence": "high"
+    },
+    "mens-vet-novice-mix-match-pairs-2026": {
+      "start": "2027-09-18",
+      "anneRow": "Sept 18th-Sat: Men-Vet-Novice Mix/Match Pairs (Laguna Beach, MacKenzie Park, Sun City)",
+      "clubConfirmedByAnne": "mixed",
+      "confidence": "high",
+      "note": "Anne's club confirmations are mixed: MacKenzie Park Y, Sun City Y, Laguna Beach N."
+    },
+    "izzie-forbes-vet-novice-triples-2026": {
+      "start": "2027-09-26",
+      "anneRow": "Sept 26th-Sun: Izzie Forbes Mix/Match Vet Novice Triples (Long Beach)",
+      "clubConfirmedByAnne": "Y",
+      "confidence": "high"
+    },
+    "womens-vet-novice-pairs-2026": {
+      "start": "2027-10-16",
+      "anneRow": "Oct 16th-Sat: Women's Vet Novice Pairs (Long Beach)",
+      "clubConfirmedByAnne": "Y",
+      "confidence": "high"
+    },
+    "womens-ca-bears-2026": {
+      "start": "2027-10-17",
+      "anneRow": "Oct 17th-Sun: Women's CA Bears (Laguna Beach)",
+      "clubConfirmedByAnne": "N",
+      "confidence": "high"
+    },
+    "mens-so-california-triples-2026": {
+      "start": "2027-10-16",
+      "end": "2027-10-17",
+      "anneRow": "Oct 16th-Sat / Oct 17th-Sun: Men's So. California Triples (Newport Harbor)",
+      "clubConfirmedByAnne": "N",
+      "confidence": "high"
+    },
+    "waterbury-2026": {
+      "start": "2027-11-14",
+      "anneRow": "Nov 14th-Sun: Waterbury (Laguna Woods)",
+      "clubConfirmedByAnne": "N",
+      "confidence": "high"
+    },
+    "mens-5-man-all-star-2026": {
+      "start": "2027-11-20",
+      "anneRow": "Nov 20th-Sat: 5 Man All-Star (Laguna Beach)",
+      "clubConfirmedByAnne": "N",
+      "confidence": "high"
+    },
+    "mens-us-nationals-singles-playdowns-2026": {
+      "start": "2027-05-22",
+      "end": "2027-05-24",
+      "anneRow": "May 22nd-Sat to May 24th-Mon: US National Men's Singles Playdowns (Long Beach)",
+      "clubConfirmedByAnne": "Y",
+      "confidence": "high"
+    },
+    "womens-us-nationals-singles-playdowns-2026": {
+      "start": "2027-05-21",
+      "end": "2027-05-23",
+      "anneRow": "May 21st-Fri to May 23rd-Sun: US Nationals Women's Singles Playdowns (Laguna Beach)",
+      "clubConfirmedByAnne": "N",
+      "confidence": "high"
+    },
+    "mens-us-nationals-pairs-playdowns-2026": {
+      "start": "2027-06-12",
+      "end": "2027-06-20",
+      "anneRow": "June 12th-13th and June 19th-20th: US Nationals Pairs Playdowns (Men-Laguna Beach, Women-Newport Harbor)",
+      "clubConfirmedByAnne": "N",
+      "confidence": "check",
+      "note": "Anne has two identical weekend rows for men and women; the two weekends are combined into one range, like 2026 (two weekends, Sat to Sun a week later)."
+    },
+    "womens-us-nationals-pairs-playdowns-2026": {
+      "start": "2027-06-12",
+      "end": "2027-06-20",
+      "anneRow": "June 12th-13th and June 19th-20th: US Nationals Pairs Playdowns (Men-Laguna Beach, Women-Newport Harbor)",
+      "clubConfirmedByAnne": "N",
+      "confidence": "check",
+      "note": "Anne has two identical weekend rows for men and women; the two weekends are combined into one range, like 2026 (two weekends, Sat to Sun a week later)."
+    },
+    "fossati-friends-womens-triples-2026": {
+      "start": "2027-09-19",
+      "anneRow": "Sept 19th-Sun: Fossati & Friends Women's Triples (Newport Harbor)",
+      "clubConfirmedByAnne": "N",
+      "confidence": "high"
+    },
+    "womens-cal-5s-2026": {
+      "start": "2027-03-21",
+      "anneRow": "Mar 21st-Sun: Women's California 5's (Laguna Beach)",
+      "clubConfirmedByAnne": "N",
+      "confidence": "high"
+    },
+    "womens-heidi-rittner-australian-pairs-2026": {
+      "start": "2027-04-24",
+      "anneRow": "Apr 24th-Sat: Heidi Rittner Women's Australian Pairs (Long Beach)",
+      "clubConfirmedByAnne": "Y",
+      "confidence": "high"
+    },
+    "womens-vet-novice-triples-2026": {
+      "start": "2027-03-20",
+      "anneRow": "Mar 20th-Sat: Women's Vet Novice Triples (Oaks North)",
+      "clubConfirmedByAnne": "N",
+      "confidence": "high"
+    },
+    "mumma-mixed-pairs-2026": {
+      "start": "2027-02-27",
+      "anneRow": "Feb 27th-Sat: Mumma Mixed Pairs, Women Skip (Riverside)",
+      "clubConfirmedByAnne": "Y",
+      "confidence": "high"
+    },
+    "open-2-2-getaway-rinks-2026": {
+      "start": "2027-04-16",
+      "anneRow": "Apr 16th-Fri: SWD Open 2+2 Get Away Mixed Fours (Laguna Beach)",
+      "clubConfirmedByAnne": "N",
+      "confidence": "high"
+    },
+    "womens-sw-open-2026": {
+      "start": "2027-04-10",
+      "end": "2027-04-11",
+      "anneRow": "Apr 10th-Sat / Apr 11th-Sun: SWD Open-Women's Fours (Laguna Beach)",
+      "clubConfirmedByAnne": "N",
+      "confidence": "check",
+      "note": "Matched to the Women's Fours row (same club and format as 2026). Anne also lists Women's Pairs (Apr 12-13) and Women's Singles (Apr 14-15) as separate rows."
+    },
+    "mens-southern-california-rinks-championship-2026": {
+      "start": "2027-03-20",
+      "end": "2027-03-21",
+      "anneRow": "Mar 20th-Sat / Mar 21st-Sun: Men's So Cal Rinks (Newport Harbor)",
+      "clubConfirmedByAnne": "N",
+      "confidence": "check",
+      "note": "Anne lists Newport Harbor; the 2026 event was at Santa Monica LBC."
+    },
+    "mixed-pairs-2026": {
+      "start": "2027-04-18",
+      "anneRow": "Apr 18th-Sun: SWD Mixed Pairs (Laguna Woods)",
+      "clubConfirmedByAnne": "N",
+      "confidence": "high"
+    },
+    "mens-murray-allison-singles-2026": {
+      "start": "2027-04-24",
+      "end": "2027-04-25",
+      "anneRow": "Apr 24th-Sat / Apr 25th-Sun: Men's Murray Allison Singles (Riverside)",
+      "clubConfirmedByAnne": "Y",
+      "confidence": "high"
+    },
+    "mens-southwest-division-open-2026": {
+      "start": "2027-04-10",
+      "end": "2027-04-15",
+      "anneRow": "Apr 10th-Sat to Apr 15th-Thu: SWD Open-Men's Fours, Pairs, Singles (Long Beach)",
+      "clubConfirmedByAnne": "Y",
+      "confidence": "check",
+      "note": "The 2026 entry covers the whole Men's Open week, so the three Men's rows (Fours Apr 10-11, Pairs Apr 12-13, Singles Apr 14-15) are combined into one range."
+    },
+    "coronado-crown-city-cup-2026": {
+      "start": "2027-06-05",
+      "end": "2027-06-06",
+      "anneRow": "Jun 5th-Sat / Jun 6th-Sun: Coronado Crown City Classic (Coronado)",
+      "clubConfirmedByAnne": "Y",
+      "confidence": "check",
+      "note": "Anne calls it the Crown City Classic; the 2026 title says Cup. Matched on club and weekend."
+    },
+    "martinez-triples-2026": {
+      "start": "2027-06-26",
+      "anneRow": "June 26th-Sat: Amador Martinez Triples (Oxnard)",
+      "clubConfirmedByAnne": "Y",
+      "confidence": "high"
+    },
+    "pat-gonzales-mixed-aussie-pairs-2026": {
+      "start": "2027-07-10",
+      "anneRow": "July 10th-Sat: Pat Gonzales Mixed Australian Pairs (Long Beach)",
+      "clubConfirmedByAnne": "Y",
+      "confidence": "high"
+    },
+    "cambria-open-pairs-2026": {
+      "start": "2027-08-21",
+      "end": "2027-08-22",
+      "anneRow": "Aug 21st-Sat / Aug 22nd-Sun: Cambria Pairs (Cambria)",
+      "clubConfirmedByAnne": "N",
+      "confidence": "high"
+    },
+    "san-diego-mixed-triples-2026": {
+      "start": "2027-07-31",
+      "anneRow": "July 31st-Sat: San Diego Mixed Triples (San Diego)",
+      "clubConfirmedByAnne": "N",
+      "confidence": "high"
+    },
+    "all-comers-open-pairs-2026": {
+      "start": "2027-09-04",
+      "end": "2027-09-06",
+      "anneRow": "Sept 4th-Sat to Sept 6th-Mon: Hermosa Beach All Comers Pairs (Hermosa Beach)",
+      "clubConfirmedByAnne": "Y",
+      "confidence": "high"
+    },
+    "eileen-morton-powerplay-triples-2026": {
+      "start": "2027-08-28",
+      "anneRow": "Aug 28th-Sat: Eileen Morton Triples (Santa Barbara)",
+      "clubConfirmedByAnne": "Y",
+      "confidence": "high",
+      "note": "Anne has an empty Sun Aug 29 row below it; treated as one day."
+    },
+    "laguna-open-pairs-2026": {
+      "start": "2027-08-14",
+      "end": "2027-08-15",
+      "anneRow": "Aug 14th-Sat / Aug 15th-Sun: Laguna Beach Open Pairs (Laguna Beach)",
+      "clubConfirmedByAnne": "N",
+      "confidence": "check",
+      "note": "2026 had Women on Saturday and Men on Sunday; the 2027 date text does not say which day is which."
+    },
+    "newport-911-mixed-rinks-2026": {
+      "start": "2027-09-11",
+      "anneRow": "Sept 11th-Sat: Newport 9/11 Mixed Rinks (Newport Harbor)",
+      "clubConfirmedByAnne": "N",
+      "confidence": "high"
+    },
+    "oaks-north-mixed-triples-2026": {
+      "start": "2027-10-23",
+      "anneRow": "Oct 23rd-Sat: Oaks North Mixed Triples (Oaks North)",
+      "clubConfirmedByAnne": "N",
+      "confidence": "high"
+    },
+    "ralph-ecton-triples-2026": {
+      "start": "2027-10-09",
+      "anneRow": "Oct 9th-Sat: Ralph Ecton Triples (Oxnard)",
+      "clubConfirmedByAnne": "Y",
+      "confidence": "high"
+    },
+    "groves-mixed-triples-2026": {
+      "start": "2027-10-30",
+      "anneRow": "Oct 30th-Sat: The Groves Mixed Triples (The Groves)",
+      "clubConfirmedByAnne": "Y",
+      "confidence": "high"
+    },
+    "bill-hiscock-mixed-triples-2026": {
+      "start": "2027-10-24",
+      "anneRow": "Oct 24th-Sun: Bill Hiscock 2-bowl Triples (Coronado)",
+      "clubConfirmedByAnne": "Y",
+      "confidence": "high"
+    },
+    "santa-ana-mixed-triples-2026": {
+      "start": "2027-11-06",
+      "anneRow": "Nov 6th-Sat: Santa Ana Mixed Triples (Santa Ana)",
+      "clubConfirmedByAnne": "N",
+      "confidence": "high"
+    },
+    "sun-city-mixed-match-triples-2026": {
+      "start": "2027-11-13",
+      "anneRow": "Nov 13th-Sat: Sun City Mixed/Match Triples (Sun City)",
+      "clubConfirmedByAnne": "Y",
+      "confidence": "high",
+      "note": "The 2026 event was cancelled; the cancellation is not carried over."
+    },
+    "joline-beck-mixed-pairs-2026": {
+      "start": "2027-12-04",
+      "anneRow": "Dec 4th-Sat: Santa Ana Mixed Pairs (Santa Ana)",
+      "clubConfirmedByAnne": "N",
+      "confidence": "check",
+      "note": "Anne's row does not name Joline Beck; matched on club (Santa Ana), format (mixed pairs) and the early December weekend."
+    }
+  }
+}
