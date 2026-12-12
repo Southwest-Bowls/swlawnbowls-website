@@ -167,3 +167,146 @@ test('0015 lookup: "all" subscribers never match a player id', async () => {
   assert.match(sql, /NOT LIKE 'player--%'/);
   assert.match(sql, /'all' = ANY \(d\.event_ids\)/);
 });
+
+// ---- "Entries are open" alert ----
+import { entriesOpenAlerts, entriesExplicitlyOpen, eventStart } from '../scripts/diff-notifications.mjs';
+const TODAY = '2026-12-11';
+const fut = (o) => ev({ date: 'Saturday, March 6, 2027', ...o });
+
+test('entries alert: only when entriesStatus changes to explicitly open', () => {
+  const out = entriesOpenAlerts([fut({})], [fut({ entriesStatus: 'open' })], TODAY);
+  assert.equal(out.length, 1);
+  assert.equal(out[0].kind, 'entries'); assert.equal(out[0].eventId, 'a-2026');
+  assert.equal(out[0].title, 'Entries are open');
+  assert.match(out[0].body, /^Alpha Pairs: entries are now open\. Tap to see how to enter\.$/);
+  assert.equal(entriesOpenAlerts([fut({ entriesStatus: 'open' })], [fut({ entriesStatus: 'open' })], TODAY).length, 0);   // already open
+  assert.equal(entriesOpenAlerts([fut({ entriesStatus: 'open' })], [fut({ entriesStatus: 'closed' })], TODAY).length, 0); // closing is not an alert
+  assert.equal(entriesOpenAlerts([fut({})], [fut({ deadline: 'Entries close February 20, 2027' })], TODAY).length, 0);    // a deadline alone never counts
+  assert.equal(entriesOpenAlerts([fut({})], [fut({ entriesStatus: 'maybe' })], TODAY).length, 0);
+});
+
+test('entries alert: never contradicts the status the app shows', () => {
+  const open = (o) => entriesOpenAlerts([fut({})], [fut({ entriesStatus: 'open', ...o })], TODAY).length;
+  assert.equal(open({ status: 'cancelled' }), 0);
+  assert.equal(open({ status: 'postponed' }), 0);
+  assert.equal(open({ alert: true, alertLabel: 'Cancelled' }), 0);
+  assert.equal(open({ date: 'Saturday, May 2, 2026' }), 0);          // already played
+  assert.equal(open({ date: 'Friday-Sunday, December 11-13, 2026' }), 0);   // starts today: the app says "Today"
+  assert.equal(open({ date: 'Saturday-Sunday, December 12-13, 2026' }), 1);
+  assert.equal(open({ date: 'To be announced' }), 1);                // no usable date: the app falls through to entriesStatus
+});
+
+test('entries alert: a brand-new event added already open is silent; an existing one going open alerts; one already open does not', () => {
+  const e = fut({ id: 'new-2027', entriesStatus: 'open' });
+  assert.equal(entriesOpenAlerts([], [e], TODAY).length, 0);                                        // new and already open
+  assert.equal(entriesOpenAlerts([fut({ id: 'x-2027' })], [fut({ id: 'x-2027', entriesStatus: 'open' })], TODAY).length, 1);   // existing, goes open
+  assert.equal(entriesOpenAlerts([fut({ id: 'x-2027', entriesStatus: 'open' })], [fut({ id: 'x-2027', entriesStatus: 'open' })], TODAY).length, 0);   // existing, already open
+  const x = fut({ id: 'x-2027', entriesStatus: 'open' });
+  assert.equal(entriesOpenAlerts([fut({ id: 'x-2027' })], [x, x], TODAY).length, 1);                // duplicates in the file do not repeat
+});
+
+test('entries alert: flows through diffNotifications next to the other alerts and counts toward the cap', () => {
+  const out = diffNotifications([fut({})], [fut({ entriesStatus: 'open', time: '10:00 AM start' })], [], [], TODAY);
+  assert.deepEqual(out.map((n) => n.kind).sort(), ['changed', 'entries']);
+  const olds = Array.from({ length: 100 }, (_, i) => fut({ id: 'e' + i }));
+  assert.equal(diffNotifications(olds, olds.map((e) => ({ ...e, entriesStatus: 'open' })), [], [], TODAY).length, 60);
+});
+
+test('eventStart reads the first day of a range and ignores text with no date', () => {
+  assert.equal(eventStart('Saturday–Sunday, July 18–19, 2026'), '2026-07-18');
+  assert.equal(eventStart('Sat, Sept. 5, 2026'), '2026-09-05');
+  assert.equal(eventStart('TBD'), null);
+  assert.equal(entriesExplicitlyOpen({ entriesStatus: 'closed' }, TODAY), false);
+});
+
+const entriesDeps = (claims, extra = {}) => {
+  const calls = [];
+  const f = async (u, o) => {
+    calls.push([u, o && o.body]);
+    if (/devices_for_events/.test(u)) return { ok: true, json: async () => [{ token: 't1', event_id: 'a-2026', platform: 'android' }, { token: 't2', event_id: 'a-2026', platform: 'android' }] };
+    if (/claim_alert/.test(u)) { if (extra.claimFails) return { ok: false, status: 404, json: async () => ({}) }; const k = JSON.parse(o.body).p_key; const first = !claims.has(k); claims.add(k); return { ok: true, json: async () => first }; }
+    if (/fcm/.test(u)) return { ok: !extra.fcmFails, status: extra.fcmFails ? 500 : 200, text: async () => '' };
+    return { ok: true, text: async () => '' };
+  };
+  return { calls, deps: { env: { NOTIFY_LIVE: 'true', SUPABASE_URL: 'https://x', SUPABASE_SERVICE_ROLE_KEY: 'k', FIREBASE_PROJECT_ID: 'p' }, fetch: f, accessToken: async () => 'tok' } };
+};
+const entriesAlert = [{ eventId: 'a-2026', kind: 'entries', title: 'Entries are open', body: 'Alpha Pairs: entries are now open. Tap to see how to enter.' }];
+
+test('sender: the entries alert goes out once per tournament and opens that tournament in the app', async () => {
+  const claims = new Set();
+  const a = entriesDeps(claims);
+  const first = await notify(entriesAlert, a.deps);
+  assert.equal(first.sent, 2); assert.equal(first.skippedDuplicate, 0);
+  const fcm = a.calls.filter((c) => /fcm/.test(c[0]));
+  assert.equal(fcm.length, 2);
+  assert.match(fcm[0][1], /"url":"\/app\/events\/a-2026"/);
+  const b = entriesDeps(claims);                                  // same tournament again, even much later
+  const second = await notify(entriesAlert, b.deps);
+  assert.equal(second.sent, 0); assert.equal(second.skippedDuplicate, 1);
+  assert.equal(b.calls.filter((c) => /fcm/.test(c[0])).length, 0);
+  const c = entriesDeps(new Set());                               // the same tournament twice in one request
+  const both = await notify([...entriesAlert, ...entriesAlert], c.deps);
+  assert.equal(both.sent, 2); assert.equal(both.skippedDuplicate, 1);
+});
+
+test('sender: if the "already sent" record cannot be checked, nothing is sent; a dry run neither sends nor records', async () => {
+  const x = entriesDeps(new Set(), { claimFails: true });
+  const out = await notify(entriesAlert, x.deps);
+  assert.equal(out.sent, 0); assert.equal(out.alerts[0].skipped, 'could not check');
+  const claims = new Set(), d = entriesDeps(claims);
+  d.deps.env.NOTIFY_LIVE = 'false';
+  const dry = await notify(entriesAlert, d.deps);
+  assert.equal(dry.live, false); assert.equal(dry.sent, 0); assert.equal(dry.alerts[0].devices, 2);
+  assert.equal(claims.size, 0);
+});
+
+test('sender: when no phone gets the entries alert, the record is given back so a re-run can try again', async () => {
+  const claims = new Set(), x = entriesDeps(claims, { fcmFails: true });
+  const out = await notify(entriesAlert, x.deps);
+  assert.equal(out.sent, 0);
+  assert.ok(x.calls.some((c) => /release_alert/.test(c[0])));
+});
+
+test('sender: in a mixed batch an entries alert that reached nobody is released even though another alert got through', async () => {
+  const claims = new Set(), calls = [];
+  const f = async (u, o) => {
+    calls.push([u, o && o.body]);
+    if (/devices_for_events/.test(u)) return { ok: true, json: async () => [
+      { token: 't1', event_id: 'a-2026', platform: 'android' }, { token: 't2', event_id: 'b-2026', platform: 'android' }] };
+    if (/claim_alert/.test(u)) { const k = JSON.parse(o.body).p_key; const first = !claims.has(k); claims.add(k); return { ok: true, json: async () => first }; }
+    if (/release_alert/.test(u)) { claims.delete(JSON.parse(o.body).p_key); return { ok: true, text: async () => '' }; }
+    if (/fcm/.test(u)) { const ok = /"token":"t2"/.test(o.body); return { ok, status: ok ? 200 : 500, text: async () => '' }; }   // only the other alert gets through
+    return { ok: true, text: async () => '' };
+  };
+  const batch = [entriesAlert[0], { eventId: 'b-2026', kind: 'changed', title: 'Tournament update', body: 'Beta has a new start time.' }];
+  const out = await notify(batch, { env: { NOTIFY_LIVE: 'true', SUPABASE_URL: 'https://x', SUPABASE_SERVICE_ROLE_KEY: 'k', FIREBASE_PROJECT_ID: 'p' }, fetch: f, accessToken: async () => 'tok' });
+  assert.equal(out.sent, 1);
+  assert.ok(calls.some((c) => /release_alert/.test(c[0])), 'the entries record is given back');
+  assert.equal(claims.has('entries-open:a-2026'), false);
+});
+
+test('sender: an entries alert that reached a phone (Android or iPhone) keeps its record', async () => {
+  const claims = new Set(), calls = [];
+  const f = async (u, o) => {
+    calls.push(u);
+    if (/devices_for_events/.test(u)) return { ok: true, json: async () => [{ token: 'a'.repeat(64), event_id: 'a-2026', platform: 'ios' }] };
+    if (/claim_alert/.test(u)) { claims.add(JSON.parse(o.body).p_key); return { ok: true, json: async () => true }; }
+    return { ok: true, text: async () => '' };
+  };
+  const apns = async (msgs) => msgs.map((m) => ({ token: m.token, ok: true }));
+  const env = { NOTIFY_LIVE: 'true', SUPABASE_URL: 'https://x', SUPABASE_SERVICE_ROLE_KEY: 'k', FIREBASE_PROJECT_ID: 'p', APNS_KEY_P8: 'x', APNS_KEY_ID: 'k', APNS_TEAM_ID: 't' };
+  const out = await notify(entriesAlert, { env, fetch: f, accessToken: async () => 'tok', apns });
+  assert.equal(out.iosSent, 1);
+  assert.equal(calls.some((u) => /release_alert/.test(u)), false);
+});
+
+test('cleanNotifications keeps the entries kind', () => {
+  assert.equal(cleanNotifications(entriesAlert)[0].kind, 'entries');
+});
+
+test('the one-time alert record migration exists and is for the service role only', async () => {
+  const fs = await import('node:fs');
+  const sql = fs.readFileSync(new URL('../member-platform/supabase/0017_alerts_sent.sql', import.meta.url), 'utf8');
+  assert.match(sql, /GRANT EXECUTE ON FUNCTION public\.claim_alert\(text\) TO service_role/);
+  assert.match(sql, /REVOKE ALL ON FUNCTION public\.claim_alert\(text\) FROM public, anon, authenticated/);
+});
