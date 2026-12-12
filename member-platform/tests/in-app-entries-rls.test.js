@@ -281,3 +281,24 @@ test('a new entry triggers the clearing, and signed-out visitors cannot run it',
   assert.strictEqual((await as(db, 'dir', 'select contact_email from public.app_entries where id = $1', [old])).rows[0].contact_email, '');
   await refused(as(db, 'anon', 'select public.app_entry_clear_contacts()'));
 });
+
+test('a flagged PayPal payment is resolved by a director only: accept it at the amount taken, or clear it so the person can pay again', async () => {
+  const db = await setup();
+  const mk = async (owner) => {
+    const id = await serverEntry(db, owner, { method: 'paypal', amount: 4500 });
+    await as(db, 'server', `update public.app_entries set needs_review = 'amount_mismatch (payment CAP1)', paypal_order_id = 'ORD' || $1::text, paypal_approve_url = 'https://www.sandbox.paypal.com/checkoutnow?token=X' where id = $1`, [id]);
+    return id;
+  };
+  const a = await mk('a');
+  await refused(as(db, 'a', `select * from public.app_entry_resolve_review($1, 'paid')`, [a]));
+  await refused(as(db, 'anon', `select * from public.app_entry_resolve_review($1, 'paid')`, [a]));
+  await assert.rejects(as(db, 'dir', `select * from public.app_entry_resolve_review($1, 'paid')`, [a]), /no_payment_on_record/, 'cannot accept a payment that is not on record');
+  await as(db, 'server', `insert into public.app_entry_payments (entry_id, paypal_capture_id, status, amount_cents, currency) values ($1, 'CAP1', 'flagged', 4000, 'USD')`, [a]);
+  const paid = (await as(db, 'dir', `select * from public.app_entry_resolve_review($1, 'paid')`, [a])).rows[0];
+  assert.strictEqual(paid.status, 'paid'); assert.strictEqual(paid.amount_cents, 4000); assert.strictEqual(paid.needs_review, null);
+  await assert.rejects(as(db, 'dir', `select * from public.app_entry_resolve_review($1, 'paid')`, [a]), /nothing_to_resolve/);
+  const b = await mk('b');
+  const cleared = (await as(db, 'dir', `select * from public.app_entry_resolve_review($1, 'cleared')`, [b])).rows[0];
+  assert.strictEqual(cleared.status, 'pending'); assert.strictEqual(cleared.needs_review, null); assert.strictEqual(cleared.paypal_order_id, null);
+  await assert.rejects(as(db, 'dir', `select * from public.app_entry_resolve_review($1, 'nonsense')`, [b]), /bad_choice/);
+});

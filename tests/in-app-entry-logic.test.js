@@ -226,6 +226,8 @@ test('director buttons match what is allowed: no hand-marking PayPal, refund onl
   assert.deepStrictEqual(L.directorActions(row({ status: 'received' })), ['unreceive', 'refunded']);
   assert.deepStrictEqual(L.directorActions(row({ status: 'paid', method: 'paypal' })), ['refunded']);
   assert.deepStrictEqual(L.directorActions(row({ status: 'refunded' })), []);
+  assert.deepStrictEqual(L.directorActions(row({ method: 'paypal', needs_review: 'amount_mismatch (payment CAP1)' })), ['resolve_paid', 'resolve_clear'], 'a flagged PayPal payment can be accepted or cleared');
+  assert.deepStrictEqual(L.directorActions(row({ method: 'paypal', status: 'paid', needs_review: 'second_payment' })), ['refunded']);
 });
 
 // ---------------------------------------------------------------- the switch in app.js and the screen file

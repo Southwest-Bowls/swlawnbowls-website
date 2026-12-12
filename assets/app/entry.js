@@ -87,6 +87,7 @@
         }).then(function (rows) { return rows || []; });
       },
       mark: function (what, id) {
+        if (what === 'resolve_paid' || what === 'resolve_clear') return host.memberRpc('app_entry_resolve_review', { p_id: id, p_what: what === 'resolve_paid' ? 'paid' : 'cleared' });
         var f = what === 'received' ? 'app_entry_mark_received' : what === 'unreceive' ? 'app_entry_undo_received' : 'app_entry_mark_refunded';
         return host.memberRpc(f, { p_id: id });
       },
@@ -427,9 +428,9 @@
       host.esc([en.teamName, x && x.e.date ? x.e.date : '', L.money(en.amountCents)].filter(Boolean).join(' · ')) + '</span></span>' + chip(host, en) + '</a></li>';
   }
   function directorLinks(host, map) {
-    var list = Object.keys(map).map(function (k) { return map[k]; }).filter(function (x) { return x.e.inAppEntry === true && host.eventPhase(x, host.todayISO()) !== 'past'; });
+    var list = Object.keys(map).map(function (k) { return map[k]; }).filter(function (x) { return x.e.inAppEntry === true; });   // finished tournaments stay: refunds and notes are handled after the day
     if (!list.length) return '<p class="muted">No tournament is taking entries in the app yet.</p>';
-    return '<ul class="list list--plain">' + list.map(function (x) { return '<li><a class="rcard" href="/app/entries/for/' + enc(x.id) + '"><span class="rcard__body"><span class="rcard__title">' + host.esc(x.short) + '</span><span class="rcard__meta">Entries list</span></span></a></li>'; }).join('') + '</ul>';
+    return '<ul class="list list--plain">' + list.map(function (x) { return '<li><a class="rcard" href="/app/entries/for/' + enc(x.id) + '"><span class="rcard__body"><span class="rcard__title">' + host.esc(x.short) + '</span><span class="rcard__meta">' + (host.eventPhase(x, host.todayISO()) === 'past' ? 'Finished · entries list' : 'Entries list') + '</span></span></a></li>'; }).join('') + '</ul>';
   }
   function myEntriesScreen(host) {
     var api = makeApi(host), view = host.view, mineToken = host.token();
@@ -531,7 +532,7 @@
     }
     function rowD(r, roles) {
       var en = fromRow(r), acts = L.directorActions(r);
-      var label = { received: r.method === 'cash' ? 'Mark cash received' : 'Mark check received', unreceive: 'Undo received', refunded: 'Mark refunded' };
+      var label = { received: r.method === 'cash' ? 'Mark cash received' : 'Mark check received', unreceive: 'Undo received', refunded: 'Mark refunded', resolve_paid: 'The payment is fine: mark paid', resolve_clear: 'I refunded it: let them pay again' };
       return '<li class="en-row"><div class="rcard rcard--col"><span class="rcard__body"><span class="rcard__title">' + host.esc(en.teamName) + '</span><span class="rcard__meta">' +
         host.esc(en.players.map(function (p) { return p.role + ' ' + p.name; }).join(' · ')) + '</span><span class="rcard__meta">' +
         host.esc([en.ref, L.methodLabel(en.method), L.money(en.amountCents), en.green ? 'Green ' + en.green : '', en.payerName ? 'paying: ' + en.payerName : ''].filter(Boolean).join(' · ')) + '</span>' +
@@ -542,14 +543,15 @@
     // A refund asks for a second tap. A person who taps by accident changes nothing.
     function act(b, x, rows) {
       var what = b.getAttribute('data-act'), id = b.getAttribute('data-id');
-      if (what === 'refunded' && b.getAttribute('data-sure') !== '1') {
-        b.setAttribute('data-sure', '1'); b.textContent = 'Tap again: I refunded this in PayPal';
-        setTimeout(function () { if (b.isConnected) { b.removeAttribute('data-sure'); b.textContent = 'Mark refunded'; } }, 6000);
+      if ((what === 'refunded' || what === 'resolve_clear' || what === 'resolve_paid') && b.getAttribute('data-sure') !== '1') {
+        var was = b.textContent;
+        b.setAttribute('data-sure', '1'); b.textContent = what === 'resolve_paid' ? 'Tap again: I checked it in PayPal' : 'Tap again: I refunded this in PayPal';
+        setTimeout(function () { if (b.isConnected) { b.removeAttribute('data-sure'); b.textContent = was; } }, 6000);
         return;
       }
       b.disabled = true;
-      api.mark(what, id).then(function () { host.toast(what === 'refunded' ? 'Marked refunded' : what === 'unreceive' ? 'Undone' : 'Marked received'); return load(x); }, function (er) {
-        b.disabled = false; host.toast(/not_pending|not_received|nothing_to_refund|paypal_entry/.test(er.message) ? 'That entry has changed. Refresh the list.' : 'That did not work');
+      api.mark(what, id).then(function () { host.toast(what === 'refunded' ? 'Marked refunded' : what === 'unreceive' ? 'Undone' : what === 'resolve_paid' ? 'Marked paid' : what === 'resolve_clear' ? 'Cleared: they can pay again' : 'Marked received'); return load(x); }, function (er) {
+        b.disabled = false; host.toast(/not_pending|not_received|nothing_to_refund|paypal_entry|nothing_to_resolve/.test(er.message) ? 'That entry has changed. Refresh the list.' : 'That did not work');
       });
     }
   }

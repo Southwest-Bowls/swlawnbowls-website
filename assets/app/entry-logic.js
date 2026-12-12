@@ -268,6 +268,8 @@
   }
   // Director buttons that make sense for a row.
   function directorActions(r) {
+    // A PayPal payment that did not match is waiting for the director: accept it, or (after refunding it in PayPal) let them pay again.
+    if (r.status === 'pending' && r.needs_review) return r.method === 'paypal' ? ['resolve_paid', 'resolve_clear'] : ['resolve_clear'];
     if (r.status === 'pending' && r.method !== 'paypal') return ['received'];
     if (r.status === 'received') return ['unreceive', 'refunded'];
     if (r.status === 'paid') return ['refunded'];

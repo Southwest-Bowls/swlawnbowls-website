@@ -180,10 +180,35 @@ begin
   return r;
 end $$;
 
+-- A PayPal payment arrived that did not match the entry (for example the price changed while it was going through). The
+-- entry stays pending with a note, and the player cannot start another checkout. The director then chooses:
+--   'paid'    the payment is fine: the entry becomes paid, at the amount PayPal actually took (needs a payment on record)
+--   'cleared' she refunded it in PayPal herself: the note and the old PayPal order are cleared so the player can pay again
+-- Never moves money.
+create or replace function public.app_entry_resolve_review(p_id uuid, p_what text) returns public.app_entries
+language plpgsql security definer set search_path = '' as $$
+declare r public.app_entries; pay public.app_entry_payments;
+begin
+  if not public.is_link_admin() then raise exception 'not_allowed' using errcode = '42501'; end if;
+  if p_what not in ('paid', 'cleared') then raise exception 'bad_choice'; end if;
+  select * into r from public.app_entries where id = p_id for update;
+  if not found then raise exception 'not_found'; end if;
+  if r.status <> 'pending' or r.needs_review is null then raise exception 'nothing_to_resolve'; end if;
+  if p_what = 'paid' then
+    select * into pay from public.app_entry_payments where entry_id = p_id and status in ('flagged', 'captured') order by id desc limit 1;
+    if not found then raise exception 'no_payment_on_record'; end if;
+    update public.app_entries set status = 'paid', method = 'paypal', paid_at = now(), amount_cents = coalesce(pay.amount_cents, amount_cents), needs_review = null
+      where id = p_id returning * into r;
+  else
+    update public.app_entries set needs_review = null, paypal_order_id = null, paypal_approve_url = null where id = p_id returning * into r;
+  end if;
+  return r;
+end $$;
+
 revoke all on function public.app_entry_mark_received(uuid), public.app_entry_undo_received(uuid),
-  public.app_entry_mark_refunded(uuid), public.app_entry_set_team_no(uuid, text) from public, anon;
+  public.app_entry_mark_refunded(uuid), public.app_entry_set_team_no(uuid, text), public.app_entry_resolve_review(uuid, text) from public, anon;
 grant execute on function public.app_entry_mark_received(uuid), public.app_entry_undo_received(uuid),
-  public.app_entry_mark_refunded(uuid), public.app_entry_set_team_no(uuid, text) to authenticated;
+  public.app_entry_mark_refunded(uuid), public.app_entry_set_team_no(uuid, text), public.app_entry_resolve_review(uuid, text) to authenticated;
 
 -- ---------- contact details are kept until the day after the tournament ---------
 -- Decision (Giulia, Dec 12): the entrant's email and phone are kept until the day after the tournament, then cleared.
@@ -214,6 +239,6 @@ grant execute on function public.app_entry_clear_contacts() to authenticated;
 
 -- ---------- TO UNDO (copy out and run only if you really want to remove it all) ----------
 -- drop function if exists public.app_entry_mark_received(uuid), public.app_entry_undo_received(uuid),
---   public.app_entry_mark_refunded(uuid), public.app_entry_set_team_no(uuid, text);
+--   public.app_entry_mark_refunded(uuid), public.app_entry_set_team_no(uuid, text), public.app_entry_resolve_review(uuid, text);
 -- drop table if exists public.app_entry_webhooks, public.app_entry_payments, public.app_entries;
 -- drop function if exists public.app_entries_touch(), public.app_entry_clear_contacts(), public.app_entry_clear_contacts_trigger();
