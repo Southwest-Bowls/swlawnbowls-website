@@ -39,7 +39,8 @@
     slow_down: 'Please wait a few minutes and try again.',
     team_taken: 'Another skip already gave that team number. Check it with the director.',
     join_first: 'Please give your team number first.',
-    bad_input: 'Please check the numbers and try again.'
+    bad_input: 'Please check the numbers and try again.',
+    locked: 'That game is confirmed, so it cannot be changed. Ask the tournament director.'
   };
 
   /* ---------------- requests for a signed-in member ---------------- */
@@ -61,8 +62,8 @@
       setup: function (id) {
         return Promise.all([
           this.config(id),
-          tok().then(function (t) { return host.restReq('GET', 'score_teams?event_id=eq.' + enc(id) + '&reporter_id=eq.' + enc(jwtSub(t)) + '&select=team_id,reporter_name', null, t); })
-        ]).then(function (r) { var row = r[1] && r[1][0]; return { cfg: r[0], team: row ? row.team_id : '', name: row ? row.reporter_name : '' }; });
+          tok().then(function (t) { return host.restReq('GET', 'score_teams?event_id=eq.' + enc(id) + '&reporter_id=eq.' + enc(jwtSub(t)) + '&select=team_id', null, t); })
+        ]).then(function (r) { var row = r[1] && r[1][0]; return { cfg: r[0], team: row ? row.team_id : '', name: '' }; });
       },
       games: function (id) {
         return Promise.all([
@@ -73,7 +74,7 @@
       },
       saveTeam: function (id, team, name) {
         return tok().then(function (t) {
-          return host.restReq('POST', 'score_teams?on_conflict=event_id,reporter_id', { event_id: id, reporter_id: jwtSub(t), team_id: team, reporter_name: name || '' }, t, 'resolution=merge-duplicates,return=minimal');
+          return host.restReq('POST', 'score_teams?on_conflict=event_id,reporter_id', { event_id: id, reporter_id: jwtSub(t), team_id: team }, t, 'resolution=merge-duplicates,return=minimal');
         });
       },
       sendReport: function (id, r) {
@@ -84,6 +85,7 @@
         });
       },
       // director
+      clearNames: function () { return rpc('score_clear_expired_names').catch(function () {}); },
       allReports: function (id) { return req('GET', 'score_reports?event_id=eq.' + enc(id) + '&select=*&order=game_no'); },
       allTeams: function (id) { return req('GET', 'score_teams?event_id=eq.' + enc(id) + '&select=reporter_id,team_id,reporter_name'); },
       allGuests: function (id) { return req('GET', 'score_guests?event_id=eq.' + enc(id) + '&select=key_hash,team_id,name'); },
@@ -223,7 +225,7 @@
       var nameVal = S.name || S.gname || '';
       return '<section class="sc-card"><h2>Your team number</h2><p>Only the skip sends scores. Look at your draw card and type your own team number once. You need it before you can send scores.</p>' +
         '<form data-team-form>' + field('myTeam', 'Your team number', S.changing ? S.team : '', 'A number like 7. Some events add a letter, like 1B.', 'inputmode="text" autocapitalize="characters" maxlength="4" enterkeyhint="done"') +
-        field('myName', S.guest ? 'Your name or initials' : 'Your name (optional)', nameVal, 'Only the tournament director sees this.', 'maxlength="40" autocomplete="name"') +
+        (S.guest ? field('myName', 'Your name or initials', nameVal, 'Only the tournament director sees this, and only for the day of the tournament.', 'maxlength="40" autocomplete="name"') : '<p class="muted">The director sees your name from your Southwest membership, for the day of the tournament only.</p>') +
         '<div class="actions"><button class="btn sc-big" type="submit">Save my team number</button>' + (S.changing ? '<button class="btn btn--ghost sc-big" type="button" data-team-cancel>Cancel</button>' : '') + '</div></form></section>';
     }
     function formHtml() {
@@ -280,7 +282,7 @@
       ['opp', 'forScore', 'againstScore'].forEach(function (n) { var i = rootEl.querySelector('input[name="' + n + '"]'); if (i) S.form[n] = i.value; });
     }
     function resetForm() { S.form = { game: 0, matchType: '', opp: '', forScore: '', againstScore: '' }; S.step = 'edit'; S.errors = {}; S.editing = false; }
-    function failWords(e) { return e && e.status === 401 ? 'Please sign in again.' : e && e.code ? e.message : 'Check your signal and try again.'; }
+    function failWords(e) { return e && e.status === 401 ? 'Please sign in again.' : e && e.code ? e.message : e && e.status === 403 ? 'It could not be saved. The game may be confirmed already, or score entry may be closed. Ask the tournament director.' : 'Check your signal and try again.'; }
 
     rootEl.addEventListener('input', function (ev) { var n = ev.target && ev.target.name; if (n && n in S.form) S.form[n] = ev.target.value; });
     rootEl.addEventListener('submit', function (ev) {
@@ -294,10 +296,11 @@
         return;
       }
       if (f.hasAttribute('data-team-form')) {
-        var t = L.normalizeTeamId(rootEl.querySelector('input[name="myTeam"]').value), nm = String(rootEl.querySelector('input[name="myName"]').value || '').trim();
+        var nmEl = rootEl.querySelector('input[name="myName"]');
+        var t = L.normalizeTeamId(rootEl.querySelector('input[name="myTeam"]').value), nm = nmEl ? String(nmEl.value || '').trim() : '';
         if (!t) { S.errors = { myTeam: 'Type a number like 7, or 1B.' }; S.name = nm; draw(); return; }
         if (S.guest && !nm) { S.errors = { myName: 'Type your name or initials.' }; draw(); return; }
-        S.api.saveTeam(id, t, nm).then(function () { S.team = t; S.name = nm; S.changing = false; S.errors = {}; host.toast('Team ' + t + ' saved'); draw(); },
+        S.api.saveTeam(id, t, nm).then(function () { S.team = t; S.name = S.guest ? nm : ''; S.changing = false; S.errors = {}; host.toast('Team ' + t + ' saved'); draw(); },
           function (e) { S.errors = { myTeam: e.code ? e.message : 'Could not save. Check your signal and try again.' }; S.name = nm; draw(); });
         return;
       }
@@ -331,7 +334,10 @@
       }
       if (b.hasAttribute('data-send')) {
         if (S.busy) return;
-        var f = S.form; S.busy = true; draw();
+        var f = S.form;
+        var lockedGame = S.games.filter(function (g) { return g.game === f.game && g.matchType === f.matchType && (g.status === 'confirmed' || g.status === 'resolved') && (g.a === S.team || g.b === S.team); })[0];
+        if (lockedGame) { S.step = 'edit'; draw(); host.toast('That game is confirmed', GUEST_WORDS.locked); return; }
+        S.busy = true; draw();
         S.api.sendReport(id, { game: f.game, matchType: f.matchType, team: S.team, opp: L.normalizeTeamId(f.opp), forScore: L.parseScore(f.forScore), againstScore: L.parseScore(f.againstScore) })
           .then(function () { S.busy = false; resetForm(); return loadGames(); })
           .then(function () { host.toast('Score sent'); draw(); window.scrollTo(0, 0); },
@@ -415,17 +421,17 @@
     if (!host.memberSession()) { host.store('afterSignIn', location.pathname); rootEl.innerHTML = head(host, 'Score board', '', '/app/my', 'My SWD') + '<p>Sign in with your director address to continue.</p><div class="actions"><a class="btn btn--wide" href="/app/signin">Sign in</a></div>'; return Promise.resolve(); }
 
     function nameOf(r) {
-      if (r.guestKey) { var g = S.guests.filter(function (x) { return x.key_hash === r.guestKey; })[0]; return (g ? g.name : 'Visitor') + ' (no account)'; }
+      if (r.guestKey) { var g = S.guests.filter(function (x) { return x.key_hash === r.guestKey; })[0]; return ((g && g.name) || 'Visitor') + ' (no account)'; }
       var t = S.teams.filter(function (x) { return x.reporter_id === r.reporter; })[0];
       return t && t.reporter_name ? t.reporter_name : 'Member';
     }
     function load() {
-      return Promise.all([api.allReports(id), api.allResolutions(id), api.allTeams(id), api.allGuests(id), api.codeRow(id).catch(function () { return null; })]).then(function (r) {
+      return api.clearNames().then(function () { return Promise.all([api.allReports(id), api.allResolutions(id), api.allTeams(id), api.allGuests(id), api.codeRow(id).catch(function () { return null; })]).then(function (r) {
         S.teams = r[2] || []; S.guests = r[3] || []; S.code = r[4];
         S.reports = (r[0] || []).map(function (row) { var x = L.fromRow(row); x.guestKey = row.guest_key || ''; x.name = nameOf(x); return x; });
         S.resolutions = (r[1] || []).map(L.resolutionFromRow);
         S.games = L.pairGames(S.reports, S.resolutions);
-      });
+      }); });
     }
     function seenKey() { return 'scoreSeen:' + id; }
     function setupHtml() {
@@ -449,13 +455,13 @@
         (c ? '<button class="btn sc-big" type="button" data-code-copy>Copy link</button><button class="btn btn--ghost sc-big" type="button" data-code-toggle>' + (c.enabled ? 'Switch off' : 'Switch on') + '</button><button class="btn btn--ghost sc-big" type="button" data-code-new>' + (S.sure === 'code' ? 'Tap again: old code stops working' : 'Make a new code') + '</button>' : '<button class="btn sc-big" type="button" data-code-new>Make a code</button>') + '</div>' +
         (link ? '<p class="muted">Show or print the code. The link opens the right tournament with the code filled in.</p>' : '') +
         '<h3 class="sc-h3">Who has given a team number</h3>' + claimsHtml() +
-        '<div class="actions"><button class="btn btn--ghost sc-big" type="button" data-forget>' + (S.sure === 'forget' ? 'Tap again: remove all guest names' : 'Remove guest names after the tournament') + '</button></div>' +
-        '<p class="muted">This clears guest names and phone keys. The scores stay.</p></details>';
+        '<div class="actions"><button class="btn btn--ghost sc-big" type="button" data-forget>' + (S.sure === 'forget' ? 'Tap again: remove all guest names' : 'Remove guest names now') + '</button></div>' +
+        '<p class="muted">Names (members\u2019 and visitors\u2019) are cleared by themselves the morning after the tournament day. This button clears visitors\u2019 names and phone keys right now. The scores stay.</p></details>';
     }
     function claimsHtml() {
       var rows = [];
       S.teams.forEach(function (t) { rows.push({ team: t.team_id, name: t.reporter_name || 'Member', kind: 'signed in', rm: 'm|' + t.reporter_id }); });
-      S.guests.forEach(function (g) { rows.push({ team: g.team_id, name: g.name, kind: 'no account', rm: 'g|' + g.key_hash }); });
+      S.guests.forEach(function (g) { rows.push({ team: g.team_id, name: g.name || 'Visitor', kind: 'no account', rm: 'g|' + g.key_hash }); });
       if (!rows.length) return '<p class="muted">Nobody yet.</p>';
       rows.sort(function (a, b) { return L.compareTeamIds(a.team, b.team); });
       var count = {}; rows.forEach(function (r) { count[r.team] = (count[r.team] || 0) + 1; });
@@ -488,6 +494,9 @@
         (types.length ? '<div class="sc-tabs" role="group" aria-label="Kind of match">' + types.map(function (t) { return '<button type="button" class="sc-tab" data-mt="' + host.esc(t) + '" aria-pressed="' + (S.matchType === t) + '">' + host.esc(t) + '</button>'; }).join('') + '</div>' : '');
     }
     function names(list) { return list.map(function (r) { return host.esc(r.name); }).filter(function (x, i, a) { return x && a.indexOf(x) === i; }).join(' and ') || 'a skip'; }
+    function changeForm(g, i) {
+      return '<details class="sc-change"><summary>Change this score</summary><form class="sc-type" data-type="' + i + '"><label>Team ' + host.esc(g.a) + '<input class="sc-input sc-input--s" name="ta" inputmode="numeric" pattern="[0-9]*" maxlength="2"></label><label>Team ' + host.esc(g.b) + '<input class="sc-input sc-input--s" name="tb" inputmode="numeric" pattern="[0-9]*" maxlength="2"></label><button class="btn sc-big" type="submit">Use this score</button></form></details>';
+    }
     function who(list) { var n = names(list); return list.length ? ' (' + n + ')' : ''; }
     function gameRow(g, i) {
       var word = g.status === 'confirmed' ? 'Agreed' : g.status === 'resolved' ? 'Fixed by you' : g.status === 'conflict' ? 'Scores do not match' : 'Waiting';
@@ -506,9 +515,9 @@
         detail = '<p class="muted">Team ' + host.esc(side) + who(g.reportA ? g.reportsA : g.reportsB) + ' sent ' + rep.forScore + ' to ' + rep.againstScore + '. Waiting for team ' + host.esc(miss) + '.</p>' +
           g.notes.map(function (n) { return '<p class="sc-hint">' + host.icon('alert', 'i--sm') + host.esc(n) + ' Check the team numbers.</p>'; }).join('');
       } else if (g.status === 'resolved') {
-        detail = '<p class="muted">The skips did not agree. You chose this score.</p>';
+        detail = '<p class="muted">You chose this score. Skips cannot change it.</p>' + changeForm(g, i);
       } else {
-        detail = '<p class="muted">Sent by ' + names(g.reportsA.concat(g.reportsB)) + '.</p>';
+        detail = '<p class="muted">Sent by ' + names(g.reportsA.concat(g.reportsB)) + '. Skips cannot change it.</p>' + changeForm(g, i);
       }
       return '<li class="sc-game sc-game--' + g.color + '"><div class="sc-game__top"><span class="sc-game__name">Team ' + host.esc(g.a) + ' &amp; team ' + host.esc(g.b) + '</span>' + badge(host, g.color, word) + '</div>' +
         '<p class="sc-game__score">' + scoreLine + (win ? ' <span class="sc-win">' + win + '</span>' : '') + '</p>' + detail + '</li>';

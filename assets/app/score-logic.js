@@ -173,10 +173,11 @@
         out.status = 'conflict';
         out.reason = 'The two skips sent different scores.';
       }
-      // The director's choice counts only for a red game, and only while nobody has changed their report since.
+      // The director's choice counts while nobody has changed a report since, and it may change a red game or an
+      // agreed one (unless it only repeats the agreed score).
       var res = resBy[k];
-      if (res && out.status === 'conflict' && out.bothIn && res.resolvedAt >= out.lastAt &&
-          parseScore(res.scoreA) != null && parseScore(res.scoreB) != null) {
+      if (res && out.bothIn && res.resolvedAt >= out.lastAt && parseScore(res.scoreA) != null && parseScore(res.scoreB) != null &&
+          !(out.status === 'confirmed' && res.scoreA === out.scoreA && res.scoreB === out.scoreB)) {
         out.status = 'resolved'; out.resolved = true; out.scoreA = res.scoreA; out.scoreB = res.scoreB;
         out.reason = 'The director chose this score.';
       } else if (res && out.status === 'conflict' && res.resolvedAt < out.lastAt) {

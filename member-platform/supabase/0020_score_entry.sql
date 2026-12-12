@@ -36,6 +36,14 @@
 --   nobody signed out  nothing at all, apart from the guest functions above.
 --
 -- Nothing is confirmed by one person alone: a game turns green only when TWO reports (one from each team) agree.
+-- Once a match is settled (green, or settled by the director) skips can no longer add, change or withdraw reports for it;
+-- only a director can change it (choose a new score, or remove a report, which opens the match again).
+--
+-- Names: a skip's display name is kept only for the tournament day. A signed-in member's name comes from their verified
+-- membership record automatically (nothing to type); a visitor types one. score_clear_expired_names() blanks every name not
+-- used since the most recent 6 am California time, so a name lasts until the morning after it was last used. It runs
+-- whenever any report is written and whenever a director opens the board (and can also be scheduled, see the CHECK notes).
+-- Scores, team numbers, results and winners stay.
 --
 -- Deleting an account: score_teams rows go with the account; score_reports keep the scores and team numbers but the
 -- link to the person is cleared (reporter_id becomes null). The scores are the tournament record; the person is not.
@@ -61,7 +69,8 @@ create table if not exists public.score_teams (
   event_id    text not null references public.score_events (event_id) on delete cascade,
   reporter_id uuid not null references auth.users (id) on delete cascade,
   team_id     text not null check (team_id ~ '^[1-9][0-9]{0,2}[A-Z]?$'),
-  reporter_name text not null default '' check (length(reporter_name) <= 40),   -- shown to the director only
+  reporter_name text not null default '' check (length(reporter_name) <= 40),   -- from the member's record; shown to the director only; cleared the morning after the tournament day
+  last_seen   timestamptz not null default now(),                               -- last time this skip used score entry (decides when the name is cleared)
   updated_at  timestamptz not null default now(),
   primary key (event_id, reporter_id)
 );
@@ -120,7 +129,8 @@ create table if not exists public.score_guests (
   event_id   text not null references public.score_events (event_id) on delete cascade,
   key_hash   text not null check (key_hash ~ '^[0-9a-f]{64}$'),
   team_id    text not null check (team_id ~ '^[1-9][0-9]{0,2}[A-Z]?$'),
-  name       text not null check (length(name) between 1 and 40),
+  name       text not null check (length(name) between 0 and 40),   -- empty once cleared
+  last_seen  timestamptz not null default now(),
   changes    integer not null default 0,
   created_at timestamptz not null default now(),
   updated_at timestamptz not null default now(),
@@ -205,6 +215,18 @@ create trigger score_reports_touch before update on public.score_reports for eac
 drop trigger if exists score_resolutions_prepare on public.score_resolutions;
 create trigger score_resolutions_prepare before insert or update on public.score_resolutions for each row execute function public.score_resolution_prepare();
 
+-- ---------- locked matches ------------------------------------------------------
+-- A match is locked once it has a stored result (agreed by both skips, or settled by the director). Skips cannot add,
+-- change or withdraw a report for a locked match; a director can (the match opens again if a report is removed).
+create or replace function public.score_match_locked(p_event text, p_game integer, p_mt text, p_x text, p_y text) returns boolean
+language sql stable security definer set search_path = '' as $$
+  select exists (select 1 from public.score_results r
+                  where r.event_id = p_event and r.game_no = p_game and r.match_type = p_mt
+                    and ((r.team_a = p_x and r.team_b = p_y) or (r.team_a = p_y and r.team_b = p_x)));
+$$;
+revoke all on function public.score_match_locked(text, integer, text, text, text) from public, anon;
+grant execute on function public.score_match_locked(text, integer, text, text, text) to authenticated;
+
 -- ---------- row-level security ----------------------------------------------
 -- score_events: any signed-in member can read the setup (the skip screen needs it); only directors change it.
 drop policy if exists "members read score setup" on public.score_events;
@@ -246,6 +268,7 @@ drop policy if exists "skips add their reports" on public.score_reports;
 create policy "skips add their reports" on public.score_reports for insert to authenticated
   with check (
     reporter_id = (select auth.uid()) and guest_key is null
+    and not public.score_match_locked(score_reports.event_id, score_reports.game_no, score_reports.match_type, score_reports.team_id, score_reports.opp_id)
     and exists (select 1 from public.score_teams t
                  where t.event_id = score_reports.event_id and t.reporter_id = (select auth.uid()) and t.team_id = score_reports.team_id)
     and exists (select 1 from public.score_events e
@@ -254,9 +277,11 @@ create policy "skips add their reports" on public.score_reports for insert to au
   );
 drop policy if exists "skips edit their reports" on public.score_reports;
 create policy "skips edit their reports" on public.score_reports for update to authenticated
-  using (reporter_id = (select auth.uid()))
+  using (reporter_id = (select auth.uid())
+         and not public.score_match_locked(score_reports.event_id, score_reports.game_no, score_reports.match_type, score_reports.team_id, score_reports.opp_id))
   with check (
     reporter_id = (select auth.uid()) and guest_key is null
+    and not public.score_match_locked(score_reports.event_id, score_reports.game_no, score_reports.match_type, score_reports.team_id, score_reports.opp_id)
     and exists (select 1 from public.score_teams t
                  where t.event_id = score_reports.event_id and t.reporter_id = (select auth.uid()) and t.team_id = score_reports.team_id)
     and exists (select 1 from public.score_events e
@@ -266,6 +291,7 @@ create policy "skips edit their reports" on public.score_reports for update to a
 drop policy if exists "skips withdraw their reports" on public.score_reports;
 create policy "skips withdraw their reports" on public.score_reports for delete to authenticated
   using (reporter_id = (select auth.uid())
+         and not public.score_match_locked(score_reports.event_id, score_reports.game_no, score_reports.match_type, score_reports.team_id, score_reports.opp_id)
          and exists (select 1 from public.score_events e where e.event_id = score_reports.event_id and e.open));
 drop policy if exists "directors remove a report" on public.score_reports;
 create policy "directors remove a report" on public.score_reports for delete to authenticated
@@ -338,14 +364,14 @@ grant select, delete on public.score_guests to authenticated;
 -- ---------- the stored winner: one row per settled match ----------------------
 -- The same rule as assets/app/score-logic.js (tested against it): a match is settled when each team has reported,
 -- each team's skips all gave one score, and the two scores mirror each other; or when the director chose a score
--- AFTER the last report arrived. A settled match gets one row with the winner (or a tie); anything else has no row.
+-- AFTER the last report arrived (a director's choice also overrides an agreed score). A settled match gets one row with the winner (or a tie); anything else has no row.
 create or replace function public.score_refresh_pair(p_event text, p_game integer, p_mt text, p_x text, p_y text) returns void
 language plpgsql security definer set search_path = '' as $$
 declare
   a text; b text;
   ca integer; cb integer; da integer; db integer; fa integer; aa integer; fb integer; ab integer; ta timestamptz; tb timestamptz;
   r public.score_resolutions;
-  sa integer; sb integer; how text; at_ timestamptz;
+  sa integer; sb integer; how text; at_ timestamptz; agreed boolean;
 begin
   if public.score_team_le(p_x, p_y) then a := p_x; b := p_y; else a := p_y; b := p_x; end if;
   select count(*), count(distinct (score_for, score_against)), min(score_for), min(score_against), max(updated_at)
@@ -356,14 +382,14 @@ begin
     from public.score_reports where event_id = p_event and game_no = p_game and match_type = p_mt and team_id = b and opp_id = a;
   sa := null;
   if ca > 0 and cb > 0 then
-    if da = 1 and db = 1 and fa = ab and aa = fb then
+    agreed := (da = 1 and db = 1 and fa = ab and aa = fb);
+    select * into r from public.score_resolutions
+     where event_id = p_event and game_no = p_game and match_type = p_mt and team_a = a and team_b = b;
+    -- the director's choice counts while no report has changed since, and unless it only repeats the agreed score
+    if found and r.resolved_at >= greatest(ta, tb) and not (agreed and r.score_a = fa and r.score_b = aa) then
+      sa := r.score_a; sb := r.score_b; how := 'director'; at_ := r.resolved_at;
+    elsif agreed then
       sa := fa; sb := aa; how := 'agreed'; at_ := greatest(ta, tb);
-    else
-      select * into r from public.score_resolutions
-       where event_id = p_event and game_no = p_game and match_type = p_mt and team_a = a and team_b = b;
-      if found and r.resolved_at >= greatest(ta, tb) then
-        sa := r.score_a; sb := r.score_b; how := 'director'; at_ := r.resolved_at;
-      end if;
     end if;
   end if;
   if sa is null then
@@ -382,7 +408,14 @@ create or replace function public.score_reports_changed() returns trigger
 language plpgsql security definer set search_path = '' as $$
 begin
   if tg_op in ('UPDATE', 'DELETE') then perform public.score_refresh_pair(old.event_id, old.game_no, old.match_type, old.team_id, old.opp_id); end if;
-  if tg_op in ('INSERT', 'UPDATE') then perform public.score_refresh_pair(new.event_id, new.game_no, new.match_type, new.team_id, new.opp_id); end if;
+  if tg_op in ('INSERT', 'UPDATE') then
+    perform public.score_refresh_pair(new.event_id, new.game_no, new.match_type, new.team_id, new.opp_id);
+    -- using score entry again keeps (or brings back) the member's name for the day; see score_clear_expired_names
+    if new.reporter_id is not null then
+      update public.score_teams set last_seen = now(), reporter_name = case when reporter_name = '' then 'Member' else reporter_name end
+       where event_id = new.event_id and reporter_id = new.reporter_id;
+    end if;
+  end if;
   return null;
 end $$;
 create or replace function public.score_resolutions_changed() returns trigger
@@ -400,12 +433,58 @@ revoke all on function public.score_refresh_pair(text, integer, text, text, text
 revoke all on function public.score_reports_changed() from public, anon, authenticated;
 revoke all on function public.score_resolutions_changed() from public, anon, authenticated;
 
+-- ---------- names: automatic for members, cleared the morning after ----------------
+-- A member's name is taken from their verified membership record (private.members.display_name through
+-- private.account_member_links). Nobody types it and a skip cannot set a different one: this trigger overwrites it.
+-- Until the name is cleared it is shown to the director on that member's reports. With no verified record it reads "Member".
+create or replace function public.score_member_name(p_uid uuid) returns text
+language sql stable security definer set search_path = '' as $$
+  select coalesce((select left(m.display_name, 40) from private.account_member_links l join private.members m on m.id = l.member_id
+                    where l.auth_subject = p_uid::text and l.claim_status = 'verified' and m.deleted_at is null limit 1), 'Member');
+$$;
+revoke all on function public.score_member_name(uuid) from public, anon, authenticated;
+
+
+create or replace function public.score_teams_name() returns trigger
+language plpgsql security definer set search_path = '' as $$
+begin
+  if tg_op = 'INSERT' or new.reporter_name <> '' then new.reporter_name := public.score_member_name(new.reporter_id); end if;
+  return new;
+end $$;
+drop trigger if exists score_teams_name on public.score_teams;
+create trigger score_teams_name before insert or update on public.score_teams for each row execute function public.score_teams_name();
+
+-- Blanks every display name (members' and visitors') not used since the most recent 6 am California time.
+-- Scores, team numbers, results, winners and the visitor's phone-key hash stay (the director's "Remove guest names" button
+-- clears the keys too). Safe to run any time, as often as you like.
+create or replace function public.score_clear_expired_names() returns void
+language plpgsql security definer set search_path = '' as $$
+declare local_now timestamp := now() at time zone 'America/Los_Angeles'; b timestamp; cutoff timestamptz;
+begin
+  b := date_trunc('day', local_now) + interval '6 hours';
+  if local_now < b then b := b - interval '1 day'; end if;
+  cutoff := b at time zone 'America/Los_Angeles';
+  update public.score_teams set reporter_name = '' where reporter_name <> '' and last_seen < cutoff;
+  update public.score_guests set name = '' where name <> '' and last_seen < cutoff;
+end $$;
+create or replace function public.score_clear_names_trigger() returns trigger
+language plpgsql security definer set search_path = '' as $$
+begin
+  perform public.score_clear_expired_names();
+  return null;
+end $$;
+drop trigger if exists score_reports_clear_names on public.score_reports;
+create trigger score_reports_clear_names after insert on public.score_reports for each statement execute function public.score_clear_names_trigger();
+revoke all on function public.score_clear_expired_names() from public, anon;
+grant execute on function public.score_clear_expired_names() to authenticated;   -- the board calls it when a director opens it
+revoke all on function public.score_clear_names_trigger() from public, anon, authenticated;
+
 -- ---------- the no-account path ----------------------------------------------
 -- Every guest call goes through score_guest_gate: it checks the key and the tournament code, applies the rate limits,
 -- and says which tournament it is. The device key is a long random string made on the phone; only its SHA-256 hash is
 -- stored. The calls ANSWER with {"error": "..."} instead of raising, because a raised error would undo the log entry that
 -- the rate limit counts. Errors are short words the app turns into plain sentences:
---   bad_code, too_many_tries, closed, slow_down, team_taken, join_first, bad_input.
+--   bad_code, too_many_tries, closed, slow_down, team_taken, join_first, bad_input, locked (the match is settled).
 --   wrong codes:  8 in 10 minutes from one device, or 30 in 10 minutes from all devices together, stops guesses for the
 --                 rest of that window (so the code cannot be guessed; the cost is that a flood of wrong guesses can pause
 --                 the no-account path for a few minutes, which signed-in members do not feel).
@@ -483,7 +562,7 @@ begin
   if found and g.team_id <> p_team and g.changes >= 3 then return jsonb_build_object('error', 'slow_down'); end if;
   insert into public.score_guests (event_id, key_hash, team_id, name) values (ev.event_id, h, p_team, nm)
   on conflict (event_id, key_hash) do update
-    set team_id = excluded.team_id, name = excluded.name, updated_at = now(),
+    set team_id = excluded.team_id, name = excluded.name, updated_at = now(), last_seen = now(),
         changes = public.score_guests.changes + case when public.score_guests.team_id <> excluded.team_id then 1 else 0 end;
   return jsonb_build_object('ok', true);
 end $$;
@@ -504,6 +583,8 @@ begin
      or not ((cardinality(ev.match_types) = 0 and mt = '') or mt = any (ev.match_types)) then
     return jsonb_build_object('error', 'bad_input');
   end if;
+  if public.score_match_locked(ev.event_id, p_game, mt, g.team_id, p_opp) then return jsonb_build_object('error', 'locked'); end if;
+  update public.score_guests set last_seen = now() where event_id = ev.event_id and key_hash = h;
   insert into public.score_reports (event_id, reporter_id, guest_key, game_no, match_type, team_id, opp_id, score_for, score_against)
   values (ev.event_id, null, h, p_game, mt, g.team_id, p_opp, p_for, p_against)
   on conflict (event_id, game_no, match_type, guest_key) where guest_key is not null do update
@@ -560,6 +641,10 @@ revoke all on function public.score_forget_guests(text) from public, anon;
 grant execute on function public.score_set_code(text, boolean, boolean) to authenticated;
 grant execute on function public.score_forget_guests(text) to authenticated;
 
+-- Optional belt and braces: if pg_cron is switched on in Supabase (Database > Extensions), this clears names at 6:05 am
+-- California time even when nobody writes a report or opens the board. Not needed for the feature; not run by this file.
+--   select cron.schedule('score-clear-names', '5 13,14 * * *', $$select public.score_clear_expired_names()$$);   -- 13:05 and 14:05 UTC cover both daylight and standard time
+
 -- ---------- CHECK after running (read-only) ---------------------------------
 -- All four tables must show row level security on, and the advisors must show no new warning:
 --   select relname, relrowsecurity from pg_class
@@ -571,7 +656,8 @@ grant execute on function public.score_forget_guests(text) to authenticated;
 -- drop function if exists public.score_counterparts(text), public.score_my_resolutions(text),
 --   public.score_guest_state(text, text), public.score_guest_join(text, text, text, text),
 --   public.score_guest_report(text, text, integer, text, text, integer, integer), public.score_guest_gate(text, text, boolean),
---   public.score_set_code(text, boolean, boolean), public.score_forget_guests(text), public.score_refresh_pair(text, integer, text, text, text);
+--   public.score_set_code(text, boolean, boolean), public.score_forget_guests(text), public.score_refresh_pair(text, integer, text, text, text),
+--   public.score_match_locked(text, integer, text, text, text), public.score_member_name(uuid), public.score_clear_expired_names(), public.score_clear_names_trigger(), public.score_teams_name();
 -- drop table if exists public.score_results, public.score_guest_log, public.score_guests, public.score_codes,
 --   public.score_resolutions, public.score_reports, public.score_teams, public.score_events;
 -- drop function if exists public.score_team_le(text, text), public.score_touch(), public.score_report_touch(),

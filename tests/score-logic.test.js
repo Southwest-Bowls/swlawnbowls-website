@@ -206,11 +206,26 @@ test('if a skip changes a report after the director chose, the choice no longer 
   assert.strictEqual(g.status, 'conflict');
   assert.match(g.reason, /changed a score after/);
 });
-test('a director choice for another game or a green game is ignored', () => {
+test('a director choice for another game is ignored', () => {
   const x = rep('4', '9', 21, 14), y = rep('9', '4', 14, 21);
-  const res = [{ game: 1, matchType: '', a: '4', b: '9', scoreA: 5, scoreB: 5, resolvedAt: y.updatedAt + 5 }];
+  const res = [{ game: 2, matchType: '', a: '4', b: '9', scoreA: 5, scoreB: 5, resolvedAt: y.updatedAt + 5 }];
   const g = only(L.pairGames([x, y], res));
   assert.deepStrictEqual([g.status, g.scoreA, g.scoreB], ['confirmed', 21, 14]);
+});
+test('a director can change an agreed game; repeating the agreed score changes nothing', () => {
+  const x = rep('4', '9', 21, 14), y = rep('9', '4', 14, 21);
+  const change = [{ game: 1, matchType: '', a: '4', b: '9', scoreA: 21, scoreB: 13, resolvedAt: y.updatedAt + 5 }];
+  const g = only(L.pairGames([x, y], change));
+  assert.deepStrictEqual([g.status, g.scoreA, g.scoreB, g.resolved], ['resolved', 21, 13, true]);
+  const same = [{ game: 1, matchType: '', a: '4', b: '9', scoreA: 21, scoreB: 14, resolvedAt: y.updatedAt + 5 }];
+  assert.strictEqual(only(L.pairGames([x, y], same)).status, 'confirmed');
+});
+test('an old director choice does not change an agreed game after a report was sent later', () => {
+  const x = rep('4', '9', 21, 14), y = rep('9', '4', 14, 20);
+  const res = [{ game: 1, matchType: '', a: '4', b: '9', scoreA: 5, scoreB: 5, resolvedAt: y.updatedAt + 1 }];
+  const later = rep('9', '4', 14, 21, { reporter: 'skip-9' });   // sent after the director chose
+  const g = only(L.pairGames([x, y, later], res));
+  assert.deepStrictEqual([g.status, g.scoreA], ['confirmed', 21]);
 });
 
 // ---------- summary and notices ----------

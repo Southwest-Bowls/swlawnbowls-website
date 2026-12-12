@@ -24,6 +24,12 @@ async function setup() {
     grant usage on schema public, auth to anon, authenticated;
     alter default privileges in schema public grant all on tables to anon, authenticated;
   `);
+  // Stand-ins for the member records the real project keeps in schema private (0000 to 0004): only what the name lookup reads
+  await db.exec(`create schema private;
+    create table private.members (id uuid primary key, display_name text not null, deleted_at timestamptz);
+    create table private.account_member_links (auth_subject text, member_id uuid, claim_status text);`);
+  await db.query(`insert into private.members (id, display_name) values ('00000000-0000-4000-8000-00000000f001', 'Test Person One')`);
+  await db.query(`insert into private.account_member_links values ($1, '00000000-0000-4000-8000-00000000f001', 'verified')`, [ID.a]);
   for (const k of Object.keys(ID)) await db.query('insert into auth.users (id, email) values ($1, $2)', [ID[k], EMAIL[k]]);
   // Only the link_admins table and is_link_admin() from 0007 (the existing director check), with a made-up director.
   const s7 = fs.readFileSync(path.join(SQL_DIR, '0007_event_links.sql'), 'utf8');
@@ -130,15 +136,35 @@ test('a skip can correct their own report but not someone else\'s', async () => 
   const db = await setup(); await openEvent(db);
   await claim(db, 'a', '4'); await claim(db, 'b', '9');
   await insertReport(db, 'a', report('4', '9', 21, 14));
-  await insertReport(db, 'b', report('9', '4', 14, 21));
+  await insertReport(db, 'b', report('9', '4', 14, 20));    // the two disagree: still open
   await insertReport(db, 'a', report('4', '9', 21, 15));    // same game again: edits the earlier one
-  const mine = await as(db, 'a', 'select score_against from public.score_reports');
-  assert.deepStrictEqual(mine.rows, [{ score_against: 15 }]);
-  const theirs = await as(db, 'a', `update public.score_reports set score_for = 0 where team_id = '9'`);
-  assert.strictEqual(theirs.affectedRows, 0);
-  const del = await as(db, 'a', `delete from public.score_reports where team_id = '9'`);
-  assert.strictEqual(del.affectedRows, 0);
+  assert.deepStrictEqual((await as(db, 'a', 'select score_against from public.score_reports')).rows, [{ score_against: 15 }]);
+  assert.strictEqual((await as(db, 'a', `update public.score_reports set score_for = 0 where team_id = '9'`)).affectedRows, 0);
+  assert.strictEqual((await as(db, 'a', `delete from public.score_reports where team_id = '9'`)).affectedRows, 0);
   assert.strictEqual((await as(db, 'dir', 'select * from public.score_reports')).rows.length, 2, 'one row per skip per game');
+});
+
+test('a settled match is locked: skips cannot edit, withdraw or add reports; a director can change it', async () => {
+  const db = await setup(); await openEvent(db);
+  await claim(db, 'a', '4'); await claim(db, 'b', '9'); await claim(db, 'c', '4');
+  await insertReport(db, 'a', report('4', '9', 21, 14));
+  await insertReport(db, 'b', report('9', '4', 14, 21));    // agreed: locked
+  await refused(insertReport(db, 'a', report('4', '9', 21, 15)));                       // edit
+  await refused(insertReport(db, 'b', report('9', '4', 15, 21)));
+  assert.strictEqual((await as(db, 'a', `update public.score_reports set score_for = 0`)).affectedRows, 0);
+  assert.strictEqual((await as(db, 'a', `delete from public.score_reports`)).affectedRows, 0, 'cannot withdraw');
+  await refused(insertReport(db, 'c', report('4', '9', 1, 2)));                         // a third report for the same match
+  assert.deepStrictEqual((await results(db)).map((r) => [r.score_a, r.score_b]), [[21, 14]]);
+  // other matches stay open
+  await insertReport(db, 'a', report('4', '9', 5, 6, { game_no: 2 }));
+  // the director changes the score: still locked for skips, now decided by the director
+  await as(db, 'dir', `insert into public.score_resolutions (event_id, game_no, match_type, team_a, team_b, score_a, score_b) values ('test-pairs-2026', 1, '', '4', '9', 21, 13)`);
+  assert.deepStrictEqual((await results(db)).map((r) => [r.score_a, r.score_b, r.decided_by]), [[21, 13, 'director']]);
+  await refused(insertReport(db, 'a', report('4', '9', 21, 15)));
+  // or removes a report, which opens the match again
+  await as(db, 'dir', `delete from public.score_reports where reporter_id = $1 and game_no = 1`, [ID.b]);
+  assert.deepStrictEqual(await results(db), []);
+  await insertReport(db, 'a', report('4', '9', 21, 15));
 });
 
 test('a skip cannot move their report to another person or event by editing it', async () => {
@@ -199,8 +225,10 @@ test('a director can remove a bad report; a skip can withdraw their own while th
   await claim(db, 'a', '4'); await claim(db, 'b', '9');
   await insertReport(db, 'a', report('4', '9', 21, 14));
   await insertReport(db, 'b', report('9', '4', 14, 21));
-  assert.strictEqual((await as(db, 'a', `delete from public.score_reports`)).affectedRows, 1);
-  assert.strictEqual((await as(db, 'dir', `delete from public.score_reports`)).affectedRows, 1);
+  assert.strictEqual((await as(db, 'a', `delete from public.score_reports`)).affectedRows, 0, 'locked: the match is settled');
+  assert.strictEqual((await as(db, 'dir', `delete from public.score_reports`)).affectedRows, 2);
+  await insertReport(db, 'a', report('4', '9', 21, 14));
+  assert.strictEqual((await as(db, 'a', `delete from public.score_reports`)).affectedRows, 1, 'an unsettled report can be withdrawn');
 });
 
 test('deleting an account removes the team number, keeps the scores, and clears who sent them', async () => {
@@ -233,21 +261,24 @@ test('a settled match is stored with its winner; a tie has none; nothing is stor
   assert.deepStrictEqual(await results(db), [], 'the two disagree');
   await insertReport(db, 'b', report('9', '4', 14, 21));
   assert.deepStrictEqual(await results(db), [{ game_no: 1, match_type: '', team_a: '4', team_b: '9', score_a: 21, score_b: 14, outcome: 'win', winner_team: '4', decided_by: 'agreed' }]);
-  await insertReport(db, 'a', report('4', '9', 12, 12)); await insertReport(db, 'b', report('9', '4', 12, 12));
-  const t = (await results(db))[0];
-  assert.deepStrictEqual([t.outcome, t.winner_team], ['tie', null]);
-  await insertReport(db, 'a', report('4', '9', 10, 12));   // a skip changes their mind: no longer settled
-  assert.deepStrictEqual(await results(db), []);
+  await insertReport(db, 'a', report('4', '9', 12, 12, { game_no: 2 })); await insertReport(db, 'b', report('9', '4', 12, 12, { game_no: 2 }));
+  const tie = (await results(db)).find((r) => r.game_no === 2);
+  assert.deepStrictEqual([tie.outcome, tie.winner_team], ['tie', null]);
+  await as(db, 'dir', `delete from public.score_reports where reporter_id = $1 and game_no = 2`, [ID.a]);   // a report removed: no longer settled
+  assert.strictEqual((await results(db)).filter((r) => r.game_no === 2).length, 0);
 });
 
-test('the director\'s choice settles a red match, and goes stale if a skip changes a report afterwards', async () => {
+test('the director\'s choice settles a red match, and goes stale if a report is replaced afterwards', async () => {
   const db = await setup(); await openEvent(db);
   await claim(db, 'a', '4'); await claim(db, 'b', '9');
   await insertReport(db, 'a', report('4', '9', 21, 14)); await insertReport(db, 'b', report('9', '4', 14, 20));
   await as(db, 'dir', `insert into public.score_resolutions (event_id, game_no, match_type, team_a, team_b, score_a, score_b) values ('test-pairs-2026', 1, '', '9', '4', 15, 21)`);
   assert.deepStrictEqual(await results(db), [{ game_no: 1, match_type: '', team_a: '4', team_b: '9', score_a: 21, score_b: 15, outcome: 'win', winner_team: '4', decided_by: 'director' }]);
+  // the match is locked, so the skip cannot change it; if the director removes the report and the skip sends it again, the old choice no longer applies
+  await refused(insertReport(db, 'b', report('9', '4', 14, 19)));
+  await as(db, 'dir', `delete from public.score_reports where reporter_id = $1`, [ID.b]);
   await insertReport(db, 'b', report('9', '4', 14, 19));
-  assert.deepStrictEqual(await results(db), [], 'a report changed after the director chose');
+  assert.deepStrictEqual(await results(db), []);
 });
 
 test('deleting an account (which clears who sent a report) does not unsettle a match or stale a director choice', async () => {
@@ -427,7 +458,7 @@ test('the stored results match the app\'s rules on random sequences (parity)', a
     if (step % 17 === 16) {
       passDone = true;   // a director pass: settle every red match the app currently shows
       const rows = (await db.query(`select reporter_id, game_no, match_type, team_id, opp_id, score_for, score_against, (extract(epoch from updated_at) * 1000000)::float8 as updated_at from public.score_reports`)).rows.map(L.fromRow);
-      for (const g of L.pairGames(rows, []).filter((x) => x.status === 'conflict' && x.bothIn)) {
+      for (const g of L.pairGames(rows, []).filter((x) => x.bothIn && (x.status === 'conflict' || rnd(3) === 0))) {
         await db.query(`insert into public.score_resolutions (event_id, game_no, match_type, team_a, team_b, score_a, score_b) values ('test-pairs-2026', $1, '', $2, $3, $4, $5)
           on conflict (event_id, game_no, match_type, team_a, team_b) do update set score_a = excluded.score_a, score_b = excluded.score_b`, [g.game, g.a, g.b, 10 + rnd(2), 10 + rnd(2)]);
       }
@@ -443,4 +474,97 @@ test('the stored results match the app\'s rules on random sequences (parity)', a
     }
   }
   assert.ok(sawAgreed > 5 && sawDirector > 0, `the random run should settle games both ways (agreed ${sawAgreed}, director ${sawDirector}, empty checks ${sawEmpty})`);
+});
+
+test('a visitor cannot change a settled match either', async () => {
+  const db = await setup(); await openEvent(db);
+  const code = await codeFor(db);
+  await gok(guest(db, 'score_guest_join', [code, KEY.a, '4', 'Ann'])); await gok(guest(db, 'score_guest_join', [code, KEY.b, '9', 'Bob']));
+  await gok(guest(db, 'score_guest_report', [code, KEY.a, 1, '', '9', 21, 14])); await gok(guest(db, 'score_guest_report', [code, KEY.b, 1, '', '4', 14, 21]));
+  await gerr(guest(db, 'score_guest_report', [code, KEY.a, 1, '', '9', 21, 15]), 'locked');
+  assert.deepStrictEqual((await results(db)).map((r) => [r.score_a, r.score_b]), [[21, 14]]);
+});
+
+// ---------- names: automatic for members, cleared the morning after, scores stay ----------
+const names = async (db) => ({
+  members: (await db.query(`select reporter_id, reporter_name from public.score_teams order by team_id`)).rows.map((r) => r.reporter_name),
+  guests: (await db.query(`select name from public.score_guests order by team_id`)).rows.map((r) => r.name)
+});
+
+test('a member\'s name comes from their membership record, cannot be typed, and the director can read it', async () => {
+  const db = await setup(); await openEvent(db);
+  await claim(db, 'a', '4'); await claim(db, 'b', '9');
+  assert.deepStrictEqual((await names(db)).members, ['Test Person One', 'Member'], 'a with a verified record; b without one');
+  await as(db, 'a', `update public.score_teams set reporter_name = 'Someone Else' where reporter_id = $1`, [ID.a]);
+  assert.strictEqual((await names(db)).members[0], 'Test Person One', 'a typed name is overwritten');
+  await as(db, 'a', `insert into public.score_teams (event_id, reporter_id, team_id, reporter_name) values ('test-pairs-2026', $1, '6', 'Forged') on conflict (event_id, reporter_id) do update set team_id = excluded.team_id, reporter_name = excluded.reporter_name`, [ID.a]);
+  assert.strictEqual((await names(db)).members[0], 'Test Person One');
+  const seen = await as(db, 'dir', 'select reporter_name from public.score_teams order by team_id');
+  assert.ok(seen.rows.some((r) => r.reporter_name === 'Test Person One'));
+});
+
+test('names are cleared the morning after; scores, team numbers, results and winners stay', async () => {
+  const db = await setup(); await openEvent(db);
+  const code = await codeFor(db);
+  await claim(db, 'a', '4'); await claim(db, 'b', '9');
+  await gok(guest(db, 'score_guest_join', [code, KEY.a, '7', 'Visiting Vic']));
+  await insertReport(db, 'a', report('4', '9', 21, 14)); await insertReport(db, 'b', report('9', '4', 14, 21));
+  assert.deepStrictEqual(await names(db), { members: ['Test Person One', 'Member'], guests: ['Visiting Vic'] });
+  // used today: nothing is cleared
+  await db.query('select public.score_clear_expired_names()');
+  assert.deepStrictEqual(await names(db), { members: ['Test Person One', 'Member'], guests: ['Visiting Vic'] });
+  // a day later
+  await db.query(`update public.score_teams set last_seen = now() - interval '2 days'`);
+  await db.query(`update public.score_guests set last_seen = now() - interval '2 days'`);
+  await as(db, 'dir', 'select public.score_clear_expired_names()');   // what the board does when a director opens it
+  assert.deepStrictEqual(await names(db), { members: ['', ''], guests: [''] });
+  assert.deepStrictEqual((await db.query('select team_id from public.score_teams order by team_id')).rows.map((r) => r.team_id), ['4', '9']);
+  assert.strictEqual((await db.query('select team_id from public.score_guests')).rows[0].team_id, '7');
+  assert.strictEqual((await db.query('select * from public.score_reports')).rows.length, 2);
+  assert.deepStrictEqual((await results(db)).map((r) => [r.score_a, r.score_b, r.winner_team]), [[21, 14, '4']]);
+});
+
+test('names are cleared at 6 am California time on the next morning, not before', async () => {
+  const db = await setup(); await openEvent(db);
+  await claim(db, 'a', '4');
+  const cutoff = (await db.query(`select (case when (now() at time zone 'America/Los_Angeles') < date_trunc('day', now() at time zone 'America/Los_Angeles') + interval '6 hours'
+      then date_trunc('day', now() at time zone 'America/Los_Angeles') - interval '18 hours' else date_trunc('day', now() at time zone 'America/Los_Angeles') + interval '6 hours' end) at time zone 'America/Los_Angeles' as c`)).rows[0].c;
+  await db.query(`update public.score_teams set last_seen = $1::timestamptz + interval '1 minute'`, [cutoff.toISOString()]);
+  await db.query('select public.score_clear_expired_names()');
+  assert.strictEqual((await names(db)).members[0], 'Test Person One', 'used after the last 6 am: kept');
+  await db.query(`update public.score_teams set last_seen = $1::timestamptz - interval '1 minute'`, [cutoff.toISOString()]);
+  await db.query('select public.score_clear_expired_names()');
+  assert.strictEqual((await names(db)).members[0], '', 'last used before the last 6 am: cleared');
+});
+
+test('names are also cleared whenever any report is written, with no director involved', async () => {
+  const db = await setup(); await openEvent(db);
+  await claim(db, 'a', '4'); await claim(db, 'b', '9');
+  await db.query(`update public.score_teams set last_seen = now() - interval '3 days' where reporter_id = $1`, [ID.a]);
+  await insertReport(db, 'b', report('9', '4', 14, 21));
+  const rows = (await db.query('select reporter_id, reporter_name from public.score_teams')).rows;
+  assert.strictEqual(rows.find((r) => r.reporter_id === ID.a).reporter_name, '');
+  assert.strictEqual(rows.find((r) => r.reporter_id === ID.b).reporter_name, 'Member', 'the skip who just reported keeps theirs');
+});
+
+test('a skip who sends a score again later gets their name back on the board for that day', async () => {
+  const db = await setup(); await openEvent(db);
+  await claim(db, 'a', '4');
+  await db.query(`update public.score_teams set last_seen = now() - interval '3 days'`);
+  await db.query('select public.score_clear_expired_names()');
+  assert.strictEqual((await names(db)).members[0], '');
+  await insertReport(db, 'a', report('4', '9', 21, 14));
+  assert.strictEqual((await names(db)).members[0], 'Test Person One');
+});
+
+test('a visitor whose name was cleared can still send scores; the director sees no name', async () => {
+  const db = await setup(); await openEvent(db);
+  const code = await codeFor(db);
+  await gok(guest(db, 'score_guest_join', [code, KEY.a, '7', 'Visiting Vic']));
+  await db.query(`update public.score_guests set last_seen = now() - interval '2 days'`);
+  await db.query('select public.score_clear_expired_names()');
+  assert.strictEqual((await names(db)).guests[0], '');
+  await gok(guest(db, 'score_guest_report', [code, KEY.a, 1, '', '9', 3, 4]));
+  const st = (await guest(db, 'score_guest_state', [code, KEY.a])).rows[0].r;
+  assert.deepStrictEqual([st.team, st.name, st.reports.length], ['7', '', 1]);
 });

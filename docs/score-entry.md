@@ -16,13 +16,16 @@ The draw stays in the director's Google Sheet. The app does not hold the draw.
    - both in and different: red for both, flagged for the director
    - one only: grey, waiting
    Nothing is confirmed by one person alone.
-4. The director has one board per game number showing every match as green, red or grey. A red match is settled by tapping
+4. Once a match is green (both agree, or the director settled it) it is locked in the database: skips can no longer add,
+   change or withdraw a report for it. Only a director can change it, by choosing a new score ("Change this score" on the
+   board) or by removing a report, which opens the match again. A skip is told "That game is confirmed. Ask the tournament director."
+5. The director has one board per game number showing every match as green, red or grey. A red match is settled by tapping
    one skip's version or typing the right score. A "Copy scores" button copies the agreed scores for one game as tab-separated
    text, one row per team in team-number order (Pts for, Pts vs), ready to paste at team 1's cell of the sheet
    (the standard template has team N on row N+4). Only green matches are copied; other teams get an empty row so rows stay lined up.
-5. The director is told in the app (a yellow "N games have both scores in" bar on the board) when both reports for a game are in,
+6. The director is told in the app (a yellow "N games have both scores in" bar on the board) when both reports for a game are in,
    whether they match or not. Phone alerts are not part of this draft.
-6. Every settled match also gets a stored winner (see "Winners and the knockout day").
+7. Every settled match also gets a stored winner (see "Winners and the knockout day").
 
 Not built: any write-back to Google Sheets (a later step). Not built: the CA Bears screens (the data model allows them).
 
@@ -49,6 +52,17 @@ directors, and "Enter scores with a tournament code" for people not signed in.
 | `scripts/score-entry-preview.mjs` | Local preview with made-up people and a pretend database. Sends nothing anywhere |
 
 Preview: `node scripts/score-entry-preview.mjs`, then open http://localhost:8793/preview.
+
+## Who is a director (do this at go-live; not done in this draft)
+
+The board and the director's powers use the existing `public.is_link_admin()` check (table `link_admins`, from 0007). No director
+is added by this work. At go-live Giulia adds the three directors, using the email each one signs in with, in the Supabase SQL Editor:
+
+    insert into public.link_admins (email) values ('anne-signin-email'), ('bill-signin-email'), ('giulia-signin-email')
+    on conflict do nothing;
+
+(Emails must be lower case. To remove one: `delete from public.link_admins where email = '...'`.) These people can then also
+use "Run this event", so add only people who should have that.
 
 ## Director setup, per tournament
 
@@ -77,16 +91,31 @@ Visiting players from other divisions and countries play in Southwest tournament
     the director set up, with scores 0 to 99.
   - Known limit: someone who has the code and claims a team number before its real skip does could send wrong scores for it.
     The real skip then sees red, the director sees names and fixes it. A quick way to free a squatted number is the Remove button.
-- After the tournament the director taps "Remove guest names": names and phone keys are deleted, the scores stay.
+- Names are cleared automatically (see "Names are kept for the tournament day only"). The director can also tap "Remove guest
+  names now": visitors' names and phone keys are deleted at once, the scores stay.
+
+## Names are kept for the tournament day only
+
+- A signed-in member's name is taken automatically from their verified membership record (nobody types it, and a skip cannot
+  set a different one). If the account is not linked to a membership record the director just sees "Member". Visitors type a name or initials.
+- A name lasts until 6 am California time on the morning after the skip last used score entry (claimed a team, or sent or
+  changed a score). A two-day tournament keeps names while skips keep sending scores; a name is cleared the first morning
+  after its owner stopped.
+- Clearing is done inside the database by `score_clear_expired_names()`, which blanks the display names (members' and visitors')
+  that are past that time. It runs whenever any report is written and whenever a director opens the board, so it needs no
+  serverless function (the site is near the Vercel limit) and no schedule. Optional belt and braces: if pg_cron is switched on in
+  Supabase, a one-line schedule is in a comment at the bottom of the SQL file.
+- Scores, team numbers, results, winners and the visitor phone-key hash stay (the keys go with the manual "Remove guest names now").
+  If a skip sends another score later, a member's name comes back for that day; a visitor's name stays blank until they give it again.
 
 ## What it collects
 
 | Data | Who | Kept | Who can see it |
 |---|---|---|---|
 | Team number (like 7 or 1B) | each skip, per tournament | with the tournament record | the skip; directors |
-| Name (optional for members, required for visitors; 40 characters) | each skip, per tournament | members: until the account is deleted; visitors: until the director removes guest names | directors only |
+| Name (members: from their membership record, automatic; visitors: typed, name or initials, 40 characters) | each skip, per tournament | cleared automatically at 6 am California time the morning after it was last used; also removed when the account is deleted, or when the director taps Remove guest names now | directors only |
 | Scores, game number, kind of match, opponent's team number | each skip, per game | as the tournament record | the skip sees their own and, once they have reported a game, the other skip's numbers for that game; directors see all |
-| Who sent a report | sign-in id (members) or hash of a phone key (visitors) | members: cleared when the account is deleted (scores stay); visitors: cleared by "Remove guest names" | directors (as a name) |
+| Who sent a report | sign-in id (members) or hash of a phone key (visitors) | members: cleared when the account is deleted (scores stay); visitors: cleared by "Remove guest names now"; the name shown for it is cleared as above | directors (as a name until cleared) |
 | Director's chosen score and who chose it | directors | with the tournament record | directors |
 | Stored winner per settled match | automatic | with the tournament record | directors |
 | Tournament code | director | until rotated | directors |
@@ -104,7 +133,8 @@ Privacy policy (`legal-data.json` and `privacy.html`, plus the in-app copy; they
   send, the game they belong to, and the name you give. Only tournament directors see your name. Visiting players without an
   account can do the same with a tournament code, a name or initials, and a team number; a random key on your phone stands in
   for an account."
-- Retention: names and keys of visiting players are removed after the tournament; scores and team numbers stay as the tournament record; deleting your account removes your name and clears the link between you and your scores.
+- Retention: "Names are kept only for the tournament day. Members' names come from their membership record and visitors' names are what they type; both are cleared automatically at 6 am California time on the morning after the player last used score entry, and tournament directors can clear them sooner. Scores, team numbers and results stay as the tournament record. Deleting your account removes your name and clears the link between you and your scores."
+- Say that a member's name is taken from their membership record, not typed.
 - Mention that the other skip in a game sees your score for that game once they have sent theirs.
 
 Apple App Privacy ("nutrition labels"): add Other User Content (scores and team numbers) and Name (the name given when sending
@@ -133,9 +163,9 @@ layout in Copy scores (the Bears sheet has uneven rink columns), and a team-numb
 
 ## Tests and what is and is not verified
 
-- `npm test`: 187 tests pass, including 52 for the rules.
-- Database file tested on PGlite (local Postgres in memory, with stand-ins for Supabase's auth and roles): 30 tests for row-level
-  security, the code, the no-account path, rate limits, results and the parity run.
+- `npm test`: 189 tests pass, including 54 for the rules.
+- Database file tested on PGlite (local Postgres in memory, with stand-ins for Supabase's auth and roles): 38 tests for row-level
+  security, locked matches, the code, the no-account path, rate limits, results, names and clearing, and the parity run.
 - Screens exercised in a real browser against the local preview at 390 and 320 pixel widths, dark mode and extra large text.
 
 Not verified: the SQL on a real Supabase project (PGlite is Postgres but not Supabase; run it first on a branch or practice
@@ -144,12 +174,12 @@ the Capacitor store apps; anything over real mobile signal; the director's "Copy
 guest path with the real publishable key (the app sends no Authorization header for guest calls); tab bar overlap on small phones
 with the real browser chrome; screen reader use.
 
-## Decisions for Giulia
+## Decisions made (Giulia, December 2026)
 
-1. Name for members: optional now. Make it required? (Visitors must give one.)
-2. Should a green match be locked at the database level so a skip cannot edit it later? Today the screen hides the Change
-   button for green matches but the database allows an edit (the board then shows red again and the director is told).
-3. Who counts as a director: today the existing `is_link_admin` list (all tournaments). Anne needs adding to `link_admins`.
-4. The wrong-code limit can be used to pause the visitor path for a few minutes. Acceptable, or prefer a per-tournament limit only?
-5. Retention for names of members' reports: keep until account deletion, or clear after each season?
-6. Phone alerts for the director when both reports are in are not built.
+1. Settled matches are locked in the database; only a director changes them. Done.
+2. The wrong-code lockout (it can pause the visitor path for a few minutes) is acceptable. Kept as designed.
+3. Names are kept for the tournament day only, cleared automatically the next morning; manual button kept. Done.
+4. Members' names come from their account, no typing. Done.
+5. Directors are added at go-live (Anne, Bill Brault, Giulia Gallo); see "Who is a director".
+
+Still open: phone alerts for the director when both reports are in are not built; CA Bears Copy-scores layout is not built.

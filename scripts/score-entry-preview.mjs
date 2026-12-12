@@ -115,9 +115,20 @@ function guestRpc(fn, b) {
   const typeOk = ev.match_types.length ? ev.match_types.includes(mt) : mt === '';
   if (!(b.p_game >= 1 && b.p_game <= ev.games) || !/^[1-9][0-9]{0,2}[A-Z]?$/.test(b.p_opp || '') || b.p_opp === me.team_id || !(b.p_for >= 0 && b.p_for <= 99) || !(b.p_against >= 0 && b.p_against <= 99) || !typeOk) return { error: 'bad_input' };
   const row = { event_id: ev.event_id, reporter_id: null, guest_key: h, game_no: b.p_game, match_type: mt, team_id: me.team_id, opp_id: b.p_opp, score_for: b.p_for, score_against: b.p_against, updated_at: now() };
+  if (locked(row.event_id, row.game_no, mt, row.team_id, row.opp_id)) return { error: 'locked' };
   const i = db.score_reports.findIndex((r) => r.event_id === row.event_id && r.game_no === row.game_no && r.match_type === mt && r.guest_key === h);
   if (i >= 0) db.score_reports[i] = { ...db.score_reports[i], ...row }; else db.score_reports.push({ id: db.score_reports.length + 1, created_at: now(), ...row });
   return { ok: true };
+}
+// A match is locked once both teams sent the same score (the real database keeps this in score_results)
+function locked(eid, game, mt, x, y) {
+  const side = (a, b) => db.score_reports.filter((r) => r.event_id === eid && r.game_no === game && r.match_type === mt && r.team_id === a && r.opp_id === b);
+  const A = side(x, y), B = side(y, x);
+  const one = (l) => l.length > 0 && l.every((r) => r.score_for === l[0].score_for && r.score_against === l[0].score_against);
+  const agreed = one(A) && one(B) && A[0].score_for === B[0].score_against && A[0].score_against === B[0].score_for;
+  const [a, b] = natural(x)[0] < natural(y)[0] || (natural(x)[0] === natural(y)[0] && natural(x)[1] <= natural(y)[1]) ? [x, y] : [y, x];
+  const res = db.score_resolutions.find((r) => r.event_id === eid && r.game_no === game && r.match_type === mt && r.team_a === a && r.team_b === b);
+  return agreed || !!(res && A.length && B.length);
 }
 const ALPHA = 'ABCDEFGHJKLMNPQRSTUVWXYZ23456789';
 
@@ -129,6 +140,7 @@ async function api(req, res, url) {
   if (rpcM) {
     if (!u) return send(res, 401, { message: 'not signed in' });
     const fn = rpcM[1];
+    if (fn === 'score_clear_expired_names') return send(res, 200, null);
     if (fn === 'score_set_code') {
       if (!isDirector(u)) return send(res, 400, { message: 'directors only' });
       let c = db.score_codes.find((x) => x.event_id === body.p_event);
@@ -180,9 +192,11 @@ async function api(req, res, url) {
         const claim = db.score_teams.find((t) => t.event_id === row.event_id && t.reporter_id === u.sub);
         const typeOk = cfg.match_types.length ? cfg.match_types.includes(row.match_type) : row.match_type === '';
         if (!claim || claim.team_id !== row.team_id || row.game_no > cfg.games || !typeOk) return send(res, 403, { message: 'new row violates row-level security policy' });
+        if (locked(row.event_id, row.game_no, row.match_type, row.team_id, row.opp_id)) return send(res, 403, { message: 'new row violates row-level security policy' });
         row.id = db.score_reports.length + 1; row.created_at = now();
       }
     }
+    if (table === 'score_teams') row.reporter_name = (db.score_teams.find((t) => t.reporter_id === row.reporter_id && t.event_id === row.event_id) || {}).reporter_name || 'Member';
     row.updated_at = now();
     const keys = KEYS[table], i = db[table].findIndex((r) => keys.every((k) => r[k] === row[k]));
     if (i >= 0) { db[table][i] = { ...db[table][i], ...row }; } else db[table].push(row);

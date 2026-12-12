@@ -123,3 +123,5 @@
 .sc-game__score .sc-win, .sc-win { display: inline-block; margin-left: var(--s2); padding: 2px 10px; border-radius: var(--r-pill); background: var(--sc-green); color: #fff !important; font-size: var(--fs-sm); font-weight: 700; vertical-align: middle; }
 :root[data-theme="dark"] .sc-game__score .sc-win { color: #000 !important; }
 .sc-guests { margin-top: 0; }
+
+.sc-change summary { cursor: pointer; font-weight: 700; min-height: 44px; display: flex; align-items: center; }
