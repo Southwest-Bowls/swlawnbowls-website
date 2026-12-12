@@ -143,7 +143,8 @@ async function fakeDb(req, res, url) {
 }
 
 // ---------- the pretend PayPal page ----------
-function payPalPage(token) {
+function payPalPage(rawToken) {
+  const token = String(rawToken || '').replace(/[^A-Za-z0-9_-]/g, '');   // only letters, digits, - and _ ever reach the page
   const o = orders.get(token);
   if (!o) return '<!doctype html><meta charset="utf-8"><title>Pretend PayPal</title><p>No such pretend order.</p>';
   return `<!doctype html><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Pretend PayPal</title>

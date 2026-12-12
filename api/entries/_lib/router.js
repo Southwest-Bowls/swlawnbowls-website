@@ -93,6 +93,13 @@ const ROUTES = {
 
 export async function handle(req, res, { env = process.env, overrides = {} } = {}) {
   res.setHeader('Cache-Control', 'no-store');
+  // The store app calls this from its own address, with a sign-in header, so the browser asks permission first (an OPTIONS call).
+  // Nothing here uses cookies; every call needs the person's sign-in token, so allowing any address to ask is safe.
+  res.setHeader('Access-Control-Allow-Origin', '*');
+  res.setHeader('Access-Control-Allow-Methods', 'GET, POST, OPTIONS');
+  res.setHeader('Access-Control-Allow-Headers', 'Authorization, Content-Type');
+  res.setHeader('Access-Control-Max-Age', '600');
+  if (req.method === 'OPTIONS') return res.status(204).end();
   try {
     if (!entriesSwitchedOn(env)) return res.status(503).json({ error: 'entries_off', message: 'Entering in the app is not switched on yet' });
     const action = actionOf(req);

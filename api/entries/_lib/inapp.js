@@ -267,10 +267,13 @@ async function applyCapture(deps, entryIn, cap, source) {
   if (cap.status !== 'COMPLETED') return { outcome: 'not_completed', entry: entryIn };
   let entry = (await deps.store.getEntry(entryIn.id)) || entryIn;
 
-  let flag = null;
-  if (cap.amountCents !== entry.amountCents || cap.currency !== (entry.currency || CURRENCY)) flag = 'amount_mismatch';
-  else if (entry.paypalOrderId && cap.orderId && entry.paypalOrderId !== cap.orderId) flag = 'order_mismatch';
-  else if (cap.customId && cap.customId !== entry.id) flag = 'entry_mismatch';
+  const check = (en) => {
+    if (cap.amountCents !== en.amountCents || cap.currency !== (en.currency || CURRENCY)) return 'amount_mismatch';
+    if (en.paypalOrderId && cap.orderId && en.paypalOrderId !== cap.orderId) return 'order_mismatch';
+    if (cap.customId && cap.customId !== en.id) return 'entry_mismatch';
+    return null;
+  };
+  const flag = check(entry);
 
   const { row } = await deps.store.addPayment({
     entryId: entry.id, paypalOrderId: cap.orderId || null, paypalCaptureId: cap.id, customId: cap.customId || null,
@@ -284,11 +287,22 @@ async function applyCapture(deps, entryIn, cap, source) {
   if (flag) return flagIt(flag);
 
   if (entry.status === 'pending') {
-    const won = await deps.store.transitionEntry(entry.id, ['pending'], { status: 'paid', method: 'paypal', paidAt: new Date(deps.now()).toISOString() });
+    // The amount and order we just checked are part of the change itself: if someone re-priced the entry a moment ago,
+    // nothing is marked paid and the capture is checked again against the fresh entry.
+    const won = await deps.store.transitionEntry(entry.id, ['pending'],
+      { status: 'paid', method: 'paypal', paidAt: new Date(deps.now()).toISOString() },
+      { amountCents: entry.amountCents, paypalOrderId: entry.paypalOrderId ?? null });
     if (won) return { outcome: 'paid', entry: won };
     entry = (await deps.store.getEntry(entry.id)) || entry;
+    if (entry.status === 'pending') {
+      const again = check(entry);
+      if (again) return flagIt(again);
+      return flagIt('changed_during_payment');
+    }
   }
   if (entry.status === 'refunded') return flagIt('paid_after_refund');
+  // A check or cash payment the director already received, then a PayPal payment too: two payments.
+  if (entry.status === 'received') return flagIt('second_payment');
   // Already paid. The same capture arriving twice (capture request and webhook) is fine; a different one is a second payment.
   const others = (await deps.store.listPayments(entry.id)).filter((p) => p.status === 'captured' && p.paypalCaptureId !== cap.id);
   if (others.length) return flagIt('second_payment');

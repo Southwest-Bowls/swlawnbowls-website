@@ -9,7 +9,8 @@
 //   findLive(ownerId, eventId)                                   -> the person's entry that is not refunded, or null
 //   insertEntry(entry)                                           -> entry   (throws {code:'duplicate_live'} if they already have one)
 //   updateEntry(id, patch)                                       -> entry   (unconditional: server notes only)
-//   transitionEntry(id, fromStatuses, patch)                     -> entry | null   (conditional: null when the status was not one of fromStatuses)
+//   transitionEntry(id, fromStatuses, patch, where)              -> entry | null   (conditional: null when the status was not one of fromStatuses,
+//                                                                  or when a field named in `where` (amountCents, paypalOrderId) no longer matches; null matches null)
 //   addPayment(p)                                                -> { row, created }   (idempotent on paypalCaptureId)
 //   updatePayment(captureId, patch), listPayments(entryId)
 //   hasProcessedWebhook(id), markWebhookProcessed(id)
@@ -52,9 +53,10 @@ export function createMemoryInAppStore(seed = {}) {
       entries.set(id, next);
       return clone(next);
     },
-    async transitionEntry(id, from, patch) {
+    async transitionEntry(id, from, patch, where = {}) {
       const cur = entries.get(id);
       if (!cur || !from.includes(cur.status)) return null;
+      for (const k of Object.keys(where)) if ((cur[k] ?? null) !== (where[k] ?? null)) return null;
       const next = apply(cur, patch);
       entries.set(id, next);
       return clone(next);
@@ -88,6 +90,7 @@ const COLS = {
   paypalApproveUrl: 'paypal_approve_url', paidAt: 'paid_at', receivedAt: 'received_at', refundedAt: 'refunded_at',
   teamNo: 'team_no', needsReview: 'needs_review', eventEndDate: 'event_end_date', createdAt: 'created_at', updatedAt: 'updated_at',
 };
+const WHERE_COLS = { amountCents: 'amount_cents', paypalOrderId: 'paypal_order_id' };
 const PAY_COLS = {
   entryId: 'entry_id', paypalOrderId: 'paypal_order_id', paypalCaptureId: 'paypal_capture_id', customId: 'custom_id',
   status: 'status', amountCents: 'amount_cents', currency: 'currency', source: 'source', createdAt: 'created_at',
@@ -153,9 +156,11 @@ export function createRestInAppStore({ baseUrl, key, fetch: f = globalThis.fetch
       return fromRow((rows || [])[0], COLS);
     },
     // The status test is part of the same request, so exactly one of two racing callers changes the row.
-    async transitionEntry(id, from, patch) {
+    async transitionEntry(id, from, patch, where = {}) {
       const list = from.map((s) => enc(s)).join(',');
-      const rows = await call('PATCH', `app_entries?id=eq.${enc(id)}&status=in.(${list})`, patchOf(patch), 'return=representation');
+      // Extra conditions go in the same request, so the check and the change are one step.
+      const extra = Object.keys(where).filter((k) => WHERE_COLS[k]).map((k) => `&${WHERE_COLS[k]}=${where[k] === null || where[k] === undefined ? 'is.null' : 'eq.' + enc(where[k])}`).join('');
+      const rows = await call('PATCH', `app_entries?id=eq.${enc(id)}&status=in.(${list})${extra}`, patchOf(patch), 'return=representation');
       return fromRow((rows || [])[0], COLS) || null;
     },
     async addPayment(p) {

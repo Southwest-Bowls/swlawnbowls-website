@@ -19,7 +19,7 @@ const TOKEN = 'test-token-test-token-test-token';
 const RAW = [{ id: 'test-triples-2027', title: '2027 SWD Test Triples', date: 'Saturday, June 12, 2027', format: 'triples', fee: '$45/team', deadline: 'Entry deadline: June 5, 2027', inAppEntry: true, club: { name: 'Test Club' } }];
 
 function res() {
-  const r = { code: 200, headers: {}, out: null, setHeader(k, v) { r.headers[k] = v; }, status(c) { r.code = c; return r; }, json(o) { r.out = o; return r; } };
+  const r = { code: 200, headers: {}, out: null, setHeader(k, v) { r.headers[k] = v; }, status(c) { r.code = c; return r; }, json(o) { r.out = o; return r; }, end() { return r; } };
   return r;
 }
 const call = (action, { method = 'POST', body, query = {}, headers = {}, env = { ENTRIES_IN_APP: 'on', ENTRIES_ALLOW_MEMORY_STORE: '1' }, overrides = {} } = {}) => {
@@ -75,6 +75,19 @@ test('everything answers "not switched on" unless ENTRIES_IN_APP is exactly "on"
     }
   }
   assert.equal(entriesSwitchedOn({ ENTRIES_IN_APP: 'on' }), true);
+});
+
+test('the bundled app can ask permission first (OPTIONS) and gets the headers it needs, with the switch off or on', async () => {
+  for (const env of [{}, { ENTRIES_IN_APP: 'on', ENTRIES_ALLOW_MEMORY_STORE: '1' }]) {
+    const r = await call('create', { method: 'OPTIONS', env, overrides: overrides() });
+    assert.equal(r.code, 204);
+    assert.match(r.headers['Access-Control-Allow-Headers'], /Authorization/);
+    assert.match(r.headers['Access-Control-Allow-Headers'], /Content-Type/);
+    assert.match(r.headers['Access-Control-Allow-Methods'], /POST/);
+    assert.equal(r.headers['Access-Control-Allow-Origin'], '*');
+  }
+  const post = await call('create', { body: {}, overrides: overrides() });
+  assert.equal(post.headers['Access-Control-Allow-Origin'], '*', 'real answers carry the headers too');
 });
 
 test('with the switch on: unknown actions are 404, wrong methods 405, no sign-in 401', async () => {
@@ -212,6 +225,12 @@ test('the database store sends the key only in headers, and the status test insi
   const q = f.seen[0];
   assert.equal(q.method, 'PATCH');
   assert.match(q.url, /^https:\/\/db\.example\.test\/rest\/v1\/app_entries\?id=eq\.[0-9a-f-]+&status=in\.\(pending\)$/);
+  const f2 = fakeFetch([{ status: 200, json: [] }]);
+  await createRestInAppStore({ baseUrl: 'https://db.example.test/', key: 'k', fetch: f2 }).transitionEntry('00000000-0000-4000-8000-000000000001', ['pending'], { status: 'paid' }, { amountCents: 4500, paypalOrderId: 'ORD1' });
+  assert.match(f2.seen[0].url, /&amount_cents=eq\.4500&paypal_order_id=eq\.ORD1$/, 'the price and order are tested in the same request');
+  const f3 = fakeFetch([{ status: 200, json: [] }]);
+  await createRestInAppStore({ baseUrl: 'https://db.example.test/', key: 'k', fetch: f3 }).transitionEntry('00000000-0000-4000-8000-000000000001', ['pending'], { status: 'paid' }, { amountCents: 4500, paypalOrderId: null });
+  assert.match(f3.seen[0].url, /&paypal_order_id=is\.null$/);
   assert.equal(q.headers.apikey, 'server-key-for-test');
   assert.ok(!q.url.includes('server-key'));
   assert.deepEqual(Object.keys(q.body).sort(), ['paid_at', 'status', 'updated_at'], 'owner and ref can never be patched');

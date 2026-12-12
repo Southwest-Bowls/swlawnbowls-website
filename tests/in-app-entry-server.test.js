@@ -505,3 +505,32 @@ test('the person-facing entry has no owner id, review note, order id or contact 
   const e = publicEntry({ id: 'x', ref: 'R', ownerId: 'o', contactEmail: 'e', contactPhone: 'p', needsReview: 'n', paypalOrderId: 'O', paypalApproveUrl: 'u', teamName: 't', players: [], method: 'cash', status: 'pending', amountCents: 1 });
   for (const k of ['ownerId', 'contactEmail', 'contactPhone', 'needsReview', 'paypalOrderId', 'paypalApproveUrl']) assert.equal(k in e, false, k);
 });
+
+test('a payment that finishes after the entry was re-priced is flagged, never marked paid', async () => {
+  const w = world();
+  const { entry, orderId } = await ordered(w);
+  w.paypal.approve(orderId);
+  const real = w.store.transitionEntry.bind(w.store);
+  let done = false;
+  w.store.transitionEntry = async (...a) => {
+    if (!done) { done = true; await w.store.updateEntry(entry.id, { amountCents: 6000, paypalOrderId: null, paypalApproveUrl: null }); }   // someone changed the entry just before the update
+    return real(...a);
+  };
+  const r = await captureOrder(w.deps, U.a, { entryId: entry.id, orderId });
+  assert.equal(r.status, 'review');
+  const saved = await w.store.getEntry(entry.id);
+  assert.equal(saved.status, 'pending', 'not paid at the old price');
+  assert.match(saved.needsReview, /amount_mismatch|order_mismatch|changed_during_payment/);
+});
+
+test('a PayPal payment that arrives after the director received check or cash is flagged as a second payment', async () => {
+  const w = world();
+  const { entry, orderId } = await ordered(w);
+  await w.store.updateEntry(entry.id, { status: 'received', method: 'check', receivedAt: new Date().toISOString() });   // switched to check, director received it
+  w.paypal.approve(orderId);
+  await w.paypal.captureOrder(orderId);
+  await handleWebhook(w.deps, wh(w, orderId, { customId: entry.id }));
+  const saved = await w.store.getEntry(entry.id);
+  assert.equal(saved.status, 'received');
+  assert.match(saved.needsReview, /second_payment/);
+});
