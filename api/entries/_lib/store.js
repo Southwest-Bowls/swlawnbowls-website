@@ -102,7 +102,10 @@ export function normalizeEvent(raw, now = new Date()) {
   // A free event takes entries only when the data explicitly says freeEntry: true.
   const free = amountCents === 0 && raw.freeEntry === true;
   const feeOk = (Number.isInteger(amountCents) && amountCents > 0) || free;
-  const status = cancelled ? 'cancelled' : !upcoming ? 'completed' : deadlinePassed ? 'closed' : 'entries_open';
+  // entriesStatus "upcoming" means the organizer has not opened entries yet (a rolled-over event waiting for its flyer).
+  // The app shows it as "Upcoming" and the sender never alerts for it; here it must not take entries either.
+  const notYetOpen = String(raw.entriesStatus || '').toLowerCase() === 'upcoming';
+  const status = cancelled ? 'cancelled' : !upcoming ? 'completed' : notYetOpen ? 'upcoming' : deadlinePassed ? 'closed' : 'entries_open';
   return {
     id: raw.id,
     title: raw.title,
@@ -116,7 +119,7 @@ export function normalizeEvent(raw, now = new Date()) {
     roles,
     deadlineAt: closesAt && raw.entriesStatus !== 'open' ? closesAt.toISOString() : null,
     // open: upcoming, not cancelled, deadline not passed, a usable fee, and a known set of roles
-    open: upcoming && !cancelled && !deadlinePassed && feeOk && roles.length > 0,
+    open: upcoming && !cancelled && !notYetOpen && !deadlinePassed && feeOk && roles.length > 0,
     status,
   };
 }

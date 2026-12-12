@@ -380,6 +380,10 @@ test('10. entry deadline closes the event once passed; blank stays open (real ro
   assert.equal(deadlineDate(rawFor({ deadline: 'Registration opens July 1 at 9:00 AM · Entry deadline Saturday, August 1, 2026 · Capped' })), '2026-08-01');
   // the app keeps showing "Entries open" when the event says entriesStatus: open
   assert.equal(normalizeEvent(rawFor({ deadline: 'Aug 1', entriesStatus: 'open' }), new Date('2026-10-01')).open, true);
+  // entriesStatus "upcoming" (a rolled-over event waiting for its flyer): not open, whatever the fee and date say
+  const waiting = normalizeEvent(rawFor({ entriesStatus: 'upcoming' }), new Date('2026-10-01'));
+  assert.equal(waiting.open, false);
+  assert.equal(waiting.status, 'upcoming');
   // every real row with a stated deadline: closed after it, and all rows parse without throwing
   const all = loadEvents({ now: new Date('2026-12-31') });
   assert.ok(all.every((e) => e.open === false));
