@@ -1,0 +1,76 @@
+/* ============================================================
+   event-editor.css - styles for the director's tournament editor
+   (assets/app/event-editor.js). Loaded only when the EDIT_ON flag
+   in app.js is on and a director opens one of those screens.
+
+   Everything starts with .ee so it cannot touch other screens.
+   Uses the app's own colour and spacing tokens (app.css).
+   Big targets (56px and up) and 16px+ text for older directors.
+   Errors are shown in words as well as colour.
+   ============================================================ */
+.ee { display: grid; gap: var(--s4); --ee-red: #be1e2d; }
+:root[data-theme="dark"] .ee { --ee-red: #ff9aa8; }
+.ee h2 { font-size: var(--fs-xl); margin: 0 0 var(--s2); }
+.ee p { margin: 0 0 var(--s2); }
+.ee-big { min-height: 56px; font-size: 1.125rem; }
+.ee-sec { background: var(--surface); border-radius: var(--r-card); padding: var(--s5); box-shadow: var(--shadow); }
+.ee-sec--end { background: transparent; box-shadow: none; padding: 0 0 var(--s6); }
+
+/* The list */
+.ee-list { list-style: none; margin: var(--s3) 0 0; padding: 0; display: grid; gap: var(--s2); }
+.ee-row { display: grid; gap: var(--s2); }
+.ee-row__main { display: grid; gap: 2px; min-height: 56px; padding: var(--s3) var(--s4); border-radius: var(--r-control); background: var(--subtle); color: var(--text); text-decoration: none; }
+.ee-row__main b { font-size: 1.0625rem; }
+.ee-row__main small { color: var(--text-2); font-size: var(--fs-sm); }
+.ee-tag { display: inline-block; justify-self: start; margin-top: 2px; padding: 2px 10px; border-radius: 999px; background: var(--tint-yellow); color: var(--text); font-size: var(--fs-sm); font-weight: 600; }
+.ee-copybtn { justify-content: center; min-height: 48px; }
+.ee-past > summary { cursor: pointer; min-height: 48px; display: flex; align-items: center; list-style-position: inside; }
+.ee-past > summary h2 { display: inline; margin: 0; }
+
+/* Questions and big pick buttons */
+.ee-q { margin-bottom: var(--s4); }
+.ee-q__t { display: block; font-weight: 700; font-size: 1.0625rem; margin-bottom: var(--s2); }
+.ee-hint { display: block; margin: -4px 0 var(--s2); }
+.ee-pick { display: flex; flex-wrap: wrap; gap: var(--s2); }
+.ee-pickbtn {
+  min-width: 56px; min-height: 56px; padding: 0 var(--s4); border-radius: var(--r-control);
+  border: 2px solid var(--line); background: var(--surface); color: var(--text);
+  font-size: 1.0625rem; font-weight: 700; cursor: pointer;
+}
+.ee-pickbtn[aria-pressed="true"] { background: var(--selected); color: var(--selected-ink); border-color: var(--selected); }
+.ee-pickbtn:focus-visible, .ee-input:focus-visible, .ee-datepick input:focus-visible { outline: 3px solid var(--focus); outline-offset: 2px; }
+.ee-field { display: block; margin-bottom: var(--s4); }
+.ee-input {
+  width: 100%; min-height: 56px; padding: var(--s3) var(--s4); border: 2px solid var(--line); border-radius: var(--r-control);
+  background: var(--surface); color: var(--text); font: inherit; font-size: max(1.0625rem, 16px);
+}
+.ee-input--area { min-height: 96px; resize: vertical; line-height: 1.4; }
+.ee-input[aria-invalid="true"] { border-color: var(--ee-red); }
+.ee-datepick { display: flex; align-items: center; gap: var(--s3); margin-top: var(--s2); color: var(--text-2); font-size: var(--fs-sm); }
+.ee-datepick input { min-height: 48px; padding: 0 var(--s3); border: 2px solid var(--line); border-radius: var(--r-control); background: var(--surface); color: var(--text); font: inherit; font-size: max(1rem, 16px); }
+.ee-err { display: block; color: var(--ee-red); font-weight: 600; font-size: var(--fs-md); margin: var(--s2) 0 0; }
+.ee-err:empty { display: none; }
+.ee-stale { margin: var(--s2) 0 0; padding: var(--s2) var(--s3); background: var(--tint-yellow); border-radius: var(--r-control); font-weight: 600; font-size: var(--fs-sm); }
+.ee-stale:empty { display: none; }
+.ee-test { display: inline-block; margin-top: var(--s2); min-height: 44px; }
+
+/* What members will see */
+.ee-preview { background: var(--tint-blue); border-radius: var(--r-panel); padding: var(--s4); }
+.ee-preview b { display: block; margin-bottom: var(--s2); }
+.ee-preview p { font-size: 1.0625rem; font-weight: 600; overflow-wrap: anywhere; }
+.ee-banner { background: var(--tint-yellow); border-radius: var(--r-control); padding: var(--s2) var(--s3); font-size: var(--fs-sm) !important; }
+.ee-banner[hidden], .ee-summary[hidden] { display: none; }
+.ee-summary { border-left-color: var(--ee-red); }
+
+/* The copy screen */
+.ee-card { background: var(--surface); border-radius: var(--r-card); padding: var(--s5); box-shadow: var(--shadow); }
+.ee-card__k { color: var(--text-2); font-size: var(--fs-sm); }
+.ee-card__v { font-size: 1.25rem; font-weight: 700; overflow-wrap: anywhere; }
+
+/* Save bar: stays in view while the form scrolls, above the tab bar */
+.ee-bar {
+  position: sticky; bottom: calc(var(--tabbar-h) + var(--safe-b) + var(--s2)); z-index: 5;
+  display: grid; gap: var(--s1); margin-top: var(--s4); padding: var(--s2) var(--s3); border-radius: var(--r-panel);
+  background: var(--surface); box-shadow: 0 -4px 24px rgba(35, 17, 32, .12); border: 1px solid var(--line);
+}
+.ee-bar__pv { margin: 0; font-size: var(--fs-sm); color: var(--text-2); display: -webkit-box; -webkit-line-clamp: 1; -webkit-box-orient: vertical; overflow: hidden; overflow-wrap: anywhere; }
