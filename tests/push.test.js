@@ -306,7 +306,7 @@ test('cleanNotifications keeps the entries kind', () => {
 
 test('the one-time alert record migration exists and is for the service role only', async () => {
   const fs = await import('node:fs');
-  const sql = fs.readFileSync(new URL('../member-platform/supabase/0016_alerts_sent.sql', import.meta.url), 'utf8');
+  const sql = fs.readFileSync(new URL('../member-platform/supabase/0017_alerts_sent.sql', import.meta.url), 'utf8');
   assert.match(sql, /GRANT EXECUTE ON FUNCTION public\.claim_alert\(text\) TO service_role/);
   assert.match(sql, /REVOKE ALL ON FUNCTION public\.claim_alert\(text\) FROM public, anon, authenticated/);
 });

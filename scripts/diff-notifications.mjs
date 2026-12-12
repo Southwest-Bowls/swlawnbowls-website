@@ -46,7 +46,7 @@ export function entriesExplicitlyOpen(e, today) {
 }
 // One alert per EXISTING event that has just become explicitly open. A new event added already open is silent.
 // The same event is never alerted twice: only a change from not-open to open counts here, and the sender also
-// records each one (see claim_alert in member-platform/supabase/0016_alerts_sent.sql), so a close and re-open,
+// records each one (see claim_alert in member-platform/supabase/0017_alerts_sent.sql), so a close and re-open,
 // a re-run of the workflow or a revert-and-redo cannot send it again.
 export function entriesOpenAlerts(oldEvents, newEvents, today = pacificToday()) {
   const oldById = new Map((oldEvents || []).map((e) => [e.id, e]));
