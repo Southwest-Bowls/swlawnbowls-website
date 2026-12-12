@@ -612,7 +612,7 @@
       if (!list || !list.length) return '';
       return '<div class="lcard__sec"><h3 class="lcard__label">' + esc(label) + '</h3><ul class="lcard__row lcard__row--' + list.length + '">' + list.map(function (o) {
         var dark = /world bowls/i.test(o.name);
-        var img = '<img src="' + esc(o.logo) + '" alt="' + esc(o.name) + '" decoding="async">';
+        var img = o.logo ? '<img src="' + esc(o.logo) + '" alt="' + esc(o.name) + '" decoding="async">' : '<span class="lcard__name">' + esc(o.name) + '</span>';
         var cls = 'lcard__logo' + (dark ? ' lcard__logo--dark' : '');
         return '<li>' + (safeUrl(o.url) ? '<a class="' + cls + '" href="' + esc(o.url) + '" target="_blank" rel="noopener" aria-label="' + esc(o.name) + ', opens their website">' + img + '</a>' : '<span class="' + cls + '">' + img + '</span>') + '</li>';
       }).join('') + '</ul></div>';
@@ -3498,7 +3498,7 @@
       function logoGroup(title, list) {
         if (!list.length) return '';
         return '<section class="mgroup"' + (title === 'Our partners' ? ' id="partners"' : '') + '><h2 class="mgroup__label">' + esc(title) + '</h2><ul class="logogrid">' + list.map(function (o) {
-          var img = '<img src="' + esc(o.logo) + '" alt="' + esc(o.name) + '" decoding="async">';
+          var img = o.logo ? '<img src="' + esc(o.logo) + '" alt="' + esc(o.name) + '" decoding="async">' : '<span class="lcard__name">' + esc(o.name) + '</span>';
           return '<li>' + (safeUrl(o.url) ? '<a class="logochip' + (/world bowls/i.test(o.name) ? ' logochip--dark' : '') + '" href="' + esc(o.url) + '" target="_blank" rel="noopener" aria-label="' + esc(o.name) + ', opens their website">' + img + '</a>' : '<span class="logochip' + (/world bowls/i.test(o.name) ? ' logochip--dark' : '') + '">' + img + '</span>') + '</li>'; }).join('') + '</ul></section>';
       }
       view.innerHTML = backLink('/app/more', 'More') +

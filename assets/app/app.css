@@ -1500,7 +1500,8 @@ h1 { font-weight: 650; }
 .lcard { background: #fff; border: 1px solid var(--line); border-radius: var(--r-card); padding: var(--s4); margin: var(--s4) 0; display: grid; gap: var(--s4); }
 .lcard__label { margin: 0 0 var(--s3); font-size: var(--fs-xs); font-weight: 650; text-transform: uppercase; letter-spacing: .07em; color: #635861; }
 .lcard__row { list-style: none; margin: 0; padding: 0; display: grid; gap: var(--s4); align-items: center; }
-.lcard__row--3 { grid-template-columns: repeat(3, minmax(0, 1fr)); } .lcard__row--2 { grid-template-columns: repeat(2, minmax(0, 1fr)); } .lcard__row--1 { grid-template-columns: 1fr; }
+.lcard__row--3 { grid-template-columns: repeat(3, minmax(0, 1fr)); } .lcard__row--2 { grid-template-columns: repeat(2, minmax(0, 1fr)); } .lcard__row--1 { grid-template-columns: 1fr; } .lcard__row--4 { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+.lcard__name { font-weight: 650; font-size: var(--fs-md, 1rem); text-align: center; color: #231120; line-height: 1.2; }
 .lcard__logo { display: grid; place-items: center; height: 56px; text-decoration: none; }
 .lcard--big .lcard__logo { height: 72px; }
 .lcard__logo img { max-width: 100%; max-height: 100%; width: auto; height: auto; object-fit: contain; }
