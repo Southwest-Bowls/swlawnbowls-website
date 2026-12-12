@@ -1,5 +1,7 @@
 # 08 Backend notes (entries API)
 
+> Update 2026-12-11: the five endpoint files below are now ONE function, `api/entries/[action].js`, with the in-app (signed-in) flow in `_lib/inapp.js`. See `docs/in-app-entry.md`. This file describes the earlier receipt-token service, whose library code remains.
+
 Status: code written and unit-tested with fakes. Nothing deployed, no database applied, no real email, no webhook registered.
 
 ## Endpoints (api/entries/, Vercel Node functions)

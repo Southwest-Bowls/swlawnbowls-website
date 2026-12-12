@@ -14,3 +14,5 @@ The earlier "SWD Hub" project is retired. These documents are the current plan f
 | 06-risks-and-test-plan.md | Risks, tests, go-live gate |
 | 07-paypal-sandbox-setup.md | Sandbox app, secrets, tests |
 | emails/ | Branded confirmation email template and preview |
+
+**Built draft (2026-12-11, switched off):** `../in-app-entry.md` describes the in-app enter, pay and badge flow as built. The five endpoint files described in `08-backend-notes.md` were folded into one function, `api/entries/[action].js`.

@@ -36,3 +36,8 @@
 .en-tn span { font-weight: 600; font-size: var(--fs-sm); }
 .en-tn input { width: 5em; min-height: 44px; padding: 0 var(--s3); border-radius: var(--r-control); border: 2px solid var(--line); font: inherit; background: var(--surface); color: var(--text); }
 .en-copybox { display: block; width: 100%; margin-top: var(--s2); font: inherit; font-size: var(--fs-sm); border-radius: var(--r-control); border: 2px solid var(--line); padding: var(--s3); background: var(--surface); color: var(--text); }
+
+.en-actions .btn--wide { flex: 1 1 100%; }
+.en-row .rcard { display: flex; flex-direction: column; align-items: flex-start; gap: var(--s2); }
+.en-row .rcard__body { width: 100%; }
+.signin__h[tabindex="-1"]:focus { outline: none; }

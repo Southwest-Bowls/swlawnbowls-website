@@ -100,7 +100,7 @@
   }
   function signInGate(host, why) {
     return '<div class="note" role="note"><b>Sign in first</b>' + host.esc(why) + '</div>' +
-      '<div class="actions"><a class="btn btn--wide" href="/app/signin" data-after-signin>Sign in</a></div>';
+      '<div class="actions en-actions"><a class="btn btn--wide" href="/app/signin" data-after-signin>Sign in</a></div>';
   }
   function wireSignIn(host, root_) {
     var a = root_.querySelector('[data-after-signin]');
@@ -126,7 +126,7 @@
     }
     if (!host.memberSession()) {
       view.innerHTML = head(host, 'Enter ' + x.short, 'Sign in so we can keep your entry and your badge for you.', back, 'Event') + signInGate(host, 'It takes a minute. You will come straight back here.') +
-        '<p class="footnote">Prefer not to sign in? The event page has other ways to enter.</p><div class="actions"><a class="btn btn--ghost btn--wide" href="' + back + '">Back to the event</a></div>';
+        '<p class="footnote">Prefer not to sign in? The event page has other ways to enter.</p><div class="actions en-actions"><a class="btn btn--ghost btn--wide" href="' + back + '">Back to the event</a></div>';
       wireSignIn(host, view);
       return Promise.resolve();
     }
@@ -177,7 +177,7 @@
             return '<fieldset class="hplayer"><legend>' + host.esc(r) + '</legend><label class="mfield mfield--pill"><span>Full name</span><input data-f="player-' + i + '" type="text" maxlength="100" autocomplete="off" value="' + host.esc(data.players[i].name) + '"></label>' +
               (prof.name ? '<button class="btn btn--ghost btn--sm" type="button" data-me="' + i + '">This is me</button>' : '') + '</fieldset>';
           }).join('') +
-          '<div class="actions"><button class="btn btn--wide" type="submit">Next</button></div></form>';
+          '<div class="actions en-actions"><button class="btn btn--wide" type="submit">Next</button></div></form>';
         var f = view.querySelector('#en-form');
         if (err) { var bad = f.querySelector('[data-f="' + field + '"]'); if (bad) { bad.setAttribute('aria-invalid', 'true'); bad.focus(); } } else arrived();
         f.querySelectorAll('[data-me]').forEach(function (b) {
@@ -214,7 +214,7 @@
             radio('method', 'check', 'Pay by check', payee ? 'Mail it to: ' + payee : 'Ask the director where to send it.', data.method === 'check') +
             radio('method', 'cash', 'Pay cash at the green', 'Your entry is saved. The director marks it paid when your cash is received.', data.method === 'cash') + '</fieldset>' +
           '<p class="footnote">Check or cash: your entry is saved now and shows as not paid until the director has your payment.</p>' +
-          '<div class="actions"><button class="btn btn--wide" type="submit">Next</button><button class="btn btn--ghost btn--wide" type="button" data-stepback>Back</button></div></form>';
+          '<div class="actions en-actions"><button class="btn btn--wide" type="submit">Next</button><button class="btn btn--ghost btn--wide" type="button" data-stepback>Back</button></div></form>';
         var f = view.querySelector('#en-pay');
         if (err) f.scrollIntoView(); else arrived();
         view.querySelector('[data-stepback]').addEventListener('click', function () { readPay(f); stepTeam(); });
@@ -243,7 +243,7 @@
             return '<li><div class="row"><span class="row__main"><span class="row__title"><b>' + host.esc(roles[i]) + '</b>: ' + host.esc(L.cleanText(p.name, 100)) + '</span></span></div></li>'; }).join('') + '</ul></section>' +
           '<section class="block"><h2>Payment</h2><p>Entry fee ' + host.esc(e.fee || 'to be confirmed') + '</p><p>' + host.esc({ paypal: 'Pay now with PayPal', check: 'Pay by check', cash: 'Pay cash at the green' }[data.method]) + '</p><p><b>Paying:</b> ' + host.esc(payerText) + '</p></section>' +
           (e.livestreamNotice ? '<p class="footnote">' + host.esc(e.livestreamNotice) + '</p>' : '') +
-          '<div class="actions"><button class="btn btn--wide" type="button" id="en-go">' + go + '</button><button class="btn btn--ghost btn--wide" type="button" data-stepback>Change something</button></div>' +
+          '<div class="actions en-actions"><button class="btn btn--wide" type="button" id="en-go">' + go + '</button><button class="btn btn--ghost btn--wide" type="button" data-stepback>Change something</button></div>' +
           '<p class="footnote">' + (data.method === 'paypal' ? 'You will pay on PayPal’s own page and then come back here.' : 'Nothing is charged. The director marks your payment received when it arrives.') + '</p>';
         arrived();
         view.querySelector('[data-stepback]').addEventListener('click', function () { stepPay(); });
@@ -289,7 +289,7 @@
   function badgeBlock(host, entry, x) {
     if (!L.badgeAvailable(entry)) return '';
     return '<section class="block en-badge" aria-labelledby="en-bh"><h2 id="en-bh">Your badge</h2><div id="en-badge-img" class="en-badge__img" aria-live="polite">' + spinner('Making your badge…') + '</div>' +
-      '<div class="actions" id="en-badge-btns" hidden><button class="btn btn--wide" type="button" data-save>Save image</button><button class="btn btn--ghost btn--wide" type="button" data-share>Share</button></div>' +
+      '<div class="actions en-actions" id="en-badge-btns" hidden><button class="btn btn--wide" type="button" data-save>Save image</button><button class="btn btn--ghost btn--wide" type="button" data-share>Share</button></div>' +
       '<p class="footnote" id="en-badge-note" hidden></p></section>';
   }
   function paintBadge(host, entry, x, alive) {
@@ -346,12 +346,12 @@
         (retry ? msg(host, L.apiMessage(retry)) : '') +
         (entry.status === 'paid' ? '<div class="note" role="status"><b>Payment received</b>Thank you. You will also get PayPal’s own receipt.</div>' : '') +
         summaryHtml(host, entry, x) +
-        '<div class="actions">' +
+        '<div class="actions en-actions">' +
           (needPay ? '<button class="btn btn--wide" type="button" id="en-paynow">Pay with PayPal</button>' : '') +
           (entry.status === 'pending' && x ? '<a class="btn btn--ghost btn--wide" href="/app/events/' + enc(x.id) + '/enter">Change how I pay</a>' : '') +
         '</div>' + badgeBlock(host, entry, x) +
-        (entry.status !== 'refunded' ? '<p class="footnote">Refunds: nobody is refunded before the tournament. After it, the director refunds players herself in PayPal. Questions? Ask the tournament director.</p>' : '') +
-        '<div class="actions"><a class="btn btn--ghost btn--wide" href="/app/entries">All my entries</a>' + (x ? '<a class="btn btn--ghost btn--wide" href="/app/events/' + enc(x.id) + '">The tournament page</a>' : '') + '</div>';
+        (entry.status !== 'refunded' ? '<p class="footnote">Refunds: nobody is refunded before the tournament. After it, the director refunds players in PayPal. Questions? Ask the tournament director.</p>' : '') +
+        '<div class="actions en-actions"><a class="btn btn--ghost btn--wide" href="/app/entries">All my entries</a>' + (x ? '<a class="btn btn--ghost btn--wide" href="/app/events/' + enc(x.id) + '">The tournament page</a>' : '') + '</div>';
       var pay = view.querySelector('#en-paynow');
       if (pay) pay.addEventListener('click', function () { payNow(host, api, entry, pay, alive); });
       paintBadge(host, entry, x, alive);
@@ -387,7 +387,7 @@
     }
     if (ret.kind === 'cancel') {
       view.innerHTML = head(host, 'You did not pay', 'Your entry is saved. Nothing was charged.', '/app/entries', 'My entries') +
-        '<div class="actions"><button class="btn btn--wide" type="button" id="en-again">Try PayPal again</button><a class="btn btn--ghost btn--wide" id="en-other" href="' + mine + '">Pay by check or cash instead</a><a class="btn btn--ghost btn--wide" href="/app/entries">My entries</a></div>';
+        '<div class="actions en-actions"><button class="btn btn--wide" type="button" id="en-again">Try PayPal again</button><a class="btn btn--ghost btn--wide" id="en-other" href="' + mine + '">Pay by check or cash instead</a><a class="btn btn--ghost btn--wide" href="/app/entries">My entries</a></div>';
       view.querySelector('#en-again').addEventListener('click', function (ev) { payNow(host, api, { id: id }, ev.currentTarget, alive); });
       return api.one(id).then(function (en) { if (en && alive()) { var a = view.querySelector('#en-other'); a.href = '/app/events/' + enc(en.eventId) + '/enter'; } }, function () {});
     }
@@ -401,16 +401,16 @@
       if (!alive()) return;
       if (r.status === 'paid') { host.go(mine + '?new=1', true); return; }
       if (r.status === 'review') {
-        view.innerHTML = head(host, 'We have your payment', '', '/app/entries', 'My entries') + '<div class="note" role="status"><b>The director will check it</b>Your payment went through PayPal and we have it. You do not need to pay again. Your entry will show as paid once it is checked.</div><div class="actions"><a class="btn btn--wide" href="' + mine + '">See my entry</a></div>';
+        view.innerHTML = head(host, 'We have your payment', '', '/app/entries', 'My entries') + '<div class="note" role="status"><b>The director will check it</b>Your payment went through PayPal and we have it. You do not need to pay again. Your entry will show as paid once it is checked.</div><div class="actions en-actions"><a class="btn btn--wide" href="' + mine + '">See my entry</a></div>';
         return;
       }
-      view.innerHTML = head(host, 'PayPal is still checking', '', '/app/entries', 'My entries') + '<div class="note" role="status"><b>Please wait a moment</b>PayPal has not told us yet. Your entry is saved. You do not need to pay again.</div><div class="actions"><button class="btn btn--wide" type="button" id="en-chk">Check again</button><a class="btn btn--ghost btn--wide" href="' + mine + '">See my entry</a></div>';
+      view.innerHTML = head(host, 'PayPal is still checking', '', '/app/entries', 'My entries') + '<div class="note" role="status"><b>Please wait a moment</b>PayPal has not told us yet. Your entry is saved. You do not need to pay again.</div><div class="actions en-actions"><button class="btn btn--wide" type="button" id="en-chk">Check again</button><a class="btn btn--ghost btn--wide" href="' + mine + '">See my entry</a></div>';
       view.querySelector('#en-chk').addEventListener('click', function () { host.go(mine, true); });
     }, function (er) {
       delete capturing[key];
       if (!alive()) return;
       view.innerHTML = head(host, 'The payment did not finish', '', '/app/entries', 'My entries') + msg(host, words(er)) + '<p class="footnote">Nothing has been charged unless PayPal told you so. Your entry is saved.</p>' +
-        '<div class="actions"><a class="btn btn--wide" href="' + mine + '">See my entry</a></div>';
+        '<div class="actions en-actions"><a class="btn btn--wide" href="' + mine + '">See my entry</a></div>';
     });
   }
 
@@ -490,10 +490,10 @@
         '<section class="block en-sum"><p><b>' + sum.total + '</b> entered · <b>' + sum.pending + '</b> not paid · <b>' + (sum.paid + sum.received) + '</b> paid or received · <b>' + sum.refunded + '</b> refunded</p>' +
         '<p>Taken ' + host.esc(L.money(sum.takenCents)) + ' · Still to come ' + host.esc(L.money(sum.dueCents)) + '</p>' + (sum.review ? '<p><b>' + sum.review + '</b> need a look</p>' : '') + '</section>' +
         '<div class="en-filters" role="group" aria-label="Show">' + f('all', 'All', sum.total) + f('unpaid', 'Not paid', sum.pending) + f('paid', 'Paid', sum.paid) + f('received', 'Received', sum.received) + f('refunded', 'Refunded', sum.refunded) + (sum.review ? f('review', 'Need a look', sum.review) : '') + '</div>' +
-        '<div class="actions"><button class="btn btn--wide" type="button" id="en-copy">Copy for Google Sheets</button><button class="btn btn--ghost btn--wide" type="button" id="en-dl">Save as a file</button></div>' +
+        '<div class="actions en-actions"><button class="btn btn--wide" type="button" id="en-copy">Copy for Google Sheets</button><button class="btn btn--ghost btn--wide" type="button" id="en-dl">Save as a file</button></div>' +
         '<div id="en-copymsg" class="footnote" role="status"></div>' +
         '<ul class="list list--plain en-rows">' + (shown.length ? shown.map(function (r) { return rowD(r, roles); }).join('') : '<li class="muted">Nothing to show.</li>') + '</ul>' +
-        '<div class="actions"><button class="btn btn--ghost btn--wide" type="button" id="en-refresh">Refresh</button></div>' +
+        '<div class="actions en-actions"><button class="btn btn--ghost btn--wide" type="button" id="en-refresh">Refresh</button></div>' +
         '<p class="footnote">Refunds: this list only records them. Refund the player in PayPal first, then tap Mark refunded. Nothing here sends money.</p>';
       var tsv = function () { return L.toTsv(rows, roles); };
       view.querySelectorAll('[data-filter]').forEach(function (b) { b.addEventListener('click', function () { filter = b.getAttribute('data-filter'); draw(x, rows); }); });
@@ -501,7 +501,11 @@
       view.querySelector('#en-copy').addEventListener('click', function () {
         var m = view.querySelector('#en-copymsg');
         var done = function () { m.textContent = 'Copied. Open your Google Sheet, tap a cell and paste.'; };
-        if (root.navigator.clipboard && root.navigator.clipboard.writeText) root.navigator.clipboard.writeText(tsv()).then(done, function () { fallbackCopy(host, m, tsv()); });
+        if (root.navigator.clipboard && root.navigator.clipboard.writeText) {
+          var settled = false;   // some phones never answer: show the copy box after two seconds
+          root.navigator.clipboard.writeText(tsv()).then(function () { settled = true; done(); }, function () { settled = true; fallbackCopy(host, m, tsv()); });
+          setTimeout(function () { if (!settled) fallbackCopy(host, m, tsv()); }, 2000);
+        }
         else fallbackCopy(host, m, tsv());
       });
       view.querySelector('#en-dl').addEventListener('click', function () {
