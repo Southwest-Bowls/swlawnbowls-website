@@ -83,6 +83,9 @@
   function rowOf(S, id) { return S.rows.filter(function (r) { return r.event_id === id; })[0] || null; }
   function baseOf(S, id) { return S.base.filter(function (e) { return e.id === id; })[0] || null; }
   function mergedOf(S, id) { return S.merged.filter(function (e) { return e.id === id; })[0] || null; }
+  // A tournament a director created in the app can later appear in events-data.json with the same id. The file then wins:
+  // the database row (is_new) is ignored on the pages, so editing it would change nothing members see.
+  function ignoredNewRow(S, r) { return !!(r && r.is_new && baseOf(S, r.event_id)); }
   function isPast(host, e) { var d = host.parseDates(e.date); return !!(d && d.end < host.todayISO()); }
 
   // The page every screen starts from: signed in, and a director
@@ -110,6 +113,7 @@
       var esc = host.esc, today = host.todayISO();
       function tags(e) {
         var r = rowOf(S, e.id), t = [];
+        if (ignoredNewRow(S, r)) r = null;   // an ignored draft is not a change members can see
         if (r && r.hidden) t.push('Draft: members cannot see it yet');
         else if (r && r.is_new) t.push('New');
         else if (r) t.push('Changed by a director');
@@ -252,14 +256,14 @@
         var s = sections(), order = isNew ? ['where', 'entries', 'game', 'flyer', 'notice', 'contact', 'rules', 'schedule', 'show'] : ['entries', 'flyer', 'game', 'where', 'notice', 'contact', 'rules', 'schedule'];
         var n = Object.keys(errs).length;
         rootEl.innerHTML = host.backLink('/app/edit', 'Edit tournaments') + '<div class="intro"><h1>' + (isNew ? (id ? esc(F.title || 'New tournament') : 'New tournament') : esc(ev.title)) + '</h1>' +
-          '<p class="muted">' + (isNew ? (hidden ? 'A draft: only directors can see it.' : 'Shown to members.') : (row ? 'Changed by a director. “Revert to the original” at the bottom goes back to the website’s version.' : 'Change what you need, then press Save.')) + '</p></div><div class="ee">' +
+          '<p class="muted">' + (isNew ? (hidden ? 'A draft: only directors can see it.' : 'Shown to members.') : (row && !isStale() ? 'Changed by a director. “Revert to the original” at the bottom goes back to the website’s version.' : 'Change what you need, then press Save.')) + '</p></div><div class="ee">' +
           '<div class="ee-preview" aria-live="polite"><b>What members will see</b><p data-ee-pv></p><p class="ee-banner" data-ee-pv-banner></p></div>' +
           '<div class="ee-summary note" role="alert"' + (n ? '' : ' hidden') + '><b>Please check the boxes marked in red.</b>Nothing was saved yet.</div>' +
           '<div class="ee-conflict note" role="alert" data-ee-conflict hidden><b>Someone else changed this tournament.</b>Nothing was saved, and their changes were not replaced. <button class="btn btn--ghost ee-big" type="button" data-ee-reload>Load their changes</button> Your typing here will be replaced, so copy anything you want to keep first.</div>' +
           order.map(function (k) { return s[k]; }).join('') +
           '<section class="ee-sec ee-sec--end">' +
           (isNew ? (row ? '<button class="btn btn--ghost btn--wide ee-big" type="button" data-ee-revert>Delete this tournament</button>' : '')
-            : (row ? '<button class="btn btn--ghost btn--wide ee-big" type="button" data-ee-revert>Revert to the original</button><p class="muted">This removes your changes and goes back to the version in the website’s own file.</p>' : '')) +
+            : (row && !isStale() ? '<button class="btn btn--ghost btn--wide ee-big" type="button" data-ee-revert>Revert to the original</button><p class="muted">This removes your changes and goes back to the version in the website’s own file.</p>' : '')) +
           '</section></div>' +
           '<div class="ee-bar"><p class="ee-bar__pv" data-ee-pv></p><button class="btn btn--wide ee-big" type="button" data-ee-save>' + (id ? 'Save' : 'Save as a draft') + '</button></div>';
         preview();
@@ -290,6 +294,7 @@
           draw(); host.toast('Their changes are loaded', 'Make your change again, then press Save.');
         }).catch(function (e) { btn.disabled = false; host.toast('Could not load', words(e)); });
       }
+      function isStale() { return !!(baseEv && row && row.is_new); }   // the ignored draft described above
       function pickErrorKey(k) { return k === 'entriesStatus' ? 'status' : k; }
       function autoDetails() { return F.format ? L.FORMAT_LABEL[F.format] + (bowls ? ', ' + bowls + ' bowls each' : '') : ''; }
       function refreshDetails(prev) {
@@ -370,6 +375,14 @@
         }
         saving = true; btn.disabled = true;
         var call = writeToken(host).then(function (tok) {
+          if (row && isStale()) {
+            // The file now has this tournament, so the old draft row is ignored and the database will not turn it into an ordinary change
+            // (a row cannot change its kind). Remove the ignored draft, then save an ordinary change in its place.
+            return guardedWrite(host, 'DELETE', theId, row, null, tok).then(function () {
+              row = null;   // gone: if the next step fails, a second Save must not look for it again
+              return host.restReq('POST', 'event_overrides', { event_id: theId, is_new: false, hidden: false, fields: v.clean }, tok, 'return=representation');
+            });
+          }
           return row
             ? guardedWrite(host, 'PATCH', theId, row, isNew ? { fields: v.clean, hidden: hidden } : { fields: v.clean }, tok)
             : host.restReq('POST', 'event_overrides', { event_id: theId, is_new: isNew, hidden: isNew ? hidden : false, fields: v.clean }, tok, 'return=representation');

@@ -20,9 +20,11 @@ test('a value cannot close the script or start a tag', () => {
 });
 
 test('the page for /preview/go keeps hostile input out of the page', () => {
-  const page = goPage('{"access":"</script><b>x"}', '/app/edit"></script><script>alert(1)</script>');
-  assert.ok(!/<script>alert/.test(page)); assert.ok(!/<\/script><b>/.test(page));
-  assert.strictEqual((page.match(/<script>/g) || []).length, 1); assert.strictEqual((page.match(/<\/script>/g) || []).length, 1);
+  const page = goPage('{"access":"</script><b>x"}', '/app/edit"></SCRIPT><Script>alert(1)</script>');
+  assert.strictEqual(goPage('{}', '/app/edit"></SCRIPT><Script>alert(1)</script>').toLowerCase().split('<script').length - 1, 1, 'an upper-case tag in the address is refused too');
+  const low = page.toLowerCase();   // compare in lower case so SCRIPT or Script tags cannot slip past
+  assert.ok(!low.includes('<script>alert')); assert.ok(!low.includes('</script><b>'));
+  assert.strictEqual(low.split('<script>').length - 1, 1); assert.strictEqual(low.split('</script>').length - 1, 1);
   assert.ok(page.includes('location.replace("' + FALLBACK + '")'), 'an unsafe address falls back to My SWD');
   assert.ok(goPage('{}', '/app/edit').includes('location.replace("/app/edit")'));
 });

@@ -225,3 +225,34 @@ test('the conflict words never show technical text', () => {
   const w = load()._test.words;
   assert.match(w({ status: 409 }), /Someone else changed/); assert.match(w({ conflict: true }), /Load their changes/);
 });
+
+test('a draft made in the app that later appears in events-data.json is replaced by an ordinary change, so members see the edit', async () => {
+  const ui = load();
+  const ignored = [{ event_id: 'future-event-2099', is_new: true, hidden: true, fields: { title: 'Old draft' }, updated_at: T1, updated_by: 'a@example.test' }];
+  const h = harness({ rows: ignored });
+  await ui.listScreen(h.host); await flush();
+  assert.ok(!/Draft: members cannot see it yet/.test(h.rootEl.innerHTML), 'the ignored draft is not shown as a draft');
+  const f = harness({ rows: ignored });
+  await ui.formScreen(f.host, new URLSearchParams(''), 'future-event-2099'); await flush();
+  assert.ok(!/Revert to the original/.test(f.rootEl.innerHTML), 'nothing to revert: the old draft is ignored anyway');
+  typeInto(f, 'fee', '$99'); await click(f, ['[data-ee-save]', 'x']); await flush();
+  const writes = f.requests.filter((r) => r.method !== 'GET').map((r) => r.method);
+  assert.deepStrictEqual(writes, ['DELETE', 'POST'], 'remove the ignored row, then add an ordinary one; never PATCH the ignored row');
+  const del = f.requests.find((r) => r.method === 'DELETE'), post = f.requests.find((r) => r.method === 'POST');
+  assert.ok(del.p.includes('&updated_at=eq.' + encodeURIComponent(T1)));
+  assert.strictEqual(post.body.is_new, false); assert.strictEqual(post.body.hidden, false); assert.strictEqual(post.body.event_id, 'future-event-2099'); assert.strictEqual(post.body.fields.fee, '$99');
+  assert.ok(!('title' in post.body.fields), 'the old draft text is not carried over');
+  assert.strictEqual(f.toasts[0][0], 'Saved');
+});
+
+test('if adding the ordinary change fails after the ignored draft was removed, a second Save does not look for the removed row', async () => {
+  const ui = load(); let fail = true;
+  const ignored = [{ event_id: 'future-event-2099', is_new: true, hidden: true, fields: { title: 'Old draft' }, updated_at: T1 }];
+  const h = harness({ rows: ignored, onRequest: (m) => (m === 'POST' && fail ? Promise.reject(Object.assign(new Error('x'), { status: 500 })) : undefined) });
+  await ui.formScreen(h.host, new URLSearchParams(''), 'future-event-2099'); await flush();
+  typeInto(h, 'fee', '$99'); await click(h, ['[data-ee-save]', 'x']); await flush();
+  assert.strictEqual(h.toasts[h.toasts.length - 1][0], 'Could not save');
+  fail = false; await click(h, ['[data-ee-save]', 'x']); await flush();
+  assert.deepStrictEqual(h.requests.filter((r) => r.method !== 'GET').map((r) => r.method), ['DELETE', 'POST', 'POST'], 'no second DELETE');
+  assert.strictEqual(h.toasts[h.toasts.length - 1][0], 'Saved');
+});

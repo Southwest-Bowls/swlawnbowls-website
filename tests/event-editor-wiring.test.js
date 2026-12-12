@@ -53,7 +53,7 @@ test('an edit screen is not drawn if the person went elsewhere while its files w
 });
 
 test('the overrides are laid over the file only when the flag is on, and are read again after a save or a pull to refresh', () => {
-  assert.match(src, /var merged = EDIT_ON && all\[3\] && window\.SWDEventEdit \? window\.SWDEventEdit\.mergeOverrides\(d, all\[3\]\) : d;/);
+  assert.match(src, /var merged = EDIT_ON && ovr && window\.SWDEventEdit \? window\.SWDEventEdit\.mergeOverrides\(d, ovr\) : d;/);
   assert.match(src, /function refreshEvents\(\) \{ OVR = null; EVENTS = null; \}/);
   assert.match(src, /cache = \{\}; EVENTS = null; OVR = null; render\(\)/);
 });
@@ -89,4 +89,20 @@ test('every data attribute in the editor screens starts with data-ee-, so the ap
   const ui = fs.readFileSync(path.join(root, 'assets', 'app', 'event-editor.js'), 'utf8');
   const bad = (ui.match(/data-[a-z-]+/g) || []).filter((a) => !a.startsWith('data-ee'));
   assert.deepStrictEqual([...new Set(bad)], []);
+});
+
+test('the event list is built again when the changes arrive after an earlier request for them timed out', async () => {
+  const code = pick('  function loadEvents()', '  function decorateEvent(') + '\n return loadEvents;';
+  const file = { events: [{ id: 'a-2027', title: 'A Open', fee: '$50', date: 'May 1, 2027' }] };
+  const rows = [{ event_id: 'a-2027', is_new: false, hidden: false, fields: { fee: '$75' } }];
+  const env = { EDIT_ON: true, EVENTS: null, CLUBS_LIST: null, CLUB_ALIASES: null, Logic: { aliasMapFrom: () => ({}) }, window: { SWDEventEdit: require('../assets/app/event-editor-logic.js') },
+    getJSON: (u) => Promise.resolve(u === '/events-data.json' ? file : { clubs: [] }), eventLinks: () => Promise.resolve(null), applyEventLinks() {},
+    eventOverrides: () => Promise.resolve(env.next), decorateEvent: (e) => ({ e, id: e.id, dates: null }) };
+  const loadEvents = new Function('env', 'with (env) { ' + code + ' }')(env);
+  env.next = null;
+  const first = await loadEvents(); assert.strictEqual(first[0].e.fee, '$50', 'the first request timed out: the file as it is');
+  env.next = rows;
+  const second = await loadEvents(); assert.strictEqual(second[0].e.fee, '$75', 'the changes arrived later: members see them, not the cached file-only list');
+  assert.strictEqual(await loadEvents(), second, 'the same changes again: the built list is reused');
+  env.next = null; assert.strictEqual((await loadEvents())[0].e.fee, '$50');
 });

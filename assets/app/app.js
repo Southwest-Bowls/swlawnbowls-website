@@ -395,14 +395,17 @@
   function loadEvents() {
     return Promise.all([getJSON('/events-data.json'), getJSON('/clubs-data.json').catch(function () { return { clubs: [] }; }), eventLinks(), eventOverrides()]).then(function (all) {
       var d = all[0]; CLUBS_LIST = all[1].clubs || [];
-      if (EVENTS && EVENTS.src === d) return EVENTS.list;
+      // The list is reused only while both the file and the director changes are the same ones it was built from. If the first
+      // request for the changes timed out and a later one succeeded (or the other way round), build the list again.
+      var ovr = all[3] || null;
+      if (EVENTS && EVENTS.src === d && EVENTS.ovr === ovr) return EVENTS.list;
       applyEventLinks(d, all[2]);
-      var merged = EDIT_ON && all[3] && window.SWDEventEdit ? window.SWDEventEdit.mergeOverrides(d, all[3]) : d;
+      var merged = EDIT_ON && ovr && window.SWDEventEdit ? window.SWDEventEdit.mergeOverrides(d, ovr) : d;
       CLUB_ALIASES = Logic.aliasMapFrom(all[1].clubs);
       var list = (merged.events || []).filter(function (e) { return e.id && e.title && !/^paypal-test/.test(e.id); })
         .map(decorateEvent);
       list.sort(function (a, b) { return (a.dates ? a.dates.start : '9') < (b.dates ? b.dates.start : '9') ? -1 : 1; });
-      EVENTS = { src: d, list: list };
+      EVENTS = { src: d, ovr: ovr, list: list };
       return list;
     });
   }
