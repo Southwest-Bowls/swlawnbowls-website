@@ -509,6 +509,9 @@
   var SAVE_ON = true;
   // Skip score entry (skips send their game scores, the director sees a board). Set to true to switch it on. See docs/score-entry.md.
   var SCORE_ON = false;
+  // Enter and pay in the app, then get a badge (team, players, PayPal or check or cash). Set to true to switch it on.
+  // Also needs the entry function switched on and migration 0021 applied. See docs/in-app-entry.md. OFF by default.
+  var ENTRY_ON = false;
   // Directors edit their own tournaments (flyer, fee, deadline, format, next year's copy). Set to true to switch it on. See docs/event-editor.md.
   var EDIT_ON = false;
   function saved() { return SAVE_ON ? (store('saved') || []) : []; }
@@ -1544,8 +1547,9 @@
       var hostPhoto = hostClub && hostClub.image && /^\/photos\//.test(hostClub.image) && !hostClub.imageNeedsReview ? hostClub.image : '';
       var method = entryMethod(e);
       var entriesOpen = phase !== 'past' && phase !== 'now' && st && (st.kind === 'open' || st.kind === 'openish');
-      var primaryBar = entriesOpen && (hubOn() || method !== 'none')
-          ? (hubOn() ? '<a class="btn btn--wide" href="/app/events/' + encodeURIComponent(x.id) + '/enter">Enter this tournament</a>' : '<a class="btn btn--wide" href="?tab=entry" data-goto-tab="entry">Enter this tournament</a>')
+      var inApp = ENTRY_ON && e.inAppEntry === true;
+      var primaryBar = entriesOpen && (hubOn() || inApp || method !== 'none')
+          ? (hubOn() || inApp ? '<a class="btn btn--wide" href="/app/events/' + encodeURIComponent(x.id) + '/enter">Enter this tournament</a>' : '<a class="btn btn--wide" href="?tab=entry" data-goto-tab="entry">Enter this tournament</a>')
         : phase !== 'past' && phase !== 'now' && method === 'none' && flyer ? '<a class="btn btn--wide" href="/app/events/' + encodeURIComponent(x.id) + '/doc/flyer">See the flyer</a>'
         : '';
       var onNow = isSaved(x.id);
@@ -3313,7 +3317,7 @@
 
   // Enter a tournament: 3 steps (team, how to pay, review), then a confirmation. PRACTICE ONLY.
   function feeText(e) { var f = String(e.fee || '').trim(); return !f || /^tbd/i.test(f) ? 'to be confirmed' : f; }
-  function enterScreen(params, id) {
+  function enterPractice(params, id) {
     setTitle('Enter');
     if (!hubOn()) { return go('/app/events/' + encodeURIComponent(id), true); }
     return Promise.all([loadEvents(), getJSON('/clubs-data.json').catch(function () { return {}; })]).then(function (all) {
@@ -3776,10 +3780,11 @@
         '<div class="pgroup">' + prow('/app/my/profile', 'person', 'My profile', pf.name ? 'Bio, honors and results' : 'Add your name and bio') + (SAVE_ON ? prow('/app/events?show=saved', 'cal', 'Saved tournaments', nSaved ? nSaved + ' saved' : 'Tap Save on a tournament to keep it here') : '') + prow('/app/more/clubs', 'star', 'Followed clubs', nFol ? nFol + ' following' : 'Find a club to follow') + prow('/app/players', 'person', 'Followed players', followedPlayers().length ? followedPlayers().length + ' following' : 'Find a player to follow') + '</div>' +
         '<div class="pgroup"><button type="button" class="prow prow--btn" data-open-interests><span class="prow__ic" aria-hidden="true">' + icon('star') + '</span><span class="prow__t"><b>My interests</b><small>' + (interests() && (interests().topics || []).length ? (interests().topics.length + ' picked') : 'Choose what you want first') + '</small></span><span class="prow__go" aria-hidden="true">' + icon('chev', 'i--sm') + '</span></button>' + prow('/app/more/settings', 'sliders', 'App settings', 'Appearance, text size, offline') + '</div>' +
       '</div>' +
-      '<div id="my-res"></div><div id="run-entry"></div><div id="score-entry"></div><div id="edit-entry"></div>' + myEntriesHtml();
+      '<div id="my-res"></div><div id="run-entry"></div><div id="score-entry"></div><div id="edit-entry"></div><div id="in-app-entries"></div>' + myEntriesHtml();
     runEntry(view);
     scoreEntrySection(view);
     editEntrySection(view);
+    entrySection(view);
     (function () {   // hidden switch for directors: tap your name five times on My SWD
       var nm = view.querySelector('.phero__name'); if (!nm || !memberSession()) return;
       var taps = 0, last = 0;
@@ -4067,6 +4072,10 @@
     [/^\/app\/events\/?$/, eventsList, 'events'],
     [/^\/app\/events\/([^/]+)\/?$/, eventDetail, 'events'],
     [/^\/app\/events\/([^/]+)\/enter\/?$/, enterScreen, 'events'],
+    [/^\/app\/entries\/?$/, entriesListScreen, 'my'],
+    [/^\/app\/entries\/for\/([a-z0-9-]+)\/?$/, entriesDirectorScreen, 'my'],
+    [/^\/app\/entries\/([0-9a-f-]{36})\/?$/, entryDetailScreen, 'my'],
+    [/^\/app\/entries\/([0-9a-f-]{36})\/paypal\/?$/, entryPayPalScreen, 'my'],
     [/^\/app\/events\/([^/]+)\/doc\/(flyer|conditions)\/?$/, docScreen, 'events'],
     [/^\/app\/td\/?$/, tdScreen, 'more'],
     [/^\/app\/receipt\/([A-Za-z0-9-]+)\/?$/, receiptScreen, 'my'],
@@ -4591,6 +4600,52 @@
   function scoreEntrySection(root) {
     if (!SCORE_ON) return;
     scoreModule().then(function (m) { return m.mySection(scoreHost(), root.querySelector('#score-entry')); }).catch(function () {});
+  }
+  /* ---------------------------------------------------------------
+     ENTER AND PAY IN THE APP (switched off by ENTRY_ON near the top). The screens live in assets/app/entry.js, loaded
+     only when someone opens one, so nothing extra downloads while the flag is off. Rules: assets/app/entry-logic.js,
+     badge drawing: assets/app/entry-badge.js. Addresses: /app/events/<id>/enter, /app/entries, /app/entries/<id>,
+     /app/entries/<id>/paypal (where PayPal sends people back), /app/entries/for/<event id> (directors).
+     Data: SQL 0022_in_app_entries.sql, and the one function api/entries/[action].js.
+     --------------------------------------------------------------- */
+  var entryLoading = null;
+  function entryModule() {
+    if (window.SWDEntryUI) return Promise.resolve(window.SWDEntryUI);
+    if (entryLoading) return entryLoading;
+    function add(src) {
+      return new Promise(function (ok, bad) { var el = document.createElement('script'); el.src = src; el.onload = ok; el.onerror = function () { bad(new Error('Could not load ' + src)); }; document.head.appendChild(el); });
+    }
+    entryLoading = add('/assets/app/entry-logic.js').then(function () { return add('/assets/app/entry.js'); }).then(function () { return window.SWDEntryUI.prepare().then(function () { return window.SWDEntryUI; }); });
+    entryLoading.catch(function () { entryLoading = null; });
+    return entryLoading;
+  }
+  function entryHost() {
+    return { get view() { return view; }, esc: esc, cap: cap, store: store, icon: icon, backLink: backLink, state: state, setTitle: setTitle, toast: toast, go: go,
+      token: function () { return renderToken; }, apiUrl: siteUrl, todayISO: todayISO, entryStatus: entryStatus, eventPhase: eventPhase, loadEvents: loadEvents,
+      freshToken: freshToken, memberSession: memberSession, memberRpc: memberRpc, restReq: restReq };
+  }
+  // If the person has already gone somewhere else by the time the files arrive, do nothing: the new screen must not be overwritten.
+  function entryRoute(call) {
+    if (!ENTRY_ON) return go('/app', true);
+    var token = renderToken, mine = view;
+    return entryModule().then(function (m) { if (token !== renderToken || mine !== view) return; return call(m); });
+  }
+  // The enter address: in-app entry for a tournament that says inAppEntry, the practice screens otherwise.
+  function enterScreen(params, id) {
+    if (!ENTRY_ON) return enterPractice(params, id);
+    return loadEvents().then(function (list) {
+      var x = list.filter(function (y) { return y.id === id; })[0];
+      if (x && x.e.inAppEntry === true) return entryRoute(function (m) { return m.enterScreen(entryHost(), params, x); });
+      return enterPractice(params, id);
+    });
+  }
+  function entriesListScreen(params) { return entryRoute(function (m) { return m.myEntriesScreen(entryHost(), params); }); }
+  function entriesDirectorScreen(params, id) { return entryRoute(function (m) { return m.directorScreen(entryHost(), params, id); }); }
+  function entryDetailScreen(params, id) { return entryRoute(function (m) { return m.entryScreen(entryHost(), params, id); }); }
+  function entryPayPalScreen(params, id) { return entryRoute(function (m) { return m.payPalReturn(entryHost(), params, id); }); }
+  function entrySection(root) {
+    if (!ENTRY_ON) return;
+    entryModule().then(function (m) { return m.mySection(entryHost(), root.querySelector('#in-app-entries')); }).catch(function () {});
   }
   /* ---------------------------------------------------------------
      TOURNAMENT EDITOR (switched off by EDIT_ON near the top). Directors change a tournament's flyer, fee, deadline, format and

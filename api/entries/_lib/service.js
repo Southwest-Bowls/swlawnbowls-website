@@ -87,7 +87,7 @@ const isOpen = (event, deps) =>
 export function paypalIssues(e) {
   return [...(e?.issues || []), ...(e?.paypal?.issues || []), e?.paypal?.name].filter(Boolean).map(String);
 }
-async function ppCall(fn) {
+export async function ppCall(fn) {
   try {
     return await fn();
   } catch (e) {
@@ -327,7 +327,7 @@ export async function startPayment(deps, { entryId, receiptToken }) {
 
 // ---------- verified capture -> entry ----------
 
-function captureFromOrder(order) {
+export function captureFromOrder(order) {
   const unit = order?.purchase_units?.[0];
   const cap = unit?.payments?.captures?.[0];
   if (!cap) return null;

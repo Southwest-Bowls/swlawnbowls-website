@@ -104,7 +104,7 @@ export function createPayPalClient({ fetch: f = globalThis.fetch, env = process.
   }
 
   // requestId: PayPal-Request-Id. Default is entry id + amount, so re-pricing an entry never replays the old order.
-  async function createOrder({ entry, event, requestId }) {
+  async function createOrder({ entry, event, requestId, returnUrl, cancelUrl }) {
     const value = formatCents(entry.amountCents);
     const currency = entry.currency || 'USD';
     const pub = publicUrl();
@@ -115,7 +115,7 @@ export function createPayPalClient({ fetch: f = globalThis.fetch, env = process.
       intent: 'CAPTURE',
       payment_source: { paypal: { experience_context: {
         brand_name: 'Southwest Bowls Division', locale: 'en-US', shipping_preference: 'NO_SHIPPING',
-        user_action: 'PAY_NOW', landing_page: 'LOGIN', return_url: back, cancel_url: back,
+        user_action: 'PAY_NOW', landing_page: 'LOGIN', return_url: returnUrl || back, cancel_url: cancelUrl || back,
       } } },
       purchase_units: [{
         reference_id: entry.id, custom_id: entry.id, invoice_id: entry.id,
