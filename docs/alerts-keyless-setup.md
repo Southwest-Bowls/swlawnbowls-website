@@ -52,3 +52,14 @@ Apple Developer account (webmaster does this once):
 
 Until those three values exist, iPhone phones are counted as `skippedIos` and nothing is sent to them.
 
+
+## Alerts for saved tournaments
+
+Phones with alerts on choose "Only tournaments I saved" (the default for newly turned-on alerts) or "Every tournament" under
+More, App settings. Phones that turned alerts on before this choice existed keep "Every tournament". The saved tournament ids are
+stored with the phone (`private.devices.event_ids`, from `member-platform/supabase/0013_devices.sql` and `0015_player_alerts.sql`;
+no new SQL is needed) and are removed when alerts are turned off or the account is deleted.
+
+- Date, time, postponed or cancelled and results alerts come from `events-data.json` and `results-data.json` (`.github/workflows/notify.yml`).
+- Livestream alerts need a `start` time in `streams-data.json`. Add `"eventId": "<id from events-data.json>"` to the stream so phones that saved that tournament get it; without it only "Every tournament" phones do.
+- Draw alerts (`.github/workflows/notify-draws.yml`, every 15 minutes) fire when a tournament gains a draw link (events-data.json, the `event_links` table, or an opened gated draw). Add the draw link when the draw is ready. The first run only records draws that already exist. It needs two repository variables, `SUPABASE_URL` and `SUPABASE_ANON_KEY` (the public values the app already carries); without them it does nothing.

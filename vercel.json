@@ -352,7 +352,7 @@
     },
     {
       "source": "/privacy-policy",
-      "destination": "/page?id=privacy-policy"
+      "destination": "/privacy"
     },
     {
       "source": "/standings",

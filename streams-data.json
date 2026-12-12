@@ -1,5 +1,5 @@
 {
-  "_note": "SW TV livestream schedule. Read by the home page and the app. Add one entry per stream date (YYYY-MM-DD). Optional: a start time as HH:MM (24-hour, Pacific time) in a field named start. With a start time, phones that have alerts on get a message about 15 minutes before it begins.",
+  "_note": "SW TV livestream schedule. Read by the home page and the app. Add one entry per stream date (YYYY-MM-DD). Optional: a start time as HH:MM (24-hour, Pacific time) in a field named start. With a start time, phones that have alerts on get a message about 15 minutes before it begins. Optional: eventId (an id from events-data.json, for example womens-ca-bears-2026) so that phones that saved that tournament get the message; without it only phones set to every tournament get it.",
   "streams": [
     {
       "date": "2026-03-14",
