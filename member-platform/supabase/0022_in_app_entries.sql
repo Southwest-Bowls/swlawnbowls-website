@@ -30,7 +30,8 @@
 -- tournament. Nothing here moves money. app_entry_mark_refunded only records that it has been done.
 --
 -- Account deletion: owner_id is cleared (the entry stays as the tournament's record for the director). contact_email
--- and contact_phone stay with it unless a director removes them. See docs/in-app-entry.md, "Privacy wording".
+-- and contact_phone stay with it until the day after the tournament, when app_entry_clear_contacts() blanks them.
+-- See docs/in-app-entry.md, "Privacy wording".
 --
 -- TO UNDO: the drop statements at the bottom of this file (commented out). Nothing else depends on these objects.
 -- ============================================================================
@@ -62,6 +63,7 @@ create table if not exists public.app_entries (
   refunded_by   uuid references auth.users (id) on delete set null,
   team_no       text check (team_no is null or team_no ~ '^[1-9][0-9]{0,2}[A-Z]?$'),   -- from the draw, later
   needs_review  text check (needs_review is null or length(needs_review) <= 200),      -- the server flags odd payments here
+  event_end_date date,                                                             -- last day of the tournament (set by the server); decides when contact details are cleared
   created_at    timestamptz not null default now(),
   updated_at    timestamptz not null default now()
 );
@@ -183,8 +185,35 @@ revoke all on function public.app_entry_mark_received(uuid), public.app_entry_un
 grant execute on function public.app_entry_mark_received(uuid), public.app_entry_undo_received(uuid),
   public.app_entry_mark_refunded(uuid), public.app_entry_set_team_no(uuid, text) to authenticated;
 
+-- ---------- contact details are kept until the day after the tournament ---------
+-- Decision (Giulia, Dec 12): the entrant's email and phone are kept until the day after the tournament, then cleared.
+-- app_entry_clear_contacts() blanks contact_email and contact_phone on every entry whose tournament ended before
+-- today, counting the day as ending at 6 am California time (the same rule as score-entry names). The team, players,
+-- amount and dates stay as the tournament's record. Safe to run any time, as often as you like. It runs when anyone
+-- enters (trigger below) and when a director opens the list; if pg_cron is switched on it can also run every morning:
+--   select cron.schedule('entries-clear-contacts', '5 13,14 * * *', $$select public.app_entry_clear_contacts()$$);
+create or replace function public.app_entry_clear_contacts() returns integer
+language plpgsql security definer set search_path = '' as $$
+declare n integer;
+begin
+  update public.app_entries set contact_email = '', contact_phone = ''
+   where event_end_date is not null
+     and ((now() at time zone 'America/Los_Angeles') - interval '6 hours')::date > event_end_date
+     and (contact_email <> '' or contact_phone <> '');
+  get diagnostics n = row_count;
+  return n;
+end $$;
+create or replace function public.app_entry_clear_contacts_trigger() returns trigger
+language plpgsql security definer set search_path = '' as $$
+begin perform public.app_entry_clear_contacts(); return null; end $$;
+drop trigger if exists app_entries_clear_contacts on public.app_entries;
+create trigger app_entries_clear_contacts after insert on public.app_entries
+  for each statement execute function public.app_entry_clear_contacts_trigger();
+revoke all on function public.app_entry_clear_contacts(), public.app_entry_clear_contacts_trigger() from public, anon;
+grant execute on function public.app_entry_clear_contacts() to authenticated;
+
 -- ---------- TO UNDO (copy out and run only if you really want to remove it all) ----------
 -- drop function if exists public.app_entry_mark_received(uuid), public.app_entry_undo_received(uuid),
 --   public.app_entry_mark_refunded(uuid), public.app_entry_set_team_no(uuid, text);
 -- drop table if exists public.app_entry_webhooks, public.app_entry_payments, public.app_entries;
--- drop function if exists public.app_entries_touch();
+-- drop function if exists public.app_entries_touch(), public.app_entry_clear_contacts(), public.app_entry_clear_contacts_trigger();

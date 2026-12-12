@@ -244,3 +244,40 @@ test('the table refuses nonsense: a PayPal link that is not PayPal, a wrong stat
   await assert.rejects(as(db, 'server', `update public.app_entries set status = 'maybe' where id = $1`, [id]), /check constraint/i);
   await assert.rejects(serverEntry(db, 'b', { team: 'x'.repeat(61) }), /check constraint/i);
 });
+
+test('email and phone are cleared the day after the tournament, and nothing else is touched', async () => {
+  const db = await setup();
+  const old = await serverEntry(db, 'a');
+  const soon = await serverEntry(db, 'b', { event: 'later-event-2099' });
+  const nodate = await serverEntry(db, null, { event: 'no-date-event' });
+  await as(db, 'server', `update public.app_entries set contact_phone = '555 0100', event_end_date = (now() at time zone 'America/Los_Angeles')::date - 2 where id = $1`, [old]);
+  await as(db, 'server', `update public.app_entries set contact_phone = '555 0101', event_end_date = date '2099-01-02' where id = $1`, [soon]);
+  await as(db, 'server', `update public.app_entries set contact_phone = '555 0102' where id = $1`, [nodate]);
+  const n = await as(db, 'dir', 'select public.app_entry_clear_contacts() as n');
+  assert.strictEqual(n.rows[0].n, 1);
+  const rows = (await as(db, 'dir', 'select id, contact_email, contact_phone, team_name, amount_cents, status from public.app_entries')).rows;
+  const by = (id) => rows.find((r) => r.id === id);
+  assert.strictEqual(by(old).contact_email, ''); assert.strictEqual(by(old).contact_phone, '');
+  assert.strictEqual(by(old).team_name, 'The Testers'); assert.strictEqual(by(old).amount_cents, 6000);
+  assert.strictEqual(by(soon).contact_email, 'x@example.test'); assert.strictEqual(by(soon).contact_phone, '555 0101');
+  assert.strictEqual(by(nodate).contact_phone, '555 0102', 'an entry with no tournament date is never cleared by guessing');
+});
+
+test('a tournament that ended yesterday is cleared only from 6 am California time', async () => {
+  const db = await setup();
+  const id = await serverEntry(db, 'a');
+  // the tournament ended on the date that is "yesterday" at 6 am California time, so it is cleared; one ending on that same "today" is not
+  await as(db, 'server', `update public.app_entries set event_end_date = ((now() at time zone 'America/Los_Angeles') - interval '6 hours')::date where id = $1`, [id]);
+  assert.strictEqual((await as(db, 'dir', 'select public.app_entry_clear_contacts() as n')).rows[0].n, 0);
+  await as(db, 'server', `update public.app_entries set event_end_date = ((now() at time zone 'America/Los_Angeles') - interval '6 hours')::date - 1 where id = $1`, [id]);
+  assert.strictEqual((await as(db, 'dir', 'select public.app_entry_clear_contacts() as n')).rows[0].n, 1);
+});
+
+test('a new entry triggers the clearing, and signed-out visitors cannot run it', async () => {
+  const db = await setup();
+  const old = await serverEntry(db, 'a');
+  await as(db, 'server', `update public.app_entries set event_end_date = date '2020-01-01' where id = $1`, [old]);
+  await serverEntry(db, 'b', { event: 'other-event-2026' });
+  assert.strictEqual((await as(db, 'dir', 'select contact_email from public.app_entries where id = $1', [old])).rows[0].contact_email, '');
+  await refused(as(db, 'anon', 'select public.app_entry_clear_contacts()'));
+});

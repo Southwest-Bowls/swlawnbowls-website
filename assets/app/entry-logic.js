@@ -142,9 +142,9 @@
   }
 
   // ---------- the badge ----------------------------------------------------
-  // The badge is for anyone who has entered, except after a refund. It never shows payment status: it says "I am in
-  // this tournament", nothing about money. (Wallet passes, later, are different: see docs/in-app-entry.md.)
-  var BADGE_NEEDS_PAYMENT = false;
+  // The badge appears only once the entry is paid (PayPal confirmed, or the director has received the check or cash;
+  // Giulia, Dec 12). It never shows payment status: it says "I am in this tournament", nothing about money.
+  var BADGE_NEEDS_PAYMENT = true;
   function badgeAvailable(entry) {
     if (!entry || entry.status === 'refunded') return false;
     return BADGE_NEEDS_PAYMENT ? entry.status === 'paid' || entry.status === 'received' : true;

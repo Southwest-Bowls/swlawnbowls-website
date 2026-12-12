@@ -80,7 +80,12 @@
       },
       one: function (id) { return rest('app_entries?id=eq.' + enc(id) + '&select=*').then(function (rows) { return rows && rows[0] ? fromRow(rows[0]) : null; }); },
       isDirector: function () { return host.memberRpc('is_link_admin').then(function (ok) { return ok === true; }, function () { return false; }); },
-      forEvent: function (eventId) { return rest('app_entries?event_id=eq.' + enc(eventId) + '&select=*&order=created_at.asc').then(function (rows) { return rows || []; }); },
+      // Opening the list first clears email and phone on tournaments that ended before today (kept until the day after).
+      forEvent: function (eventId) {
+        return host.memberRpc('app_entry_clear_contacts').then(null, function () {}).then(function () {
+          return rest('app_entries?event_id=eq.' + enc(eventId) + '&select=*&order=created_at.asc');
+        }).then(function (rows) { return rows || []; });
+      },
       mark: function (what, id) {
         var f = what === 'received' ? 'app_entry_mark_received' : what === 'unreceive' ? 'app_entry_undo_received' : 'app_entry_mark_refunded';
         return host.memberRpc(f, { p_id: id });
@@ -349,7 +354,7 @@
         '<div class="actions en-actions">' +
           (needPay ? '<button class="btn btn--wide" type="button" id="en-paynow">Pay with PayPal</button>' : '') +
           (entry.status === 'pending' && x ? '<a class="btn btn--ghost btn--wide" href="/app/events/' + enc(x.id) + '/enter">Change how I pay</a>' : '') +
-        '</div>' + badgeBlock(host, entry, x) +
+        '</div>' + (!L.badgeAvailable(entry) && entry.status !== 'refunded' ? '<p class="footnote">Your badge appears here once your payment is in.</p>' : '') + badgeBlock(host, entry, x) +
         (entry.status !== 'refunded' ? '<p class="footnote">Refunds: nobody is refunded before the tournament. After it, the director refunds players in PayPal. Questions? Ask the tournament director.</p>' : '') +
         '<div class="actions en-actions"><a class="btn btn--ghost btn--wide" href="/app/entries">All my entries</a>' + (x ? '<a class="btn btn--ghost btn--wide" href="/app/events/' + enc(x.id) + '">The tournament page</a>' : '') + '</div>';
       var pay = view.querySelector('#en-paynow');

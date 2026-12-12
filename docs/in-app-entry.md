@@ -77,19 +77,19 @@ Deployed functions today: 10 (`agenda.pdf`, `check-capacity`, `events`, `health`
 
 In `app_entries`: team name, players with positions, green choice, who is paying (a name), the sign-in email, an optional phone, how they pay, the amount and currency, status and dates, the PayPal order id, the team number once the draw gives it, and a short note when something odd happened. In `app_entry_payments`: PayPal's order and capture ids, amount, currency, status. **Never** card numbers, PayPal logins, bank details: the person logs in and approves on PayPal's own page, and PayPal tells us only the result and ids.
 
-Who sees it: a player sees only their own entries; directors see all entries for their tournaments; payments are written only by the server. Deleting an account clears the link to the person (the entry stays as the tournament's record, with the team and names the player typed and the contact email and phone). Decision needed: whether a director removes the email and phone after the tournament (suggested: clear them 90 days after, like the score-card photo rule).
+Who sees it: a player sees only their own entries; directors see all entries for their tournaments; payments are written only by the server. Deleting an account clears the link to the person (the entry stays as the tournament's record, with the team and names the player typed). **Contact details (email and phone) are kept until the day after the tournament** (decision, Giulia, Dec 12): the server saves the tournament's last day on the entry (`event_end_date`), and `app_entry_clear_contacts()` blanks both from 6 am California time on the day after. It runs whenever anyone enters, whenever a director opens the list, and (optional) from a daily pg_cron job; the SQL file has the one line. Everything else stays as the tournament's record.
 
 ### Privacy wording that needs approving (draft)
 
-> **Entering a tournament in the app.** When you enter a tournament in the app we keep your team name, the names and positions of your teammates (as you typed them), the green you asked for, who is paying, how you chose to pay, the amount, your sign-in email and, if you give it, your phone number. The tournament director sees this so they can run the tournament, mark payments received, and make the draw. If you pay with PayPal you do it on PayPal's own page; we never see your card or PayPal login, only PayPal's confirmation, the order number and the amount. Teammates you enter are named by you, not by them. Tell us if a name is wrong. We keep entry records as the tournament's record; ask the director to correct or remove your details.
+> **Entering a tournament in the app.** When you enter a tournament in the app we keep your team name, the names and positions of your teammates (as you typed them), the green you asked for, who is paying, how you chose to pay, the amount, your sign-in email and, if you give it, your phone number. The tournament director sees this so they can run the tournament, mark payments received, and make the draw. If you pay with PayPal you do it on PayPal's own page; we never see your card or PayPal login, only PayPal's confirmation, the order number and the amount. Teammates you enter are named by you, not by them. Tell us if a name is wrong. We keep your email and phone number only until the day after the tournament, then they are deleted. The rest of the entry (team, names, amount, status) is kept as the tournament's record; ask the director to correct or remove your details.
 
 The privacy text in the app and on the website already differ (see project notes). Bring this wording in with John's changes, and ask before publishing.
 
 ## The badge
 
-After entering (any status except refunded) the player can open **Your badge**: a picture made on the phone with the Division's look: header band in the tournament's colour (women pink, men blue, mixed yellow, open grey, as in the app), logo, "Southwest Bowls Division", the tagline in plain text, tournament name, date and place, team name, each position with the player's name, **Team number: after the draw** until a director sets it (then the number, large), the green if one was chosen, and the entry reference. It deliberately shows no payment status or amount. **Save image** downloads the PNG (the page also says to press and hold the picture if the phone ignores the download); **Share** uses the phone's share sheet when it can share a picture, and is hidden otherwise. Nothing is uploaded.
+Once the entry is paid (PayPal confirmed, or the director has marked the check or cash received) the player can open **Your badge**; before that the entry page says it appears once payment is in, and after a refund it is gone: a picture made on the phone with the Division's look: header band in the tournament's colour (women pink, men blue, mixed yellow, open grey, as in the app), logo, "Southwest Bowls Division", the tagline in plain text, tournament name, date and place, team name, each position with the player's name, **Team number: after the draw** until a director sets it (then the number, large), the green if one was chosen, and the entry reference. It deliberately shows no payment status or amount. **Save image** downloads the PNG (the page also says to press and hold the picture if the phone ignores the download); **Share** uses the phone's share sheet when it can share a picture, and is hidden otherwise. Nothing is uploaded.
 
-Decision needed: should the badge wait until paid (a one-line switch, `BADGE_NEEDS_PAYMENT` in `entry-logic.js`)? The earlier decision said wallet passes are issued only when paid; the badge is a keepsake picture and does not prove payment, so it is open to everyone who entered for now.
+Decided (Giulia, Dec 12): the badge waits until paid (`BADGE_NEEDS_PAYMENT = true` in `entry-logic.js`), the same rule as wallet passes.
 
 ### Wallet passes later (not built)
 
@@ -131,13 +131,15 @@ Fake money only. Use the sandbox app and a sandbox personal (buyer) test account
 - In the store app (the wrapped version), PayPal's return goes to the web address in the system browser; whether it comes back into the wrapped app needs universal links or an in-app browser tab, and has not been tried.
 - Emails (confirmation to the player, notice to the director) are NOT built into this flow. The earlier mailer is not called. PayPal sends its own receipt.
 - One team per player per tournament, and notifying teammates who are named by someone else (see `00-decisions-2026-10.md`) are not built; one person gets one entry per tournament, and teammates are just names.
-- Members-only entry (current dues) and guests: not enforced. Anyone who can sign in can enter.
+- Members and guests: both may enter (decided, Giulia, Dec 12), so there is no dues check. Everyone signs in first (email, or Apple or Google once switched on), which is how entries are kept and found again. A no-account guest path is not built.
 
-## Decisions needed
+## Decisions
+
+Decided (Giulia, Dec 12): the badge appears only after payment; email and phone are kept until the day after the tournament; members and guests may both enter.
+
+Still open:
 
 1. Switch-on plan and who tests (Anne) on a Preview deployment first.
-2. Badge for unpaid check and cash entries, or only once paid?
-3. Clearing email and phone from entries after a tournament (how long).
-4. Members only, or guests too?
-5. Whether to retire the older receipt-token backend (`service.js` and its tests) now that the router replaces its handlers.
-6. A deadline for in-app refunds-by-director notes, and the withdrawal rule text (still open from October).
+2. The withdrawal rule text. Giulia says the current rule is "wonky". The screens now say: "Refunds: nobody is refunded before the tournament. After it, the director refunds players in PayPal." Needs Giulia's wording, then it goes into the privacy and terms round.
+3. Whether to retire the older receipt-token backend (`service.js` and its tests) now that the router replaces its handlers.
+4. Approval of the privacy wording above by John and Linda.

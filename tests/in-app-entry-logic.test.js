@@ -129,9 +129,9 @@ test('money is shown without needless zeros', () => {
 const entry = (extra) => Object.assign({ teamName: 'The Testers', ref: 'ABCD2345', status: 'paid', method: 'paypal', teamNo: '', green: null, players: [{ role: 'Skip', name: 'Test Person One' }, { role: 'Vice', name: 'Test Person Two' }, { role: 'Lead', name: 'Test Person Three' }] }, extra);
 const event = { title: '2027 SWD Test Triples', date: 'Saturday, June 12, 2027', club: { name: 'Test Club' } };
 
-test('the badge is for anyone entered, not for a refunded entry, and never shows payment status', () => {
-  for (const s of ['pending', 'paid', 'received']) assert.strictEqual(L.badgeAvailable(entry({ status: s })), true, s);
-  assert.strictEqual(L.badgeAvailable(entry({ status: 'refunded' })), false);
+test('the badge appears only after payment (paid, or check or cash received), never when pending or refunded, and never shows payment status', () => {
+  for (const s of ['paid', 'received']) assert.strictEqual(L.badgeAvailable(entry({ status: s })), true, s);
+  for (const s of ['pending', 'refunded']) assert.strictEqual(L.badgeAvailable(entry({ status: s })), false, s);
   assert.strictEqual(L.badgeAvailable(null), false);
   const lay = L.badgeLayout(L.badgeModel(entry({ status: 'pending', method: 'check' }), event, 'Mixed', 'Test Triples'), measure);
   const all = lay.ops.filter((o) => o.t === 'text').map((o) => o.text).join(' | ');

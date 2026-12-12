@@ -114,6 +114,8 @@ test('create saves a pending entry with the amount taken from the tournament, ne
   assert.equal(saved.paypalOrderId, null);
   assert.equal(r.entry.ownerId, undefined, 'the person never sees owner ids');
   assert.equal(r.entry.needsReview, undefined);
+  assert.equal(saved.eventEndDate, '2027-06-12', 'the last day of the tournament is saved so contact details can be cleared the day after');
+  assert.equal(r.entry.eventEndDate, undefined, 'the person does not need to see it');
 });
 
 test('create keeps check and cash entries as unpaid, with no PayPal call', async () => {

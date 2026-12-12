@@ -17,7 +17,7 @@
 //   * No refunds from here, ever. A refund seen in PayPal only puts a note on the entry for the director.
 //   * Card details never reach this code: the person approves the payment on PayPal's own page.
 import { ServiceError, valueToCents, createRateLimiter, ppCall, captureFromOrder, paypalIssues } from './service.js';
-import { normalizeEvent } from './store.js';
+import { normalizeEvent, parseDates } from './store.js';
 import { readFileSync } from 'node:fs';
 import { fileURLToPath } from 'node:url';
 
@@ -48,7 +48,8 @@ export function createInAppEvents({ path = DEFAULT_EVENTS_PATH, now = () => Date
       if (!r) return null;
       const e = normalizeEvent(r, new Date(now()));
       const greens = Array.isArray(r.greens) ? r.greens.filter((g) => g === 'A' || g === 'B') : [];
-      return { ...e, inApp: r.inAppEntry === true, greens: greens.length > 1 ? greens : [] };
+      const dates = parseDates(r.date);
+      return { ...e, inApp: r.inAppEntry === true, greens: greens.length > 1 ? greens : [], endDate: dates ? dates.end : null };
     },
   };
 }
@@ -196,7 +197,7 @@ export async function createEntry(deps, user, body) {
     teamName: v.teamName, players: v.players, green: v.green, payerIndex: v.payerIndex, payerName: v.payerName,
     contactEmail: v.email, contactPhone: v.phone, method: v.method, status: 'pending', amountCents, currency: CURRENCY,
     paypalOrderId: null, paypalApproveUrl: null, paidAt: null, receivedAt: null, refundedAt: null, teamNo: null,
-    needsReview: null, createdAt: ts, updatedAt: ts,
+    needsReview: null, eventEndDate: event.endDate || null, createdAt: ts, updatedAt: ts,
   };
   try {
     return { entry: publicEntry(await deps.store.insertEntry(entry)), created: true };

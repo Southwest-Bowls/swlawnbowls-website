@@ -86,7 +86,7 @@ const COLS = {
   payerIndex: 'payer_index', payerName: 'payer_name', contactEmail: 'contact_email', contactPhone: 'contact_phone',
   method: 'method', status: 'status', amountCents: 'amount_cents', currency: 'currency', paypalOrderId: 'paypal_order_id',
   paypalApproveUrl: 'paypal_approve_url', paidAt: 'paid_at', receivedAt: 'received_at', refundedAt: 'refunded_at',
-  teamNo: 'team_no', needsReview: 'needs_review', createdAt: 'created_at', updatedAt: 'updated_at',
+  teamNo: 'team_no', needsReview: 'needs_review', eventEndDate: 'event_end_date', createdAt: 'created_at', updatedAt: 'updated_at',
 };
 const PAY_COLS = {
   entryId: 'entry_id', paypalOrderId: 'paypal_order_id', paypalCaptureId: 'paypal_capture_id', customId: 'custom_id',
