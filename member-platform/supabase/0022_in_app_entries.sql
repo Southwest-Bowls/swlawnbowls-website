@@ -197,7 +197,8 @@ begin
   if p_what = 'paid' then
     select * into pay from public.app_entry_payments where entry_id = p_id and status in ('flagged', 'captured') order by id desc limit 1;
     if not found then raise exception 'no_payment_on_record'; end if;
-    update public.app_entries set status = 'paid', method = 'paypal', paid_at = now(), amount_cents = coalesce(pay.amount_cents, amount_cents), needs_review = null
+    update public.app_entries set status = 'paid', method = 'paypal', paid_at = now(), amount_cents = coalesce(pay.amount_cents, amount_cents), needs_review = null,
+      paypal_order_id = coalesce(pay.paypal_order_id, paypal_order_id), paypal_approve_url = case when pay.paypal_order_id is null then paypal_approve_url else null end   -- the order that was actually paid, not a newer unpaid one
       where id = p_id returning * into r;
     update public.app_entry_payments set status = 'captured' where id = pay.id;
   else

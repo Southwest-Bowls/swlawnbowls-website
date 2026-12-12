@@ -294,8 +294,9 @@ test('a flagged PayPal payment is resolved by a director only: accept it at the 
   await refused(as(db, 'anon', `select * from public.app_entry_resolve_review($1, 'paid')`, [a]));
   await assert.rejects(as(db, 'dir', `select * from public.app_entry_resolve_review($1, 'paid')`, [a]), /no_payment_on_record/, 'cannot accept a payment that is not on record');
   await as(db, 'server', `insert into public.app_entry_payments (entry_id, paypal_capture_id, status, amount_cents, currency) values ($1, 'CAP1', 'flagged', 4000, 'USD')`, [a]);
+  await as(db, 'server', `update public.app_entry_payments set paypal_order_id = 'OLDORDER' where paypal_capture_id = 'CAP1'`);
   const paid = (await as(db, 'dir', `select * from public.app_entry_resolve_review($1, 'paid')`, [a])).rows[0];
-  assert.strictEqual(paid.status, 'paid'); assert.strictEqual(paid.amount_cents, 4000); assert.strictEqual(paid.needs_review, null);
+  assert.strictEqual(paid.status, 'paid'); assert.strictEqual(paid.amount_cents, 4000); assert.strictEqual(paid.paypal_order_id, 'OLDORDER', 'the entry keeps the order that was really paid'); assert.strictEqual(paid.needs_review, null);
   assert.deepStrictEqual((await as(db, 'dir', `select status from public.app_entry_payments where entry_id = $1`, [a])).rows.map((x) => x.status), ['captured']);
   await assert.rejects(as(db, 'dir', `select * from public.app_entry_resolve_review($1, 'paid')`, [a]), /nothing_to_resolve/);
   const b = await mk('b');
