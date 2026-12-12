@@ -81,7 +81,9 @@
   function fromRow(row) {
     var t = row.updated_at || row.created_at || row.updatedAt;
     return {
-      reporter: row.reporter_id || row.guest_key || row.ref || row.reporter || '',
+      // who sent it: the account, the visitor key, or an opaque label for the row. A row whose account or key was removed
+      // later still has its own row number, so it stays a separate report (the director's list carries `id`, a skip's view carries `ref`).
+      reporter: row.reporter_id || row.guest_key || row.ref || (row.id != null ? 'r' + row.id : '') || row.reporter || '',
       game: Number(row.game_no != null ? row.game_no : row.game),
       matchType: normalizeMatchType(row.match_type != null ? row.match_type : row.matchType),
       team: normalizeTeamId(row.team_id != null ? row.team_id : row.team),

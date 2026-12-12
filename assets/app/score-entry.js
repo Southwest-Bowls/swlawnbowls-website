@@ -40,6 +40,7 @@
     team_taken: 'Another skip already gave that team number. Check it with the director.',
     join_first: 'Please give your team number first.',
     bad_input: 'Please check the numbers and try again.',
+    wrong_event: 'That code is for a different tournament. Check that you have the code for this one.',
     locked: 'That game is confirmed, so it cannot be changed. Ask the tournament director.'
   };
 
@@ -107,16 +108,22 @@
 
   /* ---------------- requests for a skip without an account ---------------- */
   // g = { key, code, name }. No sign-in is sent; the functions check the code and limit the rate themselves.
-  function makeGuestApi(host, g) {
+  function makeGuestApi(host, g, eventId) {
     function call(fn, args) {
       return host.memberFetch('/rest/v1/rpc/' + fn, args).then(function (r) {
         if (r && r.error) { var e = new Error(GUEST_WORDS[r.error] || 'That did not work.'); e.code = r.error; throw e; }
         return r;
       });
     }
+    // The code decides which tournament the requests go to, so check it is the tournament on the screen (when the screen
+    // names one) before anything is read or sent.
     function state() {
-      return call('score_guest_state', { p_code: g.code, p_key: g.key });
+      return call('score_guest_state', { p_code: g.code, p_key: g.key }).then(function (s) {
+        if (eventId && s.event_id !== eventId) { var e = new Error(GUEST_WORDS.wrong_event); e.code = 'wrong_event'; throw e; }
+        return s;
+      });
     }
+    function checked(fn) { return state().then(fn); }
     return {
       guest: true,
       state: state,
@@ -126,9 +133,9 @@
         });
       },
       games: function () { return state().then(function (s) { return { reports: s.reports || [], others: s.others || [], resolutions: s.resolutions || [] }; }); },
-      saveTeam: function (id, team, name) { return call('score_guest_join', { p_code: g.code, p_key: g.key, p_team: team, p_name: name }); },
+      saveTeam: function (id, team, name) { return checked(function () { return call('score_guest_join', { p_code: g.code, p_key: g.key, p_team: team, p_name: name }); }); },
       sendReport: function (id, r) {
-        return call('score_guest_report', { p_code: g.code, p_key: g.key, p_game: r.game, p_match_type: r.matchType || '', p_opp: r.opp, p_for: r.forScore, p_against: r.againstScore });
+        return checked(function () { return call('score_guest_report', { p_code: g.code, p_key: g.key, p_game: r.game, p_match_type: r.matchType || '', p_opp: r.opp, p_for: r.forScore, p_against: r.againstScore }); });
       }
     };
   }
@@ -347,7 +354,7 @@
 
     // The skip is a guest: build the guest requests and check the code works
     function useGuest(rec) {
-      S.guest = true; S.api = makeGuestApi(host, rec);
+      S.guest = true; S.api = makeGuestApi(host, rec, id);
       return S.api.setup();
     }
     function start() {
@@ -555,6 +562,20 @@
       if (!S.cfg) { rootEl.innerHTML = shell('<p>Score entry is not set up for this tournament yet.</p>' + setupHtml()); return; }
       rootEl.innerHTML = shell('<p class="sc-status">Skips can send scores: <b>' + (S.cfg.open ? 'Yes, it is open' : 'No, it is closed') + '</b></p><div id="sc-body">' + bodyHtml() + '</div>' + setupHtml() + '<div id="sc-guests">' + codeHtml() + '</div>');
     }
+    // New reports and conflicts appear without reloading. Started once the board has a tournament to show (including
+    // right after the director sets one up); stops by itself when the screen is left.
+    function startPolling() {
+      if (S.polling || !S.cfg) return;
+      S.polling = true;
+      timers.push(setInterval(function () {
+        if (!alive()) { clearTimers(); return; }
+        if (document.hidden) return;
+        // never redraw while the director is typing a score
+        var typing = Array.prototype.some.call(rootEl.querySelectorAll('.sc-type input'), function (i) { return i.value; });
+        if (typing) return;
+        load().then(function () { if (alive()) redrawBody(); }, function () {});
+      }, POLL_MS));
+    }
     function redrawBody() { var el = rootEl.querySelector('#sc-body'); if (el) el.innerHTML = bodyHtml(); }
     function redrawGuests() { var el = rootEl.querySelector('#sc-guests'); var open = el && el.querySelector('details') && el.querySelector('details').open; if (el) { el.innerHTML = codeHtml(); if (open) el.querySelector('details').open = true; } }
     function readSetup(form) {
@@ -573,7 +594,7 @@
       api.saveSetup(id, c).then(function () { return api.config(id); }).then(function (cfg) {
         S.cfg = cfg; if (S.game > cfg.games) S.game = 1; if (cfg.match_types.length && cfg.match_types.indexOf(S.matchType) < 0) S.matchType = cfg.match_types[0]; if (!cfg.match_types.length) S.matchType = '';
         host.toast(open ? 'Saved. Score entry is open' : 'Saved'); return load();
-      }).then(draw, function (e) { errEl.textContent = 'Could not save. ' + (e.message || ''); });
+      }).then(function () { draw(); startPolling(); }, function (e) { errEl.textContent = 'Could not save. ' + (e.message || ''); });
     }
     function afterChange(msg) { return load().then(function () { host.toast(msg); redrawBody(); redrawGuests(); }, function (e) { host.toast('Could not update', e.message); }); }
     function twice(what, fn) {   // a risky button needs two taps
@@ -629,14 +650,7 @@
         if (S.cfg) { S.matchType = (S.cfg.match_types || [])[0] || ''; return load(); }
       }).then(function () {
         draw();
-        if (S.cfg) timers.push(setInterval(function () {
-          if (!alive()) { clearTimers(); return; }
-          if (document.hidden) return;
-          // never redraw while the director is typing a score
-          var typing = Array.prototype.some.call(rootEl.querySelectorAll('.sc-type input'), function (i) { return i.value; });
-          if (typing) return;
-          load().then(function () { if (alive()) redrawBody(); }, function () {});
-        }, POLL_MS));
+        startPolling();
       });
     }).catch(function (e) { if (alive()) rootEl.innerHTML = shell(errBox(host, e)); });
   }
@@ -676,6 +690,7 @@
   root.SWDScoreUI = {
     cssHref: '/assets/app/score-entry.css',
     prepare: function () { return loadCss('/assets/app/score-entry.css'); },
-    skipScreen: skipScreen, boardScreen: boardScreen, codeScreen: codeScreen, mySection: mySection
+    skipScreen: skipScreen, boardScreen: boardScreen, codeScreen: codeScreen, mySection: mySection,
+    _test: { makeGuestApi: makeGuestApi }   // used by tests/score-entry-screens.test.js
   };
 })(this);

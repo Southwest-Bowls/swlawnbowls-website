@@ -696,3 +696,18 @@ test('moving a report to another match refreshes both matches (in a fixed order)
   await db.query(`update public.score_reports set opp_id = '2' where reporter_id = $1`, [ID.a]);   // as the database owner: an edit that changes the match
   assert.deepStrictEqual(await results(db), [], 'the old match is no longer settled');
 });
+
+test('two teammates who disagree stay two reports for the director after both delete their accounts', async () => {
+  const L = require('../../assets/app/score-logic.js');
+  const db = await setup(); await openEvent(db);
+  await claim(db, 'a', '4'); await claim(db, 'c', '4'); await claim(db, 'b', '9');
+  await insertReport(db, 'a', report('4', '9', 21, 14));
+  await insertReport(db, 'c', report('4', '9', 20, 14));
+  await insertReport(db, 'b', report('9', '4', 14, 20));    // matches the NEWER teammate
+  await db.query('delete from auth.users where id in ($1, $2)', [ID.a, ID.c]);
+  const rows = (await as(db, 'dir', 'select * from public.score_reports order by id')).rows;
+  assert.deepStrictEqual(rows.filter((r) => r.team_id === '4').map((r) => r.reporter_id), [null, null], 'who sent them is gone');
+  assert.ok(rows.every((r) => r.id != null));
+  assert.deepStrictEqual(await results(db), [], 'the stored rule still sees team 4 split');
+  assert.deepStrictEqual(L.pairGames(rows.map(L.fromRow), []).map((g) => g.status), ['conflict'], 'and so does the director\'s list');
+});

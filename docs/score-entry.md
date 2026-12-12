@@ -153,6 +153,7 @@ Because this adds screens and new data, it ships in a new store release, not onl
 - Each match's result is refreshed under a database lock for that match, so two skips saving at the same moment cannot both miss each other.
 - A skip is also shown the reports of other skips on their own team for a match they reported, so a team whose skips disagree is red for everyone (not green for one of them).
 - A report cannot be pulled out of a settled match by changing the opponent or team number (visitors and members); the team number is frozen while a settled match depends on it.
+- The director's list keeps reports apart by row number even after an account or phone key is removed. The board refreshes from the moment a tournament has a setup (including right after the director creates it). A visitor's code must belong to the tournament on the screen; another tournament's code is refused and nothing is sent to it.
 - Opening a score screen and leaving before its files finish loading no longer draws the score screen over the new screen.
 
 ## Winners and the knockout day (Southwest triples, second day)
