@@ -311,7 +311,8 @@ grant select, insert, update, delete on public.score_events, public.score_teams,
 -- The other skip's report for a game, but ONLY for a game the caller has already reported themselves (so nobody can
 -- read an opponent's score first and copy it). No name or sign-in id is returned, only the numbers and `ref`, an opaque
 -- label for the report (the row number). The app uses it to tell two different skips on the same team apart, so a skip
--- sees the same colour the director sees when two people claim one team and disagree.
+-- sees the same colour the director sees when two people claim one team and disagree. Another skip on the caller's own
+-- team who reported the same match is included for the same reason (a team whose skips disagree is red for both).
 create or replace function public.score_counterparts(p_event text)
 returns table (ref text, game_no integer, match_type text, team_id text, opp_id text, score_for integer, score_against integer, updated_at timestamptz)
 language sql stable security definer set search_path = '' as $$
@@ -319,7 +320,8 @@ language sql stable security definer set search_path = '' as $$
     from public.score_reports o
     join public.score_reports m
       on m.event_id = o.event_id and m.game_no = o.game_no and m.match_type = o.match_type
-     and m.team_id = o.opp_id and m.opp_id = o.team_id
+     and ((m.team_id = o.opp_id and m.opp_id = o.team_id)          -- the other team's report of this match
+          or (m.team_id = o.team_id and m.opp_id = o.opp_id))      -- another skip on MY team reporting the same match
    where o.event_id = p_event
      and m.reporter_id = (select auth.uid())
      and o.reporter_id is distinct from (select auth.uid());
@@ -367,6 +369,13 @@ grant select, delete on public.score_guests to authenticated;
 -- The same rule as assets/app/score-logic.js (tested against it): a match is settled when each team has reported,
 -- each team's skips all gave one score, and the two scores mirror each other; or when the director chose a score
 -- AFTER the last report arrived (a director's choice also overrides an agreed score). A settled match gets one row with the winner (or a tie); anything else has no row.
+-- The name of a match (same for either team order), used for the lock below and to order locks.
+create or replace function public.score_match_key(p_event text, p_game integer, p_mt text, p_x text, p_y text) returns text
+language sql immutable set search_path = '' as $$
+  select 'score|' || p_event || '|' || p_game || '|' || p_mt || '|' ||
+         case when public.score_team_le(p_x, p_y) then p_x || '|' || p_y else p_y || '|' || p_x end;
+$$;
+
 create or replace function public.score_refresh_pair(p_event text, p_game integer, p_mt text, p_x text, p_y text) returns void
 language plpgsql security definer set search_path = '' as $$
 declare
@@ -379,7 +388,7 @@ begin
   -- One refresh of a match at a time. Without this, two skips whose first reports are saved at the same moment (two open
   -- transactions) could each read only their own uncommitted report and both leave the match unsettled. The lock is held
   -- until the transaction ends, so the later refresh starts after the earlier report is committed and sees it.
-  perform pg_advisory_xact_lock(hashtextextended('score|' || p_event || '|' || p_game || '|' || p_mt || '|' || a || '|' || b, 0));
+  perform pg_advisory_xact_lock(hashtextextended(public.score_match_key(p_event, p_game, p_mt, a, b), 0));
   select count(*), count(distinct (score_for, score_against)), min(score_for), min(score_against), max(updated_at)
     into ca, da, fa, aa, ta
     from public.score_reports where event_id = p_event and game_no = p_game and match_type = p_mt and team_id = a and opp_id = b;
@@ -412,10 +421,26 @@ end $$;
 
 create or replace function public.score_reports_changed() returns trigger
 language plpgsql security definer set search_path = '' as $$
+declare ko text; kn text;
 begin
-  if tg_op in ('UPDATE', 'DELETE') then perform public.score_refresh_pair(old.event_id, old.game_no, old.match_type, old.team_id, old.opp_id); end if;
-  if tg_op in ('INSERT', 'UPDATE') then
+  if tg_op = 'DELETE' then
+    perform public.score_refresh_pair(old.event_id, old.game_no, old.match_type, old.team_id, old.opp_id);
+  elsif tg_op = 'INSERT' then
     perform public.score_refresh_pair(new.event_id, new.game_no, new.match_type, new.team_id, new.opp_id);
+  else
+    -- An edit can move a report from one match to another. Refresh the two in a fixed order (by match key), so two edits
+    -- moving reports the opposite way round cannot wait on each other's locks.
+    ko := public.score_match_key(old.event_id, old.game_no, old.match_type, old.team_id, old.opp_id);
+    kn := public.score_match_key(new.event_id, new.game_no, new.match_type, new.team_id, new.opp_id);
+    if ko <= kn then
+      perform public.score_refresh_pair(old.event_id, old.game_no, old.match_type, old.team_id, old.opp_id);
+      if kn <> ko then perform public.score_refresh_pair(new.event_id, new.game_no, new.match_type, new.team_id, new.opp_id); end if;
+    else
+      perform public.score_refresh_pair(new.event_id, new.game_no, new.match_type, new.team_id, new.opp_id);
+      perform public.score_refresh_pair(old.event_id, old.game_no, old.match_type, old.team_id, old.opp_id);
+    end if;
+  end if;
+  if tg_op in ('INSERT', 'UPDATE') then
     -- using score entry again keeps (or brings back) the member's name for the day; see score_clear_expired_names
     if new.reporter_id is not null then
       update public.score_teams set last_seen = now(), reporter_name = case when reporter_name = '' then 'Member' else reporter_name end
@@ -459,6 +484,20 @@ begin
 end $$;
 drop trigger if exists score_teams_name on public.score_teams;
 create trigger score_teams_name before insert or update on public.score_teams for each row execute function public.score_teams_name();
+
+-- A member cannot change their team number while one of their reports belongs to a settled match.
+create or replace function public.score_teams_guard() returns trigger
+language plpgsql set search_path = '' as $$
+begin
+  if new.team_id is distinct from old.team_id and exists (
+       select 1 from public.score_reports r where r.event_id = old.event_id and r.reporter_id = old.reporter_id
+          and public.score_match_locked(r.event_id, r.game_no, r.match_type, r.team_id, r.opp_id)) then
+    raise exception 'locked';
+  end if;
+  return new;
+end $$;
+drop trigger if exists score_teams_guard on public.score_teams;
+create trigger score_teams_guard before update on public.score_teams for each row execute function public.score_teams_guard();
 
 -- Blanks every display name (members' and visitors') not used since the most recent 6 am California time.
 -- Scores, team numbers, results, winners and the visitor's phone-key hash stay (the director's "Remove guest names" button
@@ -541,7 +580,8 @@ begin
     'others', coalesce((select jsonb_agg(jsonb_build_object('ref', 'r' || o.id::text, 'game_no', o.game_no, 'match_type', o.match_type, 'team_id', o.team_id, 'opp_id', o.opp_id,
                   'score_for', o.score_for, 'score_against', o.score_against, 'updated_at', o.updated_at))
                   from public.score_reports o join public.score_reports m
-                    on m.event_id = o.event_id and m.game_no = o.game_no and m.match_type = o.match_type and m.team_id = o.opp_id and m.opp_id = o.team_id
+                    on m.event_id = o.event_id and m.game_no = o.game_no and m.match_type = o.match_type
+                   and ((m.team_id = o.opp_id and m.opp_id = o.team_id) or (m.team_id = o.team_id and m.opp_id = o.opp_id))
                   where o.event_id = ev.event_id and m.guest_key = h and o.guest_key is distinct from h), '[]'::jsonb),
     'resolutions', coalesce((select jsonb_agg(distinct jsonb_build_object('game_no', x.game_no, 'match_type', x.match_type, 'team_a', x.team_a, 'team_b', x.team_b,
                   'score_a', x.score_a, 'score_b', x.score_b, 'resolved_at', x.resolved_at))
@@ -565,6 +605,10 @@ begin
     return jsonb_build_object('error', 'team_taken');
   end if;
   select * into g from public.score_guests where event_id = ev.event_id and key_hash = h;
+  if found and g.team_id <> p_team and exists (select 1 from public.score_reports r where r.event_id = ev.event_id and r.guest_key = h
+        and public.score_match_locked(r.event_id, r.game_no, r.match_type, r.team_id, r.opp_id)) then
+    return jsonb_build_object('error', 'locked');   -- a settled match already carries this team number
+  end if;
   if found and g.team_id <> p_team and g.changes >= 3 then return jsonb_build_object('error', 'slow_down'); end if;
   insert into public.score_guests (event_id, key_hash, team_id, name) values (ev.event_id, h, p_team, nm)
   on conflict (event_id, key_hash) do update
@@ -589,7 +633,14 @@ begin
      or not ((cardinality(ev.match_types) = 0 and mt = '') or mt = any (ev.match_types)) then
     return jsonb_build_object('error', 'bad_input');
   end if;
-  if public.score_match_locked(ev.event_id, p_game, mt, g.team_id, p_opp) then return jsonb_build_object('error', 'locked'); end if;
+  -- Locked if the match being sent is settled, OR the report this would replace belongs to a settled match
+  -- (otherwise a changed opponent or team number would pull a report out from under a confirmed result).
+  if public.score_match_locked(ev.event_id, p_game, mt, g.team_id, p_opp)
+     or exists (select 1 from public.score_reports old
+                 where old.event_id = ev.event_id and old.game_no = p_game and old.match_type = mt and old.guest_key = h
+                   and public.score_match_locked(old.event_id, old.game_no, old.match_type, old.team_id, old.opp_id)) then
+    return jsonb_build_object('error', 'locked');
+  end if;
   update public.score_guests set last_seen = now() where event_id = ev.event_id and key_hash = h;
   insert into public.score_reports (event_id, reporter_id, guest_key, game_no, match_type, team_id, opp_id, score_for, score_against)
   values (ev.event_id, null, h, p_game, mt, g.team_id, p_opp, p_for, p_against)
@@ -663,7 +714,7 @@ grant execute on function public.score_forget_guests(text) to authenticated;
 --   public.score_guest_state(text, text), public.score_guest_join(text, text, text, text),
 --   public.score_guest_report(text, text, integer, text, text, integer, integer), public.score_guest_gate(text, text, boolean),
 --   public.score_set_code(text, boolean, boolean), public.score_forget_guests(text), public.score_refresh_pair(text, integer, text, text, text),
---   public.score_match_locked(text, integer, text, text, text), public.score_member_name(uuid), public.score_clear_expired_names(), public.score_clear_names_trigger(), public.score_teams_name();
+--   public.score_match_locked(text, integer, text, text, text), public.score_match_key(text, integer, text, text, text), public.score_teams_guard(), public.score_member_name(uuid), public.score_clear_expired_names(), public.score_clear_names_trigger(), public.score_teams_name();
 -- drop table if exists public.score_results, public.score_guest_log, public.score_guests, public.score_codes,
 --   public.score_resolutions, public.score_reports, public.score_teams, public.score_events;
 -- drop function if exists public.score_team_le(text, text), public.score_touch(), public.score_report_touch(),

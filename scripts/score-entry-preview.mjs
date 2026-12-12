@@ -241,6 +241,6 @@ const server = http.createServer(async (req, res) => {
     }
     res.writeHead(200, { 'content-type': TYPES[path.extname(full)] || 'application/octet-stream', 'cache-control': 'no-store' });
     res.end(data);
-  } catch (e) { res.writeHead(500); res.end(String(e && e.stack || e)); }
+  } catch (e) { console.error(e); res.writeHead(500, { 'content-type': 'text/plain' }); res.end('Something went wrong in the preview server.'); }
 });
 server.listen(PORT, () => console.log(`Score entry preview: http://localhost:${PORT}/preview  (made-up data, nothing is sent anywhere; Ctrl+C to stop)`));

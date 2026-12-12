@@ -398,3 +398,15 @@ test('a visitor keeps the key their phone already has for the tournament', () =>
   assert.strictEqual(L.pickGuestKey(null, () => 'b'.repeat(40)), 'b'.repeat(40), 'first time: a new key');
   assert.strictEqual(L.pickGuestKey({ key: 'short' }, () => 'b'.repeat(40)), 'b'.repeat(40), 'a damaged record gets a new key');
 });
+
+// ---------- two skips on the same team (opaque refs for the teammate) ----------
+test('a skip is shown red when a teammate sent a different score, even if the other team matches them', () => {
+  const mine = L.fromRow({ reporter_id: 'me', game_no: 1, match_type: '', team_id: '4', opp_id: '9', score_for: 21, score_against: 14, updated_at: 1000 });
+  const mate = L.fromRow({ ref: 'r20', game_no: 1, match_type: '', team_id: '4', opp_id: '9', score_for: 20, score_against: 14, updated_at: 2000 });
+  const them = L.fromRow({ ref: 'r21', game_no: 1, match_type: '', team_id: '9', opp_id: '4', score_for: 14, score_against: 21, updated_at: 3000 });
+  const g = only(L.pairGames([mine, mate, them]));
+  assert.strictEqual(g.status, 'conflict');
+  const w = L.myWords(g, '4');
+  assert.deepStrictEqual([w.color, w.title], ['red', 'Your team sent two scores']);
+  assert.strictEqual(L.myWords(g, '9').title, 'Scores do not match', 'the other team is just told the scores do not match');
+});

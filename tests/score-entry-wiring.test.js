@@ -52,3 +52,9 @@ test('with the flag off the guard sends the person Home and loads nothing', () =
   assert.strictEqual(guard(env)(() => {}), '/apptrue');
   assert.strictEqual(loaded, false);
 });
+
+test('the local preview server never sends error details to the browser', () => {
+  const preview = fs.readFileSync(path.join(__dirname, '..', 'scripts', 'score-entry-preview.mjs'), 'utf8');
+  assert.doesNotMatch(preview, /res\.end\([^)]*(\.stack|\be\b(?!\w))/, 'no stack or error object in a response');
+  assert.ok(preview.includes("res.writeHead(500, { 'content-type': 'text/plain' }); res.end('Something went wrong in the preview server.');"), 'the 500 handler answers with a fixed message');
+});

@@ -598,7 +598,7 @@ test('a visitor on the other side is shown by ref too', async () => {
   await insertReport(db, 'b', report('9', '4', 14, 21));
   await insertReport(db, 'a', report('4', '9', 21, 14));
   const st = (await guest(db, 'score_guest_state', [code, KEY.a])).rows[0].r;
-  assert.ok(st.others.length === 1 && /^r[0-9]+$/.test(st.others[0].ref));
+  assert.ok(st.others.length === 2 && st.others.every((o) => /^r[0-9]+$/.test(o.ref)), 'the other team and the member on the visitor\'s own team');
   const rows = (await as(db, 'a', `select * from public.score_counterparts('test-pairs-2026')`)).rows;
   assert.strictEqual(new Set(rows.map((r) => r.ref)).size, 2);
 });
@@ -618,4 +618,81 @@ test('settling a match takes a lock for that match, so overlapping saves cannot 
   await db.exec('commit');
   assert.strictEqual(Number(await held()), 0, 'the locks are released when the save finishes');
   assert.strictEqual((await results(db)).filter((r) => r.game_no === 1).length, 1);
+});
+
+// ---------- a settled match cannot lose a report by changing the opponent or the team number ----------
+test('a visitor cannot pull a report out of a settled match by changing team number or opponent', async () => {
+  const db = await setup(); await openEvent(db);
+  const code = await codeFor(db);
+  await claim(db, 'b', '9');
+  await gok(guest(db, 'score_guest_join', [code, KEY.a, '4', 'Vic']));
+  await gok(guest(db, 'score_guest_report', [code, KEY.a, 1, '', '9', 21, 14]));         // not settled yet
+  await gok(guest(db, 'score_guest_join', [code, KEY.a, '5', 'Vic']));                   // changes team: allowed, nothing is settled
+  await insertReport(db, 'b', report('9', '4', 14, 21));                                 // now 4 v 9 is settled, using the visitor's old report
+  assert.deepStrictEqual((await results(db)).map((r) => [r.team_a, r.team_b, r.score_a]), [['4', '9', 21]]);
+  await gerr(guest(db, 'score_guest_report', [code, KEY.a, 1, '', '9', 3, 3]), 'locked');      // same game, new team 5 v 9: refused
+  await gerr(guest(db, 'score_guest_report', [code, KEY.a, 1, '', '7', 3, 3]), 'locked');      // or a different opponent: refused
+  await gerr(guest(db, 'score_guest_join', [code, KEY.a, '6', 'Vic']), 'locked');              // and the team number is frozen
+  assert.deepStrictEqual((await results(db)).map((r) => [r.team_a, r.team_b, r.score_a]), [['4', '9', 21]], 'the settled result is still there');
+  assert.deepStrictEqual((await db.query(`select team_id, opp_id from public.score_reports where guest_key is not null`)).rows, [{ team_id: '4', opp_id: '9' }]);
+});
+
+test('a signed-in skip cannot do it either: not by changing the report, nor the team number', async () => {
+  const db = await setup(); await openEvent(db);
+  await claim(db, 'a', '4'); await claim(db, 'b', '9');
+  await insertReport(db, 'a', report('4', '9', 21, 14));
+  await claim(db, 'a', '5');                                                             // allowed: nothing settled yet
+  await insertReport(db, 'b', report('9', '4', 14, 21));                                 // settled, with a's report (as team 4)
+  assert.strictEqual((await results(db)).length, 1);
+  await refused(insertReport(db, 'a', report('5', '9', 1, 1)));                          // same game as team 5: would replace the settled report
+  await refused(insertReport(db, 'a', report('4', '7', 1, 1)));
+  await assert.rejects(claim(db, 'a', '6'), /locked/, 'the team number is frozen while a settled match depends on it');
+  assert.strictEqual((await results(db)).length, 1);
+  await claim(db, 'a', '5');   // saving the same number again is fine
+});
+
+// ---------- two skips on one team: everyone sees the same colour as the director ----------
+test('two members on team 4 who disagree: both see red once team 9 reports, as the director does', async () => {
+  const L = require('../../assets/app/score-logic.js');
+  const db = await setup(); await openEvent(db);
+  await claim(db, 'a', '4'); await claim(db, 'c', '4'); await claim(db, 'b', '9');
+  await insertReport(db, 'a', report('4', '9', 21, 14));
+  await insertReport(db, 'c', report('4', '9', 20, 14));
+  await insertReport(db, 'b', report('9', '4', 14, 21));    // matches a, not c
+  assert.deepStrictEqual(await results(db), [], 'the stored rule: team 4 is split');
+  for (const who of ['a', 'c', 'b']) {
+    const mine = (await as(db, who, 'select * from public.score_reports')).rows;
+    const others = (await as(db, who, `select * from public.score_counterparts('test-pairs-2026')`)).rows;
+    const g = L.pairGames(mine.concat(others).map(L.fromRow), []);
+    assert.deepStrictEqual(g.map((x) => x.status), ['conflict'], who + ' sees red');
+  }
+  // when c fixes their score, the match settles for everyone
+  await insertReport(db, 'c', report('4', '9', 21, 14));
+  assert.strictEqual((await results(db)).length, 1);
+});
+
+test('a visitor and a member on the same team who disagree: the visitor sees red too', async () => {
+  const L = require('../../assets/app/score-logic.js');
+  const db = await setup(); await openEvent(db);
+  const code = await codeFor(db);
+  await gok(guest(db, 'score_guest_join', [code, KEY.a, '7', 'Vic']));
+  await claim(db, 'c', '7'); await claim(db, 'b', '9');
+  await gok(guest(db, 'score_guest_report', [code, KEY.a, 1, '', '9', 21, 14]));
+  await insertReport(db, 'c', report('7', '9', 20, 14));
+  await insertReport(db, 'b', report('9', '7', 14, 21));
+  const st = (await guest(db, 'score_guest_state', [code, KEY.a])).rows[0].r;
+  assert.strictEqual(st.others.length, 2, 'the other side and the teammate');
+  const mine = st.reports.concat(st.others).map(L.fromRow);
+  assert.deepStrictEqual(L.pairGames(mine, []).map((g) => g.status), ['conflict']);
+  assert.deepStrictEqual(await results(db), []);
+});
+
+test('moving a report to another match refreshes both matches (in a fixed order)', async () => {
+  const db = await setup(); await openEvent(db);
+  await claim(db, 'a', '4'); await claim(db, 'b', '9'); await claim(db, 'c', '2');
+  await insertReport(db, 'a', report('4', '9', 21, 14)); await insertReport(db, 'b', report('9', '4', 14, 21));
+  assert.strictEqual((await results(db)).length, 1);
+  assert.strictEqual((await db.query(`select public.score_match_key('t', 1, '', '9', '4') = public.score_match_key('t', 1, '', '4', '9') as same`)).rows[0].same, true);
+  await db.query(`update public.score_reports set opp_id = '2' where reporter_id = $1`, [ID.a]);   // as the database owner: an edit that changes the match
+  assert.deepStrictEqual(await results(db), [], 'the old match is no longer settled');
 });

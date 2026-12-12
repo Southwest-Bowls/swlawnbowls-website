@@ -282,7 +282,7 @@
       ['opp', 'forScore', 'againstScore'].forEach(function (n) { var i = rootEl.querySelector('input[name="' + n + '"]'); if (i) S.form[n] = i.value; });
     }
     function resetForm() { S.form = { game: 0, matchType: '', opp: '', forScore: '', againstScore: '' }; S.step = 'edit'; S.errors = {}; S.editing = false; }
-    function failWords(e) { return e && e.status === 401 ? 'Please sign in again.' : e && e.code ? e.message : e && e.status === 403 ? 'It could not be saved. The game may be confirmed already, or score entry may be closed. Ask the tournament director.' : 'Check your signal and try again.'; }
+    function failWords(e) { return e && e.status === 401 ? 'Please sign in again.' : e && e.code ? e.message : e && e.message === 'locked' ? GUEST_WORDS.locked : e && e.status === 403 ? 'It could not be saved. The game may be confirmed already, or score entry may be closed. Ask the tournament director.' : 'Check your signal and try again.'; }
 
     rootEl.addEventListener('input', function (ev) { var n = ev.target && ev.target.name; if (n && n in S.form) S.form[n] = ev.target.value; });
     rootEl.addEventListener('submit', function (ev) {
@@ -301,7 +301,7 @@
         if (!t) { S.errors = { myTeam: 'Type a number like 7, or 1B.' }; S.name = nm; draw(); return; }
         if (S.guest && !nm) { S.errors = { myName: 'Type your name or initials.' }; draw(); return; }
         S.api.saveTeam(id, t, nm).then(function () { S.team = t; S.name = S.guest ? nm : ''; S.changing = false; S.errors = {}; host.toast('Team ' + t + ' saved'); draw(); },
-          function (e) { S.errors = { myTeam: e.code ? e.message : 'Could not save. Check your signal and try again.' }; S.name = nm; draw(); });
+          function (e) { S.errors = { myTeam: e.code ? e.message : e && e.message === 'locked' ? GUEST_WORDS.locked : 'Could not save. Check your signal and try again.' }; S.name = nm; draw(); });
         return;
       }
       if (f.hasAttribute('data-score-form')) {

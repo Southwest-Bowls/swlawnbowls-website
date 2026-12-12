@@ -238,6 +238,8 @@
     var theirs = g.a === me ? g.b : g.a;
     if (g.status === 'confirmed') return { color: 'green', title: 'Confirmed', text: 'Both skips agree.' };
     if (g.status === 'resolved') return { color: 'green', title: 'Confirmed', text: 'The director chose the final score.' };
+    var mineSide = g.a === me ? { split: !g.reportA && g.reportsA.length > 1 } : { split: !g.reportB && g.reportsB.length > 1 };
+    if (g.status === 'conflict' && mineSide.split) return { color: 'red', title: 'Your team sent two scores', text: 'Two skips on your team sent different scores. Please agree on one and send it again. The director has been told.' };
     if (g.status === 'conflict') return { color: 'red', title: 'Scores do not match', text: 'Please check the card with team ' + theirs + '. The director has been told.' };
     return { color: 'grey', title: 'Waiting for team ' + theirs, text: mine ? 'Your score is in. Team ' + theirs + ' has not sent theirs yet.' : 'Waiting.' };
   }

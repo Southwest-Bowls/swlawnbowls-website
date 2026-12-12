@@ -151,6 +151,8 @@ Because this adds screens and new data, it ships in a new store release, not onl
 - A visitor keeps the same phone key for a tournament when they come back or type a new code, so their team number and scores stay theirs.
 - The other skip's reports are shown with an opaque label (`ref`, a row number, no identity), so two people on one team who disagree show red to the other skip, as on the director's board.
 - Each match's result is refreshed under a database lock for that match, so two skips saving at the same moment cannot both miss each other.
+- A skip is also shown the reports of other skips on their own team for a match they reported, so a team whose skips disagree is red for everyone (not green for one of them).
+- A report cannot be pulled out of a settled match by changing the opponent or team number (visitors and members); the team number is frozen while a settled match depends on it.
 - Opening a score screen and leaving before its files finish loading no longer draws the score screen over the new screen.
 
 ## Winners and the knockout day (Southwest triples, second day)
@@ -170,8 +172,8 @@ layout in Copy scores (the Bears sheet has uneven rink columns), and a team-numb
 
 ## Tests and what is and is not verified
 
-- `npm test`: 219 tests pass, including 59 for the rules and 3 for the app.js hooks.
-- Database file tested on PGlite (local Postgres in memory, with stand-ins for Supabase's auth and roles): 41 tests for row-level
+- `npm test`: 221 tests pass, including 60 for the rules and 4 for the app.js hooks and preview server.
+- Database file tested on PGlite (local Postgres in memory, with stand-ins for Supabase's auth and roles): 46 tests for row-level
   security, locked matches, the code, the no-account path, rate limits, results, names and clearing, and the parity run.
 - Screens exercised in a real browser against the local preview at 390 and 320 pixel widths, dark mode and extra large text.
 
