@@ -24,6 +24,7 @@ const flush = async () => { for (let i = 0; i < 10; i++) await new Promise((r) =
 function harness(opts) {
   opts = opts || {};
   const requests = [], handlers = {}, toasts = [], went = [];
+  let tokenCount = 0;   // every call for a token gets a new one, so a test can tell a fresh token from the one used to load the screen
   const rootEl = { innerHTML: '', addEventListener: (t, f) => { handlers[t] = f; }, querySelector: () => null, querySelectorAll: () => [] };
   const events = opts.events || [
     { id: 'evil-event-2026', title: EVIL, subtitle: EVIL, date: 'Saturday, May 2, 2026', time: EVIL, fee: EVIL, format: 'pairs', club: { name: EVIL, address: EVIL, phone: '555-0100' },
@@ -34,10 +35,14 @@ function harness(opts) {
   const host = {
     get view() { return rootEl; }, esc, store: () => null, icon: () => '', backLink: (h, l) => '[back ' + h + ']', setTitle() {},
     state: (k, t, b) => '[' + t + ']', toast: (a, b) => toasts.push([a, b]), go: (h) => went.push(h), memberSession: () => ({ access: 'x' }),
-    freshToken: () => Promise.resolve('tok'), memberRpc: () => Promise.resolve(opts.director === false ? false : true),
+    freshToken: () => Promise.resolve('tok-' + (++tokenCount)), memberRpc: () => Promise.resolve(opts.director === false ? false : true),
     getJSON: () => Promise.resolve({ events }), refreshEvents() {},
     parseDates: (t) => { const m = /(20\d\d)/.exec(t || ''); return m ? { start: m[1] + '-05-02', end: m[1] + '-05-02' } : null; }, todayISO: () => '2026-12-11',
-    restReq: (method, p, body, tok, prefer) => { requests.push({ method, p, body, prefer }); if (method === 'GET') return Promise.resolve(rows); return Promise.resolve(opts.writeResult || [{}]); }
+    restReq: (method, p, body, tok, prefer) => {
+      requests.push({ method, p, body, tok, prefer });
+      if (opts.onRequest) { const r = opts.onRequest(method, p, body); if (r !== undefined) return Promise.resolve(r); }
+      if (method === 'GET') return Promise.resolve(rows); return Promise.resolve(opts.writeResult || [{}]);
+    }
   };
   return { host, rootEl, handlers, requests, toasts, went };
 }
@@ -123,4 +128,100 @@ test('plain error words for the things that go wrong', () => {
   assert.match(w({ status: 404 }), /not been switched on/); assert.match(w({ message: 'new row violates check constraint' }), /not accepted/);
   assert.match(w({ name: 'TypeError', message: 'Failed to fetch' }), /No signal/); assert.match(w({}), /try again/i);
   for (const e of [{ status: 500, message: 'SELECT * FROM x failed at 0x1' }, { message: 'jwt expired' }]) assert.ok(!/SELECT|0x1|jwt/.test(w(e)), 'no technical words reach the screen');
+});
+
+// ---- review fixes: fresh token before every write, and no silent overwrite of a newer change ----
+const T1 = '2026-12-11T10:00:00.123456+00:00';
+const ROWS = [{ event_id: 'future-event-2099', is_new: false, hidden: false, fields: { fee: '$1' }, updated_at: T1, updated_by: 'a@example.test' }];
+const typeInto = (h, path, value) => h.handlers.input({ target: { closest: () => ({ getAttribute: () => path, value }) } });
+
+test('a save gets a fresh token, not the one captured when the screen loaded', async () => {
+  const ui = load(), h = harness({ rows: ROWS });
+  await ui.formScreen(h.host, new URLSearchParams(''), 'future-event-2099'); await flush();
+  const loadTok = h.requests.find((r) => r.method === 'GET').tok;
+  typeInto(h, 'fee', '$99'); await click(h, ['[data-ee-save]', 'x']); await flush();
+  const patch = h.requests.find((r) => r.method === 'PATCH'); assert.ok(patch, 'it saved');
+  assert.notStrictEqual(patch.tok, loadTok, 'the write must not reuse the load-time token');
+  assert.match(patch.tok, /^tok-\d+$/);
+});
+
+test('a save that cannot get a token says to sign in again and writes nothing', async () => {
+  const ui = load(), h = harness({ rows: ROWS });
+  await ui.formScreen(h.host, new URLSearchParams(''), 'future-event-2099'); await flush();
+  h.host.freshToken = () => Promise.resolve(null);
+  typeInto(h, 'fee', '$99'); await click(h, ['[data-ee-save]', 'x']); await flush();
+  assert.deepStrictEqual(h.requests.filter((r) => r.method !== 'GET'), []);
+  assert.match(String(h.toasts[h.toasts.length - 1][1]), /sign in again/);
+});
+
+test('saving over an existing override only matches the version that was loaded', async () => {
+  const ui = load(), h = harness({ rows: ROWS });
+  await ui.formScreen(h.host, new URLSearchParams(''), 'future-event-2099'); await flush();
+  typeInto(h, 'fee', '$99'); await click(h, ['[data-ee-save]', 'x']); await flush();
+  const patch = h.requests.find((r) => r.method === 'PATCH');
+  assert.ok(patch.p.includes('event_id=eq.future-event-2099'));
+  assert.ok(patch.p.includes('&updated_at=eq.' + encodeURIComponent(T1)), 'the loaded updated_at is part of the filter, with + and : encoded');
+  assert.strictEqual(h.toasts[0][0], 'Saved');
+});
+
+test('a stale save is refused with plain words, nothing is replaced, and the director can load the newer version', async () => {
+  const ui = load(); let newer = false;
+  const h = harness({ rows: ROWS, onRequest: (m, p) => {
+    if (m === 'PATCH') return [];                                         // nothing matched: the row is newer than the one loaded
+    if (m === 'GET' && /select=updated_at/.test(p)) return [{ updated_at: '2026-12-11T11:00:00+00:00' }];
+    if (m === 'GET' && newer) return [{ event_id: 'future-event-2099', is_new: false, hidden: false, fields: { fee: '$1', deadline: 'Entry deadline: April 20, 2099' }, updated_at: '2026-12-11T11:00:00+00:00' }];
+    return undefined;
+  } });
+  await ui.formScreen(h.host, new URLSearchParams(''), 'future-event-2099'); await flush();
+  typeInto(h, 'fee', '$99'); await click(h, ['[data-ee-save]', 'x']); await flush();
+  const last = h.toasts[h.toasts.length - 1];
+  assert.strictEqual(last[0], 'Could not save'); assert.match(last[1], /Someone else changed this tournament/); assert.match(last[1], /Nothing of theirs was replaced/);
+  assert.strictEqual(h.requests.filter((r) => r.method === 'PATCH').length, 1, 'one attempt, no retry that could overwrite');
+  assert.ok(!h.requests.some((r) => r.method === 'PATCH' && !/updated_at=eq\./.test(r.p)), 'no write without the version guard');
+  assert.match(h.rootEl.innerHTML, /data-ee-conflict/); assert.match(h.rootEl.innerHTML, /Load their changes/);
+  newer = true;
+  await click(h, ['[data-ee-reload]', 'x']); await flush();
+  assert.match(h.rootEl.innerHTML, /April 20, 2099/, 'the form now shows their newer change');
+  assert.strictEqual(h.toasts[h.toasts.length - 1][0], 'Their changes are loaded');
+});
+
+test('a refused write that is not a conflict is still reported as not allowed', async () => {
+  const ui = load();
+  const h = harness({ rows: ROWS, onRequest: (m, p) => (m === 'PATCH' ? [] : (m === 'GET' && /select=updated_at/.test(p) ? [{ updated_at: T1 }] : undefined)) });
+  await ui.formScreen(h.host, new URLSearchParams(''), 'future-event-2099'); await flush();
+  typeInto(h, 'fee', '$99'); await click(h, ['[data-ee-save]', 'x']); await flush();
+  assert.match(h.toasts[h.toasts.length - 1][1], /Only tournament directors/);
+});
+
+test('someone else saving first (a duplicate) is also reported as a conflict, in plain words', async () => {
+  const ui = load();
+  const h = harness({ onRequest: (m) => { if (m === 'POST') { const e = new Error('duplicate key value violates unique constraint'); e.status = 409; return Promise.reject(e); } return undefined; } });
+  h.host.restReq = ((orig) => (m, p, b, t, pr) => { if (m === 'POST') { h.requests.push({ method: m, p, body: b, tok: t }); const e = new Error('duplicate key'); e.status = 409; return Promise.reject(e); } return orig(m, p, b, t, pr); })(h.host.restReq);
+  await ui.formScreen(h.host, new URLSearchParams(''), 'future-event-2099'); await flush();
+  typeInto(h, 'fee', '$99'); await click(h, ['[data-ee-save]', 'x']); await flush();
+  assert.match(h.toasts[h.toasts.length - 1][1], /Someone else changed this tournament/);
+});
+
+test('removing the changes also gets a fresh token and only removes the version that was loaded', async () => {
+  const ui = load(), h = harness({ rows: ROWS });
+  await ui.formScreen(h.host, new URLSearchParams(''), 'future-event-2099'); await flush();
+  const loadTok = h.requests.find((r) => r.method === 'GET').tok;
+  const btn = { getAttribute: () => '', textContent: 'Revert', dataset: {}, disabled: false };
+  const ev = { target: { closest: (sel) => (sel.includes('[data-ee-revert]') ? btn : null) } };
+  await h.handlers.click(ev); await h.handlers.click(ev); await flush();
+  const del = h.requests.find((r) => r.method === 'DELETE'); assert.ok(del, 'it deleted');
+  assert.notStrictEqual(del.tok, loadTok); assert.ok(del.p.includes('&updated_at=eq.' + encodeURIComponent(T1)));
+});
+
+test('making a copy gets a fresh token', async () => {
+  const ui = load(), h = harness({ events: [{ id: 'tok-pairs-2026', title: '2026 Tok Pairs', date: 'Saturday, May 2, 2026', format: 'pairs', rules: [], schedule: [], contact: {}, club: {} }] });
+  await ui.copyScreen(h.host, new URLSearchParams(''), 'tok-pairs-2026'); await flush();
+  const loadTok = h.requests.find((r) => r.method === 'GET').tok;
+  await click(h, ['[data-ee-make]', 'x']); await flush();
+  const post = h.requests.find((r) => r.method === 'POST'); assert.ok(post); assert.notStrictEqual(post.tok, loadTok);
+});
+
+test('the conflict words never show technical text', () => {
+  const w = load()._test.words;
+  assert.match(w({ status: 409 }), /Someone else changed/); assert.match(w({ conflict: true }), /Load their changes/);
 });

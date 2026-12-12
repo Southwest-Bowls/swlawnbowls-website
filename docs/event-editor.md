@@ -78,6 +78,8 @@ One row per changed or director-created tournament in `public.event_overrides`:
 | `fields` | The changed boxes as JSON, limited to the list above, each with a length limit |
 | `updated_at`, `updated_by` | Filled in by the database (not by the app): when, and the director's sign-in email |
 
+Two directors at once: the form remembers the `updated_at` it loaded. Save and Revert only match that exact version (`updated_at=eq.<value>`). If the row changed or was removed meanwhile, nothing is written, the director sees "Someone else changed this tournament" and a "Load their changes" button. Every write also asks the app for a fresh sign-in token first, so a form left open for hours still saves.
+
 Checks in the database (and the same checks in the browser, with plain-word messages; one shared list of cases is run against both
 so they cannot drift apart): only the allowed box names; each text has a length limit; **no `<` or `>` and no control characters**;
 the flyer link must be **https** and from Google Drive, Google Docs, swlawnbowls.org, swlawnbowls-website.vercel.app or

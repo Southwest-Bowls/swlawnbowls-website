@@ -18,6 +18,7 @@ import { fileURLToPath } from 'node:url';
 
 const require = createRequire(import.meta.url);
 const E = require('../assets/app/event-editor-logic.js');
+const { goPage } = require('./event-editor-preview-safe.cjs');
 const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
 const PORT = Number(process.env.PORT || 8794);
 const REAL_API = 'https://azbluidsfrjtoeeesqwa.supabase.co';
@@ -123,12 +124,12 @@ const server = http.createServer(async (req, res) => {
     if (url.pathname === '/preview/go') {
       const p = PEOPLE[url.searchParams.get('who')] || PEOPLE.director, to = url.searchParams.get('to') || '/app/my';
       const s = JSON.stringify({ access: jwt(p), refresh: 'preview', expires: Date.now() + 86400000 });
-      res.writeHead(200, { 'content-type': 'text/html; charset=utf-8' });
-      return res.end(`<!doctype html><meta charset="utf-8"><script>localStorage.setItem('swd:session',${JSON.stringify(s)});localStorage.setItem('swd:memberPreview','true');localStorage.setItem('swd:termsAccepted','"2026-12-11"');localStorage.setItem('swd:welcomed','true');location.replace(${JSON.stringify(to)});</script>`);
+      res.writeHead(200, { 'content-type': 'text/html; charset=utf-8', 'x-content-type-options': 'nosniff' });
+      return res.end(goPage(s, to));
     }
     let file = url.pathname === '/app' || url.pathname.startsWith('/app/') ? '/app.html' : url.pathname === '/event' ? '/event.html' : url.pathname;
     const full = path.join(ROOT, path.normalize(file));
-    if (!full.startsWith(ROOT) || !fs.existsSync(full) || fs.statSync(full).isDirectory()) { res.writeHead(404); return res.end('not found'); }
+    if (!full.startsWith(ROOT + path.sep) || !fs.existsSync(full) || fs.statSync(full).isDirectory()) { res.writeHead(404); return res.end('not found'); }
     let data = fs.readFileSync(full);
     if (file === '/assets/app/app.js') data = Buffer.from(data.toString().replace('var EDIT_ON = false;', 'var EDIT_ON = true;').replaceAll(REAL_API, `http://localhost:${PORT}/fake`));
     if (file === '/event.html') data = Buffer.from(data.toString().replace('const OVERRIDES_ON = false;', 'const OVERRIDES_ON = true;').replaceAll(REAL_API, `http://localhost:${PORT}/fake`));

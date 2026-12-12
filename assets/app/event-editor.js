@@ -36,10 +36,31 @@
     if (st === 401) return 'Please sign in again.';
     if (st === 403 || /row-level security|permission denied/i.test(m)) return 'Only tournament directors can save changes. Ask Giulia to add your sign-in email.';
     if (st === 404 || /does not exist|schema cache|relation/i.test(m)) return 'The tournament editor has not been switched on yet.';
-    if (st === 409 || /duplicate|unique/i.test(m)) return 'Someone else saved this tournament a moment ago. Go back to the list and open it again.';
+    if (st === 409 || (e && e.conflict) || /duplicate|unique/i.test(m)) return 'Someone else changed this tournament after you opened it. Nothing of theirs was replaced and nothing was saved. Press “Load their changes”, then make your change again.';
     if (/check constraint|violates|cannot change what kind/i.test(m)) return 'One of the boxes was not accepted. Please check each box and try again.';
     if (e && (e.name === 'TypeError' || /failed to fetch|network|load failed/i.test(m))) return 'No signal. What you typed is still here. Try Save again when you have signal.';
     return 'That did not work. Please try again in a moment.';
+  }
+  // A fresh sign-in token for every write. A form left open for an hour holds an old token; freshToken() renews it from the
+  // refresh token, so Save still works and nothing typed is lost.
+  function writeToken(host) {
+    return host.freshToken().then(function (tok) {
+      if (!tok) { var e = new Error('signed out'); e.status = 401; throw e; }
+      return tok;
+    });
+  }
+  function conflictError() { var e = new Error('changed by someone else'); e.status = 409; e.conflict = true; return e; }
+  // Change or remove an existing row only if nobody else has touched it since this screen read it (the database stamps updated_at on
+  // every write). If nothing matched, find out why: someone else changed or removed it (a conflict), or this person is not allowed.
+  function guardedWrite(host, method, id, row, body, tok) {
+    var q = 'event_overrides?event_id=eq.' + enc(id) + (row && row.updated_at ? '&updated_at=eq.' + enc(row.updated_at) : '');
+    return host.restReq(method, q, body, tok, 'return=representation').then(function (res) {
+      if (res && res.length) return res;
+      return host.restReq('GET', 'event_overrides?select=updated_at&event_id=eq.' + enc(id), null, tok).then(function (cur) {
+        if (!cur || !cur.length || (row && row.updated_at && cur[0].updated_at !== row.updated_at)) throw conflictError();
+        var e = new Error('row-level security'); e.status = 403; throw e;
+      });
+    });
   }
   function errBox(host, e) { return '<div class="note" role="alert"><b>That did not work.</b>' + host.esc(words(e)) + '</div>'; }
 
@@ -148,7 +169,9 @@
         var c = L.copyForNextYear(src, year), v = L.validateFields(c.fields, { isNew: true });
         if (!v.ok) { draw('Something in last year’s entry could not be copied. Start a new tournament instead and type it in.'); return; }
         b.disabled = true;
-        host.restReq('POST', 'event_overrides', { event_id: c.id, is_new: true, hidden: true, copied_from: src.id, fields: v.clean }, S.tok, 'return=minimal').then(function () {
+        writeToken(host).then(function (tok) {
+          return host.restReq('POST', 'event_overrides', { event_id: c.id, is_new: true, hidden: true, copied_from: src.id, fields: v.clean }, tok, 'return=minimal');
+        }).then(function () {
           host.refreshEvents(); host.toast('Copy made', 'Now fill in the date and the flyer.'); host.go('/app/edit/' + c.id);
         }, function (e) { b.disabled = false; draw(esc(words(e))); });
       });
@@ -232,6 +255,7 @@
           '<p class="muted">' + (isNew ? (hidden ? 'A draft: only directors can see it.' : 'Shown to members.') : (row ? 'Changed by a director. “Revert to the original” at the bottom goes back to the website’s version.' : 'Change what you need, then press Save.')) + '</p></div><div class="ee">' +
           '<div class="ee-preview" aria-live="polite"><b>What members will see</b><p data-ee-pv></p><p class="ee-banner" data-ee-pv-banner></p></div>' +
           '<div class="ee-summary note" role="alert"' + (n ? '' : ' hidden') + '><b>Please check the boxes marked in red.</b>Nothing was saved yet.</div>' +
+          '<div class="ee-conflict note" role="alert" data-ee-conflict hidden><b>Someone else changed this tournament.</b>Nothing was saved, and their changes were not replaced. <button class="btn btn--ghost ee-big" type="button" data-ee-reload>Load their changes</button> Your typing here will be replaced, so copy anything you want to keep first.</div>' +
           order.map(function (k) { return s[k]; }).join('') +
           '<section class="ee-sec ee-sec--end">' +
           (isNew ? (row ? '<button class="btn btn--ghost btn--wide ee-big" type="button" data-ee-revert>Delete this tournament</button>' : '')
@@ -249,6 +273,22 @@
         rootEl.querySelectorAll('[data-ee-err]').forEach(function (el) { var k = el.getAttribute('data-ee-err'); el.textContent = errs[k] || ''; });
         rootEl.querySelectorAll('[data-ee-f]').forEach(function (el) { if (errs[el.getAttribute('data-ee-f')]) el.setAttribute('aria-invalid', 'true'); else el.removeAttribute('aria-invalid'); });
         var sum = rootEl.querySelector('.ee-summary'); if (sum) sum.hidden = !Object.keys(errs).length;
+      }
+      function showConflict() {
+        var box = rootEl.querySelector('[data-ee-conflict]'); if (!box) return;
+        box.hidden = false; box.scrollIntoView && box.scrollIntoView({ block: 'center' });
+      }
+      function reloadTheirs(btn) {
+        btn.disabled = true;
+        load(host).then(function (S2) {
+          if (rootEl !== host.view) return;
+          S = S2; row = rowOf(S, id);
+          if (!baseEv && !(row && row.is_new)) { rootEl.innerHTML = host.backLink('/app/edit', 'Edit tournaments') + host.state('empty', 'Tournament not found', 'Someone removed it.', '<a class="btn" href="/app/edit">Back to the list</a>'); return; }
+          ev = baseEv ? mergedOf(S, id) : L.applyFields(L.skeletonEvent(id), L.sanitizeFields(row.fields));
+          F = L.formValues(ev); hidden = isNew ? (row ? row.hidden : true) : false; errs = {};
+          bowls = (/\b([234])[- ]bowls?\b/i.exec(F.formatDetails) || [])[1] || '';
+          draw(); host.toast('Their changes are loaded', 'Make your change again, then press Save.');
+        }).catch(function (e) { btn.disabled = false; host.toast('Could not load', words(e)); });
       }
       function pickErrorKey(k) { return k === 'entriesStatus' ? 'status' : k; }
       function autoDetails() { return F.format ? L.FORMAT_LABEL[F.format] + (bowls ? ', ' + bowls + ' bowls each' : '') : ''; }
@@ -297,6 +337,7 @@
           return;
         }
         var s = ev2.target.closest('[data-ee-save]'); if (s) { save(s); return; }
+        var rl = ev2.target.closest('[data-ee-reload]'); if (rl) { reloadTheirs(rl); return; }
         var r = ev2.target.closest('[data-ee-revert]'); if (r) { revert(r); }
       });
 
@@ -328,29 +369,30 @@
           if (!L.isValidId(theId)) { errs.title = 'Name of the tournament: please use letters or numbers in the name.'; showErrors(); return; }
         }
         saving = true; btn.disabled = true;
-        var call = row
-          ? host.restReq('PATCH', 'event_overrides?event_id=eq.' + enc(theId), isNew ? { fields: v.clean, hidden: hidden } : { fields: v.clean }, S.tok, 'return=representation')
-          : host.restReq('POST', 'event_overrides', { event_id: theId, is_new: isNew, hidden: isNew ? hidden : false, fields: v.clean }, S.tok, 'return=representation');
+        var call = writeToken(host).then(function (tok) {
+          return row
+            ? guardedWrite(host, 'PATCH', theId, row, isNew ? { fields: v.clean, hidden: hidden } : { fields: v.clean }, tok)
+            : host.restReq('POST', 'event_overrides', { event_id: theId, is_new: isNew, hidden: isNew ? hidden : false, fields: v.clean }, tok, 'return=representation');
+        });
         call.then(function (res) {
           if (!res || !res.length) { var e = new Error('row-level security'); e.status = 403; throw e; }
           host.refreshEvents();
           host.toast('Saved', hidden && isNew ? 'It is a draft: members cannot see it yet.' : 'Members will see it the next time they open the app.');
           if (!id) { host.go('/app/edit/' + theId, true); return; }
           return load(host).then(function (S2) { if (rootEl !== host.view) return; S = S2; row = rowOf(S, id); draw(); });
-        }).catch(function (e) { host.toast('Could not save', words(e)); }).then(function () { saving = false; btn.disabled = false; });
+        }).catch(function (e) { if (e && e.status === 409) showConflict(); host.toast('Could not save', words(e)); }).then(function () { saving = false; btn.disabled = false; });
       }
       function revert(btn) {
         if (!row) return;
         var label = btn.textContent;
         if (!btn.dataset.sure) { btn.dataset.sure = '1'; btn.textContent = 'Tap again to ' + (isNew ? 'delete it' : 'go back to the original'); setTimeout(function () { btn.dataset.sure = ''; btn.textContent = label; }, 4000); return; }
         btn.disabled = true;
-        host.restReq('DELETE', 'event_overrides?event_id=eq.' + enc(id), null, S.tok, 'return=representation').then(function (res) {
-          if (!res || !res.length) { var e = new Error('row-level security'); e.status = 403; throw e; }
+        writeToken(host).then(function (tok) { return guardedWrite(host, 'DELETE', id, row, null, tok); }).then(function () {
           host.refreshEvents();
           if (isNew) { host.toast('Deleted'); host.go('/app/edit'); return; }
           host.toast('Back to the original');
           return load(host).then(function (S2) { if (rootEl !== host.view) return; S = S2; row = null; ev = mergedOf(S, id); F = L.formValues(ev); errs = {}; draw(); });
-        }).catch(function (e) { btn.disabled = false; host.toast('Could not remove', words(e)); });
+        }).catch(function (e) { btn.disabled = false; if (e && e.status === 409) showConflict(); host.toast('Could not remove', words(e)); });
       }
       draw();
       return undefined;
@@ -373,6 +415,6 @@
     cssHref: '/assets/app/event-editor.css',
     prepare: function () { return loadCss('/assets/app/event-editor.css'); },
     listScreen: listScreen, copyScreen: copyScreen, formScreen: formScreen, mySection: mySection,
-    _test: { words: words }
+    _test: { words: words, guardedWrite: guardedWrite }
   };
 })(this);
