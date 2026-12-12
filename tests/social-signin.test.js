@@ -55,6 +55,16 @@ test('on iPhone Google never appears without Apple (App Store rule 4.8)', () => 
   assert.deepStrictEqual(S.availability({ Capacitor: cap('ios'), config: { apple: true, google: { webClientId: 'w' } } }), { apple: true, google: false }, 'iPhone also needs the iOS id');
 });
 
+test('each button is judged on its own: Apple ready but no Google ids leaves Google as Soon', () => {
+  const mode = S.availability({ Capacitor: cap('ios'), config: { apple: true } });
+  assert.deepStrictEqual(mode, { apple: true, google: false });
+  assert.strictEqual(S.isLive(mode, 'apple'), true);
+  assert.strictEqual(S.isLive(mode, 'google'), false);
+  assert.strictEqual(S.isLive(null, 'apple'), false);
+  assert.strictEqual(S.isLive({ apple: false, google: true }, 'apple'), false);
+  assert.strictEqual(S.isLive({ apple: false, google: true }, 'google'), true);
+});
+
 test('Android offers Google only', () => {
   assert.deepStrictEqual(S.availability({ Capacitor: cap('android'), config: FULL }), { apple: false, google: true });
   assert.strictEqual(S.availability({ Capacitor: cap('android'), config: { apple: true } }), null);

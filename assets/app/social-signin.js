@@ -136,6 +136,9 @@
     return null;
   }
 
+  // Is this one button live? mode is what availability() returned (null or { apple, google }).
+  function isLive(mode, kind) { return !!(mode && mode[kind] === true); }
+
   /* ---- The request Supabase wants ---- */
   function idTokenBody(provider, idToken, rawNonce, accessToken) {
     var b = { provider: provider, id_token: idToken };
@@ -217,7 +220,7 @@
   var api = {
     RELAY_DOMAIN: RELAY_DOMAIN,
     sha256Hex: sha256Hex, randomNonce: randomNonce, decodeJwtPayload: decodeJwtPayload,
-    isPrivateRelay: isPrivateRelay, availability: availability, idTokenBody: idTokenBody,
+    isPrivateRelay: isPrivateRelay, availability: availability, isLive: isLive, idTokenBody: idTokenBody,
     nameFrom: nameFrom, classifyError: classifyError, signIn: signIn
   };
   if (typeof module !== 'undefined' && module.exports) module.exports = api;
