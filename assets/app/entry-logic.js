@@ -109,6 +109,7 @@
   var API_WORDS = {
     sign_in_needed: 'Please sign in first.',
     event_closed: 'Entries are closed for this tournament.',
+    payment_under_review: 'We have a payment for this entry that the director is checking. Please do not pay again.',
     not_in_app: 'This tournament does not take entries in the app. Please use the entry details on the event page.',
     event_not_found: 'We could not find that tournament.',
     entries_off: 'Entering in the app is not open yet. Please use the entry details on the event page.',

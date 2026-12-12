@@ -303,7 +303,7 @@
     var model = L.badgeModel(entry, x ? x.e : {}, cat, x ? x.short : '');
     var name = 'swd-badge-' + L.slug(entry.teamName) + '.png';
     Promise.resolve().then(function () { return root.SWDEntryBadge || loadScript('/assets/app/entry-badge.js'); }).then(function () {
-      return B().render(model, { logoUrl: host.apiUrl('/assets/app/swd-logo.png') });
+      return B().render(model, { fallbackLogoUrl: host.apiUrl('/assets/app/swd-logo.png') });
     }).then(function (r) {
       if (!alive()) return;
       var url = root.URL.createObjectURL(r.blob);
@@ -346,14 +346,16 @@
       var st = L.statusInfo(entry);
       var title = fresh ? (entry.status === 'pending' ? 'You are entered' : 'You are in') : 'My entry';
       var sub = fresh ? (entry.status === 'pending' && entry.method !== 'paypal' ? 'Your place is saved. Please pay by ' + (entry.method === 'check' ? 'check' : 'cash') + '.' : '') : '';
-      var needPay = entry.status === 'pending' && entry.method === 'paypal';
+      var held = entry.status === 'pending' && !!entry.needsReview;   // a payment came in that the director must look at: no second checkout
+      var needPay = entry.status === 'pending' && entry.method === 'paypal' && !held;
       view.innerHTML = head(host, title, sub, '/app/entries', 'My entries') +
         (retry ? msg(host, L.apiMessage(retry)) : '') +
+        (held ? '<div class="note" role="status"><b>The director will check your payment</b>We have a payment from PayPal for this entry and the director is checking it. Please do not pay again.</div>' : '') +
         (entry.status === 'paid' ? '<div class="note" role="status"><b>Payment received</b>Thank you. You will also get PayPal’s own receipt.</div>' : '') +
         summaryHtml(host, entry, x) +
         '<div class="actions en-actions">' +
           (needPay ? '<button class="btn btn--wide" type="button" id="en-paynow">Pay with PayPal</button>' : '') +
-          (entry.status === 'pending' && x ? '<a class="btn btn--ghost btn--wide" href="/app/events/' + enc(x.id) + '/enter">Change how I pay</a>' : '') +
+          (entry.status === 'pending' && x && !held ? '<a class="btn btn--ghost btn--wide" href="/app/events/' + enc(x.id) + '/enter">Change how I pay</a>' : '') +
         '</div>' + (!L.badgeAvailable(entry) && entry.status !== 'refunded' ? '<p class="footnote">Your badge appears here once your payment is in.</p>' : '') + badgeBlock(host, entry, x) +
         (entry.status !== 'refunded' ? '<p class="footnote">Refunds: nobody is refunded before the tournament. After it, the director refunds players in PayPal. Questions? Ask the tournament director.</p>' : '') +
         '<div class="actions en-actions"><a class="btn btn--ghost btn--wide" href="/app/entries">All my entries</a>' + (x ? '<a class="btn btn--ghost btn--wide" href="/app/events/' + enc(x.id) + '">The tournament page</a>' : '') + '</div>';

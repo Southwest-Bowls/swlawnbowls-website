@@ -15,12 +15,22 @@
   var FONT = '"Plus Jakarta Sans", -apple-system, "Segoe UI", Roboto, Arial, sans-serif';
 
   function fontOf(px, weight) { return weight + ' ' + px + 'px ' + FONT; }
-  function loadImage(src) {
+  // crossOrigin is set before src, so a picture from another address either loads in a way that lets the badge be saved,
+  // or does not load at all. It can never make the canvas unsaveable.
+  function loadImage(src, cors) {
     return new Promise(function (ok) {
       var img = new Image();
+      if (cors) img.crossOrigin = 'anonymous';
       img.onload = function () { ok(img); };
       img.onerror = function () { ok(null); };
       img.src = src;
+    });
+  }
+  // The logo comes from the app's own bundled files first (same address, always saveable). Only if that is missing is the
+  // website's copy tried, asking for permission to use it.
+  function loadLogo(opts) {
+    return loadImage(opts.logoUrl || '/assets/app/swd-logo.png').then(function (img) {
+      return img || (opts.fallbackLogoUrl ? loadImage(opts.fallbackLogoUrl, true) : null);
     });
   }
   function fontsReady() {
@@ -28,10 +38,10 @@
     return Promise.all([500, 600, 700, 800].map(function (w) { return root.document.fonts.load(w + ' 40px "Plus Jakarta Sans"').catch(function () {}); }));
   }
 
-  // render(model, { logoUrl }) -> Promise<{ canvas, blob, width, height }>
+  // render(model, { logoUrl, fallbackLogoUrl }) -> Promise<{ canvas, blob, width, height }>
   function render(model, opts) {
     opts = opts || {};
-    return Promise.all([fontsReady(), loadImage(opts.logoUrl || '/assets/app/swd-logo.png')]).then(function (r) {
+    return Promise.all([fontsReady(), loadLogo(opts)]).then(function (r) {
       var logo = r[1];
       var canvas = root.document.createElement('canvas');
       var ctx = canvas.getContext('2d');

@@ -534,3 +534,20 @@ test('a PayPal payment that arrives after the director received check or cash is
   assert.equal(saved.status, 'received');
   assert.match(saved.needsReview, /second_payment/);
 });
+
+test('after a payment is flagged for review, no second checkout can be started and the entry cannot be changed', async () => {
+  const w = world();
+  const { entry, orderId } = await ordered(w);
+  w.paypal.approve(orderId);
+  const real = w.store.transitionEntry.bind(w.store);
+  let done = false;
+  w.store.transitionEntry = async (...a) => {
+    if (!done) { done = true; await w.store.updateEntry(entry.id, { amountCents: 6000, paypalOrderId: null, paypalApproveUrl: null }); }
+    return real(...a);
+  };
+  await captureOrder(w.deps, U.a, { entryId: entry.id, orderId });
+  w.store.transitionEntry = real;
+  assert.ok((await w.store.getEntry(entry.id)).needsReview);
+  await fail(startPayment(w.deps, U.a, { entryId: entry.id }), 409, 'payment_under_review');
+  await fail(createEntry(w.deps, U.a, body({})), 409, 'payment_under_review');
+});

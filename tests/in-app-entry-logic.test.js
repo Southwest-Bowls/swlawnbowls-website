@@ -288,3 +288,11 @@ test('all the words on the screens are short and plain: no emoji, no jargon', ()
   const logic = read('assets/app/entry-logic.js');
   assert.ok(!/(?:^|[^.])\b(RLS|webhook|idempot|capture id)\b/i.test(logic.split('\n').filter((l) => /'[^']*[A-Za-z ]{12,}[^']*'/.test(l) && !/^\s*(\/\/|\*)/.test(l)).join('\n')), 'no jargon in the words');
 });
+
+test('the badge picture comes from the app\'s own files first, and a website copy is only ever loaded with permission to use it', () => {
+  const src = require('fs').readFileSync(require('path').join(__dirname, '..', 'assets', 'app', 'entry-badge.js'), 'utf8');
+  const entrySrc = require('fs').readFileSync(require('path').join(__dirname, '..', 'assets', 'app', 'entry.js'), 'utf8');
+  assert.ok(/crossOrigin = 'anonymous'/.test(src), 'a picture from another address asks for permission');
+  assert.ok(src.indexOf("crossOrigin = 'anonymous'") < src.indexOf('img.src = src'), 'permission is asked before the address is set');
+  assert.ok(/fallbackLogoUrl: host\.apiUrl\(/.test(entrySrc) && !/logoUrl: host\.apiUrl\(/.test(entrySrc.replace(/fallbackLogoUrl: host\.apiUrl\(/g, '')), 'the website address is only the fallback');
+});

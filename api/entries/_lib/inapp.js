@@ -175,6 +175,7 @@ export async function createEntry(deps, user, body) {
   const live = await deps.store.findLive(user.id, event.id);
   // Someone who already paid (or whose payment the director received) gets their entry back, unchanged.
   if (live && live.status !== 'pending') return { entry: publicEntry(live), already: true };
+  if (live && live.needsReview) throw new ServiceError(409, 'payment_under_review', 'We have a payment for this entry that the director is checking. Please do not pay again');
   if (!isOpen(event, deps)) throw new ServiceError(409, 'event_closed', 'Entries are closed for this tournament');
   const v = validateEntry(body, event, user);
   const amountCents = event.amountCents;
@@ -235,6 +236,9 @@ export async function startPayment(deps, user, { entryId } = {}) {
   if (entry.status === 'paid' || entry.status === 'received') throw new ServiceError(409, 'already_paid', 'This entry is already paid');
   if (entry.status !== 'pending') throw new ServiceError(409, `entry_${entry.status}`, 'This entry cannot be paid now');
   if (entry.method !== 'paypal') throw new ServiceError(409, 'not_paypal', 'This entry is set to pay another way');
+  // A payment was taken but did not match (for example the price changed while it was going through): the director
+  // looks at it first. Starting another checkout now could charge the person twice.
+  if (entry.needsReview) throw new ServiceError(409, 'payment_under_review', 'We have a payment for this entry that the director is checking. Please do not pay again');
   const event = await deps.events.getEvent(entry.eventId);
   if (!isOpen(event, deps)) throw new ServiceError(409, 'event_closed', 'Entries are closed for this tournament');
   const amountCents = event.amountCents;   // re-priced from our own data every time
