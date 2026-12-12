@@ -186,6 +186,13 @@ test('the map link follows the club and stays short enough to store', () => {
   assert.match(E.mapLinkFor('Test LBC', '1 Test St'), /^https:\/\/www\.google\.com\/maps\/search\/\?api=1&query=Test%20LBC%201%20Test%20St$/);
   assert.strictEqual(E.mapLinkFor('', ''), ''); assert.strictEqual(E.mapLinkFor('é'.repeat(100), 'é'.repeat(200)), '');
   assert.strictEqual(E.validateFields({ club: { mapUrl: E.mapLinkFor('Test LBC', '1 Test St') } }).ok, true);
+  // names with an apostrophe (and the other marks encodeURIComponent leaves alone) still make a link that can be saved
+  const odd = E.mapLinkFor("King's Lawn Bowling Club", "1 O'Neil St (rear) #2! *north*");
+  assert.ok(odd.endsWith('King%27s%20Lawn%20Bowling%20Club%201%20O%27Neil%20St%20%28rear%29%20%232%21%20%2Anorth%2A'), odd);
+  assert.ok(!/['()*!]/.test(odd), 'none of the marks is left raw');
+  assert.strictEqual(decodeURIComponent(odd.split('query=')[1]), "King's Lawn Bowling Club 1 O'Neil St (rear) #2! *north*", 'it still means the same text');
+  assert.strictEqual(E.validateFields({ club: { name: "King's Lawn Bowling Club", address: "1 O'Neil St", mapUrl: odd } }).ok, true);
+  assert.strictEqual(E.validateFields({ club: { mapUrl: "https://www.google.com/maps/search/?api=1&query=King's" } }).ok, false, 'a typed link with a raw apostrophe is still refused');
 });
 
 // ---------- the real events-data.json still reads through the editor without loss ----------

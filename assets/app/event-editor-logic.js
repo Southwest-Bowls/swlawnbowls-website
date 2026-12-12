@@ -308,7 +308,7 @@
   function deadlineText(iso) { var t = longDate(iso, false); return t ? 'Entry deadline: ' + t : ''; }
   function mapLinkFor(name, address) {
     var q = oneLine([name, address].filter(Boolean).join(' '));
-    var u = q ? 'https://www.google.com/maps/search/?api=1&query=' + encodeURIComponent(q) : '';
+    var u = q ? 'https://www.google.com/maps/search/?api=1&query=' + encodeURIComponent(q).replace(/[!'()*]/g, function (c) { return '%' + c.charCodeAt(0).toString(16).toUpperCase(); }) : '';   // encodeURIComponent leaves ! ' ( ) * alone, and the link rule refuses an apostrophe
     return u.length > 480 ? '' : u;
   }
   function entriesLabel(status) { return status === 'open' ? 'Entries open' : status === 'closed' ? 'Entries closed' : 'Entries follow the deadline'; }
