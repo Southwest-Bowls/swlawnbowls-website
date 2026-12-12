@@ -372,3 +372,29 @@ test('one game number can hold several matches between the same two teams, each 
     [[1, 'Singles', 'confirmed', '2'], [1, 'Triples', 'confirmed', '1'], [3, 'Pairs A', 'conflict', null], [3, 'Pairs B', 'waiting', null]]);
   assert.strictEqual(L.copyScores(games, { game: 1, matchType: 'Singles', group: '', teams: 2 }).text, '5\t9\n9\t5');
 });
+
+// ---------- two different skips on the other team (the skip's view must agree with the director's) ----------
+test('two people on team 9 who disagree make the game red for team 4 too, not green', () => {
+  // What team 4 is shown: their own report, plus each team 9 report with an opaque ref and no name
+  const mine = L.fromRow({ reporter_id: 'me', game_no: 1, match_type: '', team_id: '4', opp_id: '9', score_for: 21, score_against: 14, updated_at: 1000 });
+  const one = L.fromRow({ ref: 'r11', game_no: 1, match_type: '', team_id: '9', opp_id: '4', score_for: 14, score_against: 20, updated_at: 2000 });
+  const two = L.fromRow({ ref: 'r12', game_no: 1, match_type: '', team_id: '9', opp_id: '4', score_for: 14, score_against: 21, updated_at: 3000 });   // newest, matches team 4
+  assert.strictEqual(only(L.pairGames([mine, one, two])).status, 'conflict');
+  // the same two reports as the director sees them (with real identities) give the same colour
+  const dirOne = Object.assign({}, one, { reporter: 'u-1' }), dirTwo = Object.assign({}, two, { reporter: 'u-2' });
+  assert.strictEqual(only(L.pairGames([mine, dirOne, dirTwo])).status, 'conflict');
+});
+test('the same other skip editing their report is still one report (same ref, newest counts)', () => {
+  const mine = L.fromRow({ reporter_id: 'me', game_no: 1, match_type: '', team_id: '4', opp_id: '9', score_for: 21, score_against: 14, updated_at: 1000 });
+  const first = L.fromRow({ ref: 'r11', game_no: 1, match_type: '', team_id: '9', opp_id: '4', score_for: 14, score_against: 20, updated_at: 2000 });
+  const fixed = L.fromRow({ ref: 'r11', game_no: 1, match_type: '', team_id: '9', opp_id: '4', score_for: 14, score_against: 21, updated_at: 3000 });
+  assert.strictEqual(only(L.pairGames([mine, first, fixed])).status, 'confirmed');
+});
+
+// ---------- a visitor's phone key ----------
+test('a visitor keeps the key their phone already has for the tournament', () => {
+  const old = { key: 'a'.repeat(40), code: 'OLDCODE', name: 'Vic' };
+  assert.strictEqual(L.pickGuestKey(old, () => 'b'.repeat(40)), 'a'.repeat(40), 'same key even though a new code is typed');
+  assert.strictEqual(L.pickGuestKey(null, () => 'b'.repeat(40)), 'b'.repeat(40), 'first time: a new key');
+  assert.strictEqual(L.pickGuestKey({ key: 'short' }, () => 'b'.repeat(40)), 'b'.repeat(40), 'a damaged record gets a new key');
+});

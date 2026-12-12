@@ -146,6 +146,13 @@ delete-account route plus the director's "Remove guest names".
 
 Because this adds screens and new data, it ships in a new store release, not only on the website.
 
+## Fixes after code review
+
+- A visitor keeps the same phone key for a tournament when they come back or type a new code, so their team number and scores stay theirs.
+- The other skip's reports are shown with an opaque label (`ref`, a row number, no identity), so two people on one team who disagree show red to the other skip, as on the director's board.
+- Each match's result is refreshed under a database lock for that match, so two skips saving at the same moment cannot both miss each other.
+- Opening a score screen and leaving before its files finish loading no longer draws the score screen over the new screen.
+
 ## Winners and the knockout day (Southwest triples, second day)
 
 The table `score_results` holds one row per settled match: the two teams, the two scores, `outcome` ('win' or 'tie'),
@@ -163,8 +170,8 @@ layout in Copy scores (the Bears sheet has uneven rink columns), and a team-numb
 
 ## Tests and what is and is not verified
 
-- `npm test`: 189 tests pass, including 54 for the rules.
-- Database file tested on PGlite (local Postgres in memory, with stand-ins for Supabase's auth and roles): 38 tests for row-level
+- `npm test`: 219 tests pass, including 59 for the rules and 3 for the app.js hooks.
+- Database file tested on PGlite (local Postgres in memory, with stand-ins for Supabase's auth and roles): 41 tests for row-level
   security, locked matches, the code, the no-account path, rate limits, results, names and clearing, and the parity run.
 - Screens exercised in a real browser against the local preview at 390 and 320 pixel widths, dark mode and extra large text.
 

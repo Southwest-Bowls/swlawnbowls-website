@@ -291,7 +291,7 @@
       if (f.hasAttribute('data-guest-form')) {
         var v = readGuestForm(f), errEl = rootEl.querySelector('#sc-guest-err');
         if (!v.code || !v.name) { errEl.textContent = !v.code ? 'Type the tournament code.' : 'Type your name or initials.'; return; }
-        var rec = { key: newKey(), code: v.code, name: v.name };
+        var rec = { key: L.pickGuestKey(guestRecord(host, id), newKey), code: v.code, name: v.name };
         useGuest(rec).then(function () { host.store('guest:' + id, rec); S.gname = rec.name; return start(); }, function (e) { errEl.textContent = e.message; });
         return;
       }
@@ -371,7 +371,7 @@
     var saved = guestRecord(host, id), urlCode = String(params.get('code') || '').toUpperCase();
     eventTitle(host, id).then(function (t) { S.title = t; if (S.gate && alive()) draw(); });
     function askGuest(error) {
-      S.gate = '<section class="sc-card"><h2>Southwest member?</h2><p>Sign in with your member email.</p><div class="actions"><a class="btn sc-big" href="/app/signin" data-after-signin>Sign in</a></div></section>' + guestForm(host, { code: urlCode, error: error || '' });
+      S.gate = '<section class="sc-card"><h2>Southwest member?</h2><p>Sign in with your member email.</p><div class="actions"><a class="btn sc-big" href="/app/signin" data-after-signin>Sign in</a></div></section>' + guestForm(host, { code: urlCode, name: (saved && saved.name) || '', error: error || '' });
       draw();
       var a = rootEl.querySelector('[data-after-signin]'); if (a) a.addEventListener('click', function () { host.store('afterSignIn', location.pathname); });
     }
@@ -379,7 +379,7 @@
       S.gname = saved.name;
       return useGuest(saved).then(start).catch(function (e) {
         if (!alive()) return;
-        if (e.code === 'bad_code') { try { localStorage.removeItem('swd:guest:' + id); } catch (x) {} askGuest('That code no longer works. Ask the director for the current one.'); }
+        if (e.code === 'bad_code') { urlCode = ''; askGuest('That code no longer works. Ask the director for the current one. Your team number and scores stay yours.'); }   // the phone key is kept, so a new code picks up where you left off
         else rootEl.innerHTML = shell(errBox(host, e));
       });
     }
@@ -399,10 +399,13 @@
       ev.preventDefault();
       var v = readGuestForm(ev.target), errEl = rootEl.querySelector('#sc-guest-err');
       if (!v.code || !v.name) { errEl.textContent = !v.code ? 'Type the tournament code.' : 'Type your name or initials.'; return; }
-      var rec = { key: newKey(), code: v.code, name: v.name };
-      makeGuestApi(host, rec).setup().then(function (r) {
-        host.store('guest:' + r.cfg.event_id, rec);
-        host.go('/app/score/' + r.cfg.event_id, true);
+      // The tournament is not known until the code is checked. Check with a throwaway key, then switch to the key this
+      // phone already uses for that tournament (if any) so earlier team number and scores stay with this phone.
+      var probe = { key: newKey(), code: v.code, name: v.name };
+      makeGuestApi(host, probe).setup().then(function (r) {
+        var eid = r.cfg.event_id, rec = { key: L.pickGuestKey(guestRecord(host, eid), newKey), code: v.code, name: v.name };
+        host.store('guest:' + eid, rec);
+        host.go('/app/score/' + eid, true);
       }, function (e) { errEl.textContent = e.message; });
     });
     return Promise.resolve();

@@ -81,7 +81,7 @@
   function fromRow(row) {
     var t = row.updated_at || row.created_at || row.updatedAt;
     return {
-      reporter: row.reporter_id || row.guest_key || row.reporter || '',
+      reporter: row.reporter_id || row.guest_key || row.ref || row.reporter || '',
       game: Number(row.game_no != null ? row.game_no : row.game),
       matchType: normalizeMatchType(row.match_type != null ? row.match_type : row.matchType),
       team: normalizeTeamId(row.team_id != null ? row.team_id : row.team),
@@ -284,7 +284,15 @@
     return Object.keys(seen).sort();
   }
 
+  // A visitor's phone key: keep the one this phone already uses for the tournament (so their team number and earlier
+  // scores stay theirs, even after the code is changed); make a new one only when there is none.
+  function pickGuestKey(previous, makeKey) {
+    var k = previous && previous.key;
+    return typeof k === 'string' && /^[A-Za-z0-9]{32,128}$/.test(k) ? k : makeKey();
+  }
+
   var api = {
+    pickGuestKey: pickGuestKey,
     MAX_SCORE: MAX_SCORE, MAX_GAMES: MAX_GAMES,
     normalizeTeamId: normalizeTeamId, compareTeamIds: compareTeamIds, teamGroup: teamGroup,
     parseScore: parseScore, normalizeMatchType: normalizeMatchType, validateReport: validateReport,

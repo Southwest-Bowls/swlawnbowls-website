@@ -309,11 +309,13 @@ grant select, insert, update, delete on public.score_events, public.score_teams,
 
 -- ---------- what a skip may see of the other side ---------------------------
 -- The other skip's report for a game, but ONLY for a game the caller has already reported themselves (so nobody can
--- read an opponent's score first and copy it). No name or sign-in id is returned, only the numbers.
+-- read an opponent's score first and copy it). No name or sign-in id is returned, only the numbers and `ref`, an opaque
+-- label for the report (the row number). The app uses it to tell two different skips on the same team apart, so a skip
+-- sees the same colour the director sees when two people claim one team and disagree.
 create or replace function public.score_counterparts(p_event text)
-returns table (game_no integer, match_type text, team_id text, opp_id text, score_for integer, score_against integer, updated_at timestamptz)
+returns table (ref text, game_no integer, match_type text, team_id text, opp_id text, score_for integer, score_against integer, updated_at timestamptz)
 language sql stable security definer set search_path = '' as $$
-  select o.game_no, o.match_type, o.team_id, o.opp_id, o.score_for, o.score_against, o.updated_at
+  select 'r' || o.id::text, o.game_no, o.match_type, o.team_id, o.opp_id, o.score_for, o.score_against, o.updated_at
     from public.score_reports o
     join public.score_reports m
       on m.event_id = o.event_id and m.game_no = o.game_no and m.match_type = o.match_type
@@ -374,6 +376,10 @@ declare
   sa integer; sb integer; how text; at_ timestamptz; agreed boolean;
 begin
   if public.score_team_le(p_x, p_y) then a := p_x; b := p_y; else a := p_y; b := p_x; end if;
+  -- One refresh of a match at a time. Without this, two skips whose first reports are saved at the same moment (two open
+  -- transactions) could each read only their own uncommitted report and both leave the match unsettled. The lock is held
+  -- until the transaction ends, so the later refresh starts after the earlier report is committed and sees it.
+  perform pg_advisory_xact_lock(hashtextextended('score|' || p_event || '|' || p_game || '|' || p_mt || '|' || a || '|' || b, 0));
   select count(*), count(distinct (score_for, score_against)), min(score_for), min(score_against), max(updated_at)
     into ca, da, fa, aa, ta
     from public.score_reports where event_id = p_event and game_no = p_game and match_type = p_mt and team_id = a and opp_id = b;
@@ -532,7 +538,7 @@ begin
     'reports', coalesce((select jsonb_agg(jsonb_build_object('game_no', r.game_no, 'match_type', r.match_type, 'team_id', r.team_id, 'opp_id', r.opp_id,
                   'score_for', r.score_for, 'score_against', r.score_against, 'updated_at', r.updated_at) order by r.game_no, r.match_type)
                   from public.score_reports r where r.event_id = ev.event_id and r.guest_key = h), '[]'::jsonb),
-    'others', coalesce((select jsonb_agg(jsonb_build_object('game_no', o.game_no, 'match_type', o.match_type, 'team_id', o.team_id, 'opp_id', o.opp_id,
+    'others', coalesce((select jsonb_agg(jsonb_build_object('ref', 'r' || o.id::text, 'game_no', o.game_no, 'match_type', o.match_type, 'team_id', o.team_id, 'opp_id', o.opp_id,
                   'score_for', o.score_for, 'score_against', o.score_against, 'updated_at', o.updated_at))
                   from public.score_reports o join public.score_reports m
                     on m.event_id = o.event_id and m.game_no = o.game_no and m.match_type = o.match_type and m.team_id = o.opp_id and m.opp_id = o.team_id

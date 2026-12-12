@@ -184,7 +184,7 @@ test('the other skip\'s numbers are shown only after you have reported that game
   await insertReport(db, 'a', report('4', '9', 21, 14));
   const after = await as(db, 'a', `select * from public.score_counterparts('test-pairs-2026')`);
   assert.strictEqual(after.rows.length, 1);
-  assert.deepStrictEqual(Object.keys(after.rows[0]).sort(), ['game_no', 'match_type', 'opp_id', 'score_against', 'score_for', 'team_id', 'updated_at']);
+  assert.deepStrictEqual(Object.keys(after.rows[0]).sort(), ['game_no', 'match_type', 'opp_id', 'ref', 'score_against', 'score_for', 'team_id', 'updated_at']);
   assert.deepStrictEqual([after.rows[0].team_id, after.rows[0].score_for, after.rows[0].score_against], ['9', 14, 20]);
   // A third skip who reported a different game sees nothing of this one
   await insertReport(db, 'c', report('2', '7', 3, 3));
@@ -567,4 +567,55 @@ test('a visitor whose name was cleared can still send scores; the director sees 
   await gok(guest(db, 'score_guest_report', [code, KEY.a, 1, '', '9', 3, 4]));
   const st = (await guest(db, 'score_guest_state', [code, KEY.a])).rows[0].r;
   assert.deepStrictEqual([st.team, st.name, st.reports.length], ['7', '', 1]);
+});
+
+// ---------- the skip's view agrees with the director's when two people claim one team ----------
+test('two skips on team 9 who disagree: team 4 is shown both reports apart (opaque refs), so it sees red like the director', async () => {
+  const L = require('../../assets/app/score-logic.js');
+  const db = await setup(); await openEvent(db);
+  await claim(db, 'a', '4'); await claim(db, 'b', '9'); await claim(db, 'c', '9');
+  await insertReport(db, 'a', report('4', '9', 21, 14));
+  await insertReport(db, 'b', report('9', '4', 14, 20));
+  await insertReport(db, 'c', report('9', '4', 14, 21));   // newest, and it matches team 4
+  assert.deepStrictEqual(await results(db), [], 'the stored rule: two skips on team 9 disagree');
+  const seen = (await as(db, 'a', `select * from public.score_counterparts('test-pairs-2026')`)).rows;
+  assert.strictEqual(seen.length, 2);
+  assert.strictEqual(new Set(seen.map((r) => r.ref)).size, 2, 'each report has its own opaque ref');
+  assert.ok(seen.every((r) => /^r[0-9]+$/.test(r.ref)) && seen.every((r) => !('reporter_id' in r)), 'no identity, only a row label');
+  const mine = (await as(db, 'a', 'select * from public.score_reports')).rows;
+  const view = L.pairGames(mine.concat(seen).map(L.fromRow), []);
+  assert.deepStrictEqual(view.map((g) => g.status), ['conflict'], 'what team 4 sees');
+});
+
+test('a visitor on the other side is shown by ref too', async () => {
+  const L = require('../../assets/app/score-logic.js');
+  const db = await setup(); await openEvent(db);
+  const code = await codeFor(db);
+  await claim(db, 'a', '4');
+  await gok(guest(db, 'score_guest_join', [code, KEY.a, '9', 'Vic']));
+  await claim(db, 'b', '9');   // a member also claims 9
+  await gok(guest(db, 'score_guest_report', [code, KEY.a, 1, '', '4', 14, 20]));
+  await insertReport(db, 'b', report('9', '4', 14, 21));
+  await insertReport(db, 'a', report('4', '9', 21, 14));
+  const st = (await guest(db, 'score_guest_state', [code, KEY.a])).rows[0].r;
+  assert.ok(st.others.length === 1 && /^r[0-9]+$/.test(st.others[0].ref));
+  const rows = (await as(db, 'a', `select * from public.score_counterparts('test-pairs-2026')`)).rows;
+  assert.strictEqual(new Set(rows.map((r) => r.ref)).size, 2);
+});
+
+// ---------- two skips saving their first reports at the same moment ----------
+test('settling a match takes a lock for that match, so overlapping saves cannot both miss each other', async () => {
+  const db = await setup(); await openEvent(db);
+  await claim(db, 'a', '4'); await claim(db, 'b', '9');
+  const held = async () => (await db.query(`select count(distinct (classid, objid)) as n from pg_locks where locktype = 'advisory' `)).rows[0].n;
+  await db.exec('begin');
+  await db.query(`insert into public.score_reports (event_id, reporter_id, game_no, match_type, team_id, opp_id, score_for, score_against) values ('test-pairs-2026', $1, 1, '', '4', '9', 21, 14)`, [ID.a]);
+  assert.strictEqual(Number(await held()), 1, 'the first report takes the lock for match 4 and 9');
+  await db.query(`insert into public.score_reports (event_id, reporter_id, game_no, match_type, team_id, opp_id, score_for, score_against) values ('test-pairs-2026', $1, 1, '', '9', '4', 14, 21)`, [ID.b]);
+  assert.strictEqual(Number(await held()), 1, 'the other side of the same match asks for the SAME lock (team order does not matter)');
+  await db.query(`insert into public.score_reports (event_id, reporter_id, game_no, match_type, team_id, opp_id, score_for, score_against) values ('test-pairs-2026', $1, 2, '', '4', '9', 1, 2)`, [ID.a]);
+  assert.strictEqual(Number(await held()), 2, 'a different game is a different lock');
+  await db.exec('commit');
+  assert.strictEqual(Number(await held()), 0, 'the locks are released when the save finishes');
+  assert.strictEqual((await results(db)).filter((r) => r.game_no === 1).length, 1);
 });

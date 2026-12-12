@@ -99,7 +99,7 @@ function guestRpc(fn, b) {
   const { ev, h } = g, me = db.score_guests.find((x) => x.event_id === ev.event_id && x.key_hash === h);
   if (fn === 'score_guest_state') {
     const mine = db.score_reports.filter((r) => r.event_id === ev.event_id && r.guest_key === h);
-    const others = db.score_reports.filter((o) => o.event_id === ev.event_id && o.guest_key !== h && mine.some((m) => m.game_no === o.game_no && m.match_type === o.match_type && m.team_id === o.opp_id && m.opp_id === o.team_id));
+    const others = db.score_reports.filter((o) => o.event_id === ev.event_id && o.guest_key !== h && mine.some((m) => m.game_no === o.game_no && m.match_type === o.match_type && m.team_id === o.opp_id && m.opp_id === o.team_id)).map((o) => ({ ...o, ref: 'r' + o.id, reporter_id: undefined, guest_key: undefined }));
     const resolutions = db.score_resolutions.filter((x) => x.event_id === ev.event_id && mine.some((m) => m.game_no === x.game_no && m.match_type === x.match_type && [x.team_a, x.team_b].includes(m.team_id) && [x.team_a, x.team_b].includes(m.opp_id)));
     return { event_id: ev.event_id, open: ev.open, games: ev.games, teams: ev.teams, match_types: ev.match_types, team: me ? me.team_id : '', name: me ? me.name : '', reports: mine, others, resolutions };
   }
@@ -155,7 +155,7 @@ async function api(req, res, url) {
     if (fn === 'score_counterparts') {
       const mine = db.score_reports.filter((r) => r.event_id === body.p_event && r.reporter_id === u.sub);
       const out = db.score_reports.filter((o) => o.event_id === body.p_event && o.reporter_id !== u.sub && mine.some((m) => m.game_no === o.game_no && m.match_type === o.match_type && m.team_id === o.opp_id && m.opp_id === o.team_id))
-        .map(({ game_no, match_type, team_id, opp_id, score_for, score_against, updated_at }) => ({ game_no, match_type, team_id, opp_id, score_for, score_against, updated_at }));
+        .map(({ id, game_no, match_type, team_id, opp_id, score_for, score_against, updated_at }) => ({ ref: 'r' + id, game_no, match_type, team_id, opp_id, score_for, score_against, updated_at }));
       return send(res, 200, out);
     }
     if (fn === 'score_my_resolutions') {

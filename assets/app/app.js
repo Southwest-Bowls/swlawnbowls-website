@@ -4547,9 +4547,16 @@
     return { get view() { return view; }, esc: esc, store: store, icon: icon, backLink: backLink, state: state, setTitle: setTitle, toast: toast, go: go,
       getJSON: getJSON, freshToken: freshToken, memberSession: memberSession, memberRpc: memberRpc, memberFetch: memberFetch, restReq: restReq };
   }
-  function scoreScreen(params, id) { if (!SCORE_ON) return go('/app', true); return scoreModule().then(function (m) { return m.skipScreen(scoreHost(), params, id); }); }
-  function scoreCodeScreen(params) { if (!SCORE_ON) return go('/app', true); return scoreModule().then(function (m) { return m.codeScreen(scoreHost(), params); }); }
-  function scoreBoardScreen(params, id) { if (!SCORE_ON) return go('/app', true); return scoreModule().then(function (m) { return m.boardScreen(scoreHost(), params, id); }); }
+  // The screen files load in the background. If the person has already gone somewhere else by the time they arrive, do
+  // nothing: the new screen must not be overwritten.
+  function scoreRoute(call) {
+    if (!SCORE_ON) return go('/app', true);
+    var token = renderToken, mine = view;
+    return scoreModule().then(function (m) { if (token !== renderToken || mine !== view) return; return call(m); });
+  }
+  function scoreScreen(params, id) { return scoreRoute(function (m) { return m.skipScreen(scoreHost(), params, id); }); }
+  function scoreCodeScreen(params) { return scoreRoute(function (m) { return m.codeScreen(scoreHost(), params); }); }
+  function scoreBoardScreen(params, id) { return scoreRoute(function (m) { return m.boardScreen(scoreHost(), params, id); }); }
   function scoreEntrySection(root) {
     if (!SCORE_ON) return;
     scoreModule().then(function (m) { return m.mySection(scoreHost(), root.querySelector('#score-entry')); }).catch(function () {});
