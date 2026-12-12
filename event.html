@@ -166,6 +166,17 @@ function initTournamentButton(config) {
     return;
   }
 
+  // Changes directors made in the app (table event_overrides), laid over events-data.json. Switched off until Giulia turns it
+  // on (see docs/event-editor.md). If the editor files or the database do not answer, the page shows events-data.json as it is.
+  const OVERRIDES_ON = false;
+  if (OVERRIDES_ON) {
+    try {
+      await new Promise((ok, bad) => { const sc = document.createElement('script'); sc.src = '/assets/app/event-editor-logic.js'; sc.onload = ok; sc.onerror = bad; document.head.appendChild(sc); });
+      const rows = await window.SWDEventEdit.fetchOverrides((u, o) => fetch(u, o), 'https://azbluidsfrjtoeeesqwa.supabase.co', 'sb_publishable_CL2AYkEOhlthkOIMISTEDg_0ig-qI_e', 3500);
+      if (rows) data = window.SWDEventEdit.mergeOverrides(data, rows);
+    } catch (e) { /* keep events-data.json as it is */ }
+  }
+
   const event = data.events.find(e => e.id === id);
   if (!event) {
     root.innerHTML = '<div class="evt-error">Event not found: ' + id + '</div>';

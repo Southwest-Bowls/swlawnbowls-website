@@ -372,13 +372,34 @@
       }
     });
   }
+  // Changes directors made in the app, kept in the database (table event_overrides). They are laid over events-data.json at
+  // startup. Switched off by EDIT_ON; while it is false nothing here runs and nothing is requested. If the table is missing or
+  // the network fails, events-data.json is used as it is.
+  var OVR = null, editLogicLoading = null;
+  function editLogic() {
+    if (window.SWDEventEdit) return Promise.resolve(window.SWDEventEdit);
+    if (!editLogicLoading) editLogicLoading = new Promise(function (ok, bad) {
+      var el = document.createElement('script'); el.src = '/assets/app/event-editor-logic.js'; el.onload = ok; el.onerror = function () { bad(new Error('Could not load the editor rules')); }; document.head.appendChild(el);
+    }).then(function () { return window.SWDEventEdit; }, function () { editLogicLoading = null; return null; });
+    return editLogicLoading;
+  }
+  function eventOverrides() {
+    if (!EDIT_ON) return Promise.resolve(null);
+    if (OVR) return Promise.resolve(OVR);
+    return editLogic().then(function (E) {
+      if (!E) return null;
+      return E.fetchOverrides(function (u, o) { return fetch(u, o); }, MEMBERS_API.url, MEMBERS_API.key, 3500).then(function (rows) { if (rows) OVR = rows; return rows; });
+    }).catch(function () { return null; });
+  }
+  function refreshEvents() { OVR = null; EVENTS = null; }   // after a director saves: read the changes again
   function loadEvents() {
-    return Promise.all([getJSON('/events-data.json'), getJSON('/clubs-data.json').catch(function () { return { clubs: [] }; }), eventLinks()]).then(function (all) {
+    return Promise.all([getJSON('/events-data.json'), getJSON('/clubs-data.json').catch(function () { return { clubs: [] }; }), eventLinks(), eventOverrides()]).then(function (all) {
       var d = all[0]; CLUBS_LIST = all[1].clubs || [];
       if (EVENTS && EVENTS.src === d) return EVENTS.list;
       applyEventLinks(d, all[2]);
+      var merged = EDIT_ON && all[3] && window.SWDEventEdit ? window.SWDEventEdit.mergeOverrides(d, all[3]) : d;
       CLUB_ALIASES = Logic.aliasMapFrom(all[1].clubs);
-      var list = (d.events || []).filter(function (e) { return e.id && e.title && !/^paypal-test/.test(e.id); })
+      var list = (merged.events || []).filter(function (e) { return e.id && e.title && !/^paypal-test/.test(e.id); })
         .map(decorateEvent);
       list.sort(function (a, b) { return (a.dates ? a.dates.start : '9') < (b.dates ? b.dates.start : '9') ? -1 : 1; });
       EVENTS = { src: d, list: list };
@@ -485,6 +506,8 @@
   var SAVE_ON = true;
   // Skip score entry (skips send their game scores, the director sees a board). Set to true to switch it on. See docs/score-entry.md.
   var SCORE_ON = false;
+  // Directors edit their own tournaments (flyer, fee, deadline, format, next year's copy). Set to true to switch it on. See docs/event-editor.md.
+  var EDIT_ON = false;
   function saved() { return SAVE_ON ? (store('saved') || []) : []; }
   function isSaved(id) { return saved().indexOf(id) >= 0; }
   // Followed clubs: kept on this phone only. Following never turns on
@@ -3750,9 +3773,10 @@
         '<div class="pgroup">' + prow('/app/my/profile', 'person', 'My profile', pf.name ? 'Bio, honors and results' : 'Add your name and bio') + (SAVE_ON ? prow('/app/events?show=saved', 'cal', 'Saved tournaments', nSaved ? nSaved + ' saved' : 'Tap Save on a tournament to keep it here') : '') + prow('/app/more/clubs', 'star', 'Followed clubs', nFol ? nFol + ' following' : 'Find a club to follow') + prow('/app/players', 'person', 'Followed players', followedPlayers().length ? followedPlayers().length + ' following' : 'Find a player to follow') + '</div>' +
         '<div class="pgroup"><button type="button" class="prow prow--btn" data-open-interests><span class="prow__ic" aria-hidden="true">' + icon('star') + '</span><span class="prow__t"><b>My interests</b><small>' + (interests() && (interests().topics || []).length ? (interests().topics.length + ' picked') : 'Choose what you want first') + '</small></span><span class="prow__go" aria-hidden="true">' + icon('chev', 'i--sm') + '</span></button>' + prow('/app/more/settings', 'sliders', 'App settings', 'Appearance, text size, offline') + '</div>' +
       '</div>' +
-      '<div id="my-res"></div><div id="run-entry"></div><div id="score-entry"></div>' + myEntriesHtml();
+      '<div id="my-res"></div><div id="run-entry"></div><div id="score-entry"></div><div id="edit-entry"></div>' + myEntriesHtml();
     runEntry(view);
     scoreEntrySection(view);
+    editEntrySection(view);
     (function () {   // hidden switch for directors: tap your name five times on My SWD
       var nm = view.querySelector('.phero__name'); if (!nm || !memberSession()) return;
       var taps = 0, last = 0;
@@ -4068,6 +4092,10 @@
     [/^\/app\/score-code\/?$/, scoreCodeScreen, 'my'],
     [/^\/app\/score\/([a-z0-9-]+)\/?$/, scoreScreen, 'my'],
     [/^\/app\/score\/([a-z0-9-]+)\/board\/?$/, scoreBoardScreen, 'my'],
+    [/^\/app\/edit\/?$/, editListScreen, 'my'],
+    [/^\/app\/edit-new\/?$/, editNewScreen, 'my'],
+    [/^\/app\/edit\/([a-z0-9-]+)\/copy\/?$/, editCopyScreen, 'my'],
+    [/^\/app\/edit\/([a-z0-9-]+)\/?$/, editFormScreen, 'my'],
     [/^\/app\/run\/([a-z0-9-]+)\/?$/, runPage, 'my'],
     [/^\/app\/page\/([a-z0-9-]+)\/?$/, infoPage, 'more']
   ];
@@ -4409,7 +4437,7 @@
     document.addEventListener('touchend', function () {
       if (y0 === null) return;
       var go2 = dy > 96; ptr.style.transform = 'translate(-50%,-48px)'; ptr.style.opacity = 0; y0 = null;
-      if (go2) { haptic('medium'); cache = {}; EVENTS = null; render(); }
+      if (go2) { haptic('medium'); cache = {}; EVENTS = null; OVR = null; render(); }
     }, { passive: true });
   })();
 
@@ -4560,6 +4588,42 @@
   function scoreEntrySection(root) {
     if (!SCORE_ON) return;
     scoreModule().then(function (m) { return m.mySection(scoreHost(), root.querySelector('#score-entry')); }).catch(function () {});
+  }
+  /* ---------------------------------------------------------------
+     TOURNAMENT EDITOR (switched off by EDIT_ON near the top). Directors change a tournament's flyer, fee, deadline, format and
+     so on themselves, and start next year as a copy. The screens live in assets/app/event-editor.js, loaded only when
+     someone opens one, so nothing extra downloads while the flag is off. Rules: assets/app/event-editor-logic.js.
+     Addresses: /app/edit, /app/edit/<id>, /app/edit/<id>/copy, /app/edit-new. Data: SQL 0021_event_editor.sql.
+     --------------------------------------------------------------- */
+  var editLoading = null;
+  function editModule() {
+    if (window.SWDEventEditUI) return Promise.resolve(window.SWDEventEditUI);
+    if (editLoading) return editLoading;
+    editLoading = editLogic().then(function (E) {
+      if (!E) throw new Error('Could not load the editor');
+      return new Promise(function (ok, bad) { var el = document.createElement('script'); el.src = '/assets/app/event-editor.js'; el.onload = ok; el.onerror = function () { bad(new Error('Could not load the editor')); }; document.head.appendChild(el); });
+    }).then(function () { return window.SWDEventEditUI.prepare().then(function () { return window.SWDEventEditUI; }); });
+    editLoading.catch(function () { editLoading = null; });
+    return editLoading;
+  }
+  function editHost() {
+    return { get view() { return view; }, esc: esc, store: store, icon: icon, backLink: backLink, state: state, setTitle: setTitle, toast: toast, go: go,
+      getJSON: getJSON, freshToken: freshToken, memberSession: memberSession, memberRpc: memberRpc, restReq: restReq,
+      parseDates: parseDates, todayISO: todayISO, refreshEvents: refreshEvents };
+  }
+  // Same guard as the score screens: with the flag off the person goes Home; if they moved on while the files loaded, draw nothing.
+  function editRoute(call) {
+    if (!EDIT_ON) return go('/app', true);
+    var token = renderToken, mine = view;
+    return editModule().then(function (m) { if (token !== renderToken || mine !== view) return; return call(m); });
+  }
+  function editListScreen() { return editRoute(function (m) { return m.listScreen(editHost()); }); }
+  function editNewScreen(params) { return editRoute(function (m) { return m.formScreen(editHost(), params, null); }); }
+  function editFormScreen(params, id) { return editRoute(function (m) { return m.formScreen(editHost(), params, id); }); }
+  function editCopyScreen(params, id) { return editRoute(function (m) { return m.copyScreen(editHost(), params, id); }); }
+  function editEntrySection(root) {
+    if (!EDIT_ON) return;
+    editModule().then(function (m) { return m.mySection(editHost(), root.querySelector('#edit-entry')); }).catch(function () {});
   }
   /* ---------------------------------------------------------------
      RUN THIS EVENT (directors only, hidden): team names, draw, scores and standings kept in the database
