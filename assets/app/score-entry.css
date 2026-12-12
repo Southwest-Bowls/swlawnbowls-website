@@ -1,0 +1,127 @@
+/* ============================================================
+   score-entry.css - styles for the skip score screen and the
+   director's board (assets/app/score-entry.js). Loaded only when
+   the SCORE_ON flag in app.js is on and someone opens those screens.
+
+   Everything starts with .sc so it cannot touch other screens.
+   Uses the app's own colour and spacing tokens (app.css).
+   States are always shown with a symbol AND words, not colour alone:
+     green = both skips agree   red = scores do not match   grey = waiting
+   Big targets (56px and up) and 16px+ text for older members.
+   ============================================================ */
+.sc {
+  --sc-green: #066738;       /* Lawn Green, brand colour */
+  --sc-green-t: #e2f2e9;
+  --sc-red: #be1e2d;         /* Brand Red */
+  --sc-red-t: #fae6e9;
+  --sc-grey: #4f4550;
+  --sc-grey-t: #efedf0;
+  display: grid; gap: var(--s4);
+}
+:root[data-theme="dark"] .sc {
+  --sc-green: #7fe0a6; --sc-green-t: #14392a;
+  --sc-red: #ff9aa8;   --sc-red-t: #4a2430;
+  --sc-grey: #d7cfd5;  --sc-grey-t: #3f303b;
+}
+.sc h2 { font-size: var(--fs-xl); margin: 0 0 var(--s2); }
+.sc p { margin: 0 0 var(--s2); }
+.sc-card { background: var(--surface); border-radius: var(--r-card); padding: var(--s5); box-shadow: var(--shadow); }
+.sc-big { min-height: 56px; font-size: 1.125rem; }
+.sc-err { color: var(--sc-red); font-weight: 600; font-size: var(--fs-md); margin: var(--s2) 0 0; display: block; }
+.sc-status { margin: 0; }
+
+/* Your team bar */
+.sc-me { display: flex; align-items: center; gap: var(--s3); background: var(--tint-blue); border-radius: var(--r-panel); padding: var(--s3) var(--s4); }
+.sc-me span { color: var(--text-2); }
+.sc-me b { font-size: 1.5rem; flex: 1; }
+:root[data-theme="dark"] .sc-me { background: var(--tint-blue); }
+
+/* Questions and big pick buttons */
+.sc-q { margin-bottom: var(--s4); }
+.sc-q__t { display: block; font-weight: 700; font-size: 1.0625rem; margin-bottom: var(--s2); }
+.sc-pick { display: flex; flex-wrap: wrap; gap: var(--s2); }
+.sc-pickbtn, .sc-tab {
+  min-width: 56px; min-height: 56px; padding: 0 var(--s4); border-radius: var(--r-control);
+  border: 2px solid var(--line); background: var(--surface); color: var(--text);
+  font-size: 1.25rem; font-weight: 700; cursor: pointer; position: relative;
+}
+.sc-pickbtn[aria-pressed="true"], .sc-tab[aria-pressed="true"] { background: var(--selected); color: var(--selected-ink); border-color: var(--selected); }
+.sc-pickbtn:focus-visible, .sc-tab:focus-visible, .sc-input:focus-visible { outline: 3px solid var(--focus); outline-offset: 2px; }
+.sc-field { display: block; margin-bottom: var(--s4); }
+.sc-field .muted { display: block; margin: -4px 0 var(--s2); }
+.sc-input {
+  width: 100%; min-height: 60px; padding: 0 var(--s4); border: 2px solid var(--line); border-radius: var(--r-control);
+  background: var(--surface); color: var(--text); font-size: max(1.5rem, 16px); font-weight: 700;
+}
+.sc-input[aria-invalid="true"] { border-color: var(--sc-red); }
+.sc-input--s { min-height: 52px; font-size: 1.25rem; }
+.sc-two { display: grid; grid-template-columns: 1fr 1fr; gap: var(--s3); }
+.sc-two .sc-field .muted { min-height: 1.4em; }
+
+/* Check-your-score step */
+.sc-review__game { font-weight: 700; font-size: 1.125rem; }
+.sc-review { display: grid; grid-template-columns: 1fr 1fr; gap: var(--s3); margin: var(--s3) 0; }
+.sc-review div { background: var(--subtle); border-radius: var(--r-panel); padding: var(--s4); text-align: center; }
+.sc-review span { display: block; color: var(--text-2); font-size: var(--fs-sm); }
+.sc-review b { display: block; font-size: 3rem; line-height: 1.1; }
+
+/* Games: one card each, coloured by state */
+.sc-listhead { display: flex; align-items: center; justify-content: space-between; gap: var(--s3); }
+.sc-games { list-style: none; margin: var(--s3) 0 0; padding: 0; display: grid; gap: var(--s3); }
+.sc-game { border-radius: var(--r-panel); padding: var(--s4); border-left: 8px solid var(--sc-grey); background: var(--sc-grey-t); }
+.sc-game--green { border-left-color: var(--sc-green); background: var(--sc-green-t); }
+.sc-game--red { border-left-color: var(--sc-red); background: var(--sc-red-t); }
+.sc-game__top { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: var(--s2); }
+.sc-game__name { font-weight: 700; font-size: 1.0625rem; }
+.sc-game__score { font-size: 1.25rem; margin: var(--s2) 0 var(--s1); }
+.sc-game__score b { font-size: 1.75rem; }
+.sc-game__score i { font-style: normal; color: var(--text-2); font-size: var(--fs-md); }
+.sc-game__score span { font-size: var(--fs-md); color: var(--text-2); }
+.sc-badge { display: inline-flex; align-items: center; gap: 6px; border-radius: var(--r-pill); padding: 4px 12px 4px 8px; font-weight: 700; font-size: var(--fs-md); background: var(--sc-grey); color: #fff; }
+.sc-badge--green { background: var(--sc-green); }
+.sc-badge--red { background: var(--sc-red); }
+:root[data-theme="dark"] .sc-badge { color: #000; }
+.sc-ico { width: 22px; height: 22px; fill: none; stroke: currentColor; stroke-width: 2.6; stroke-linecap: round; stroke-linejoin: round; flex: none; }
+.sc-hint { display: flex; gap: 6px; align-items: flex-start; font-weight: 600; }
+
+/* Director board */
+.sc-sum { display: grid; grid-template-columns: repeat(3, 1fr); gap: var(--s2); }
+.sc-tile { border-radius: var(--r-panel); padding: var(--s3); text-align: center; background: var(--sc-grey-t); color: var(--sc-grey); display: grid; justify-items: center; gap: 2px; }
+.sc-tile b { font-size: 2.25rem; line-height: 1.1; color: var(--text); }
+.sc-tile span { font-size: var(--fs-sm); font-weight: 700; }
+.sc-tile--green { background: var(--sc-green-t); color: var(--sc-green); }
+.sc-tile--red { background: var(--sc-red-t); color: var(--sc-red); }
+.sc-notice { display: flex; align-items: center; gap: var(--s3); background: var(--tint-yellow); border-radius: var(--r-panel); padding: var(--s3) var(--s4); }
+.sc-notice p { flex: 1; margin: 0; }
+.sc-tabs { display: flex; flex-wrap: wrap; gap: var(--s2); margin: 0 0 var(--s2); }
+.sc-tab { font-size: 1.0625rem; }
+.sc-dot { position: absolute; top: 6px; right: 6px; width: 12px; height: 12px; border-radius: 50%; background: var(--sc-red); border: 2px solid var(--surface); }
+.sc-opts { display: grid; gap: var(--s2); margin: var(--s2) 0; }
+.sc-opt { justify-content: flex-start; text-align: left; flex-wrap: wrap; min-height: 56px; font-size: 1.0625rem; font-weight: 400; }
+.sc-opt span { flex-basis: 100%; font-size: var(--fs-sm); color: var(--text-2); }
+.sc-type { display: grid; grid-template-columns: 1fr 1fr; gap: var(--s2); align-items: end; margin-top: var(--s2); }
+.sc-type label { font-weight: 600; font-size: var(--fs-sm); }
+.sc-type .btn { grid-column: 1 / -1; }
+.sc-setup summary { font-weight: 700; font-size: 1.0625rem; cursor: pointer; min-height: 44px; display: flex; align-items: center; }
+.sc-pickev { margin-top: var(--s4); display: grid; gap: var(--s2); }
+.sc-pickev .sc-input { font-size: 1rem; font-weight: 400; min-height: 52px; }
+
+@media (max-width: 360px) {
+  .sc-two, .sc-review, .sc-type { grid-template-columns: 1fr; }
+  .sc-card { padding: var(--s4); }
+}
+
+/* No-account path, claims list, winners */
+.sc-input--code { text-transform: uppercase; letter-spacing: .25em; text-align: center; font-size: 2rem; }
+.sc-code { font-family: ui-monospace, Menlo, monospace; font-size: 1.75rem; letter-spacing: .2em; padding: 0 var(--s2); background: var(--subtle); border-radius: 8px; }
+.sc-h3 { font-size: var(--fs-lg); margin: var(--s4) 0 var(--s2); }
+.sc-claims { list-style: none; margin: 0; padding: 0; display: grid; gap: var(--s2); }
+.sc-claims li { display: flex; align-items: center; justify-content: space-between; gap: var(--s3); padding: var(--s2) 0; border-bottom: 1px solid var(--line); }
+.sc-claims i { font-style: normal; color: var(--text-2); font-size: var(--fs-sm); }
+.sc-flag { display: inline-block; padding: 0 8px; border-radius: var(--r-pill); background: var(--sc-red-t); color: var(--sc-red); font-weight: 700; font-size: var(--fs-sm); }
+
+.sc-game__score .sc-win, .sc-win { display: inline-block; margin-left: var(--s2); padding: 2px 10px; border-radius: var(--r-pill); background: var(--sc-green); color: #fff !important; font-size: var(--fs-sm); font-weight: 700; vertical-align: middle; }
+:root[data-theme="dark"] .sc-game__score .sc-win { color: #000 !important; }
+.sc-guests { margin-top: 0; }
+
+.sc-change summary { cursor: pointer; font-weight: 700; min-height: 44px; display: flex; align-items: center; }

@@ -483,6 +483,8 @@
      --------------------------------------------------------------- */
   // Save (bookmark): the ribbon, the Saved tab and the My SWD row. Set to false to switch them off everywhere.
   var SAVE_ON = true;
+  // Skip score entry (skips send their game scores, the director sees a board). Set to true to switch it on. See docs/score-entry.md.
+  var SCORE_ON = false;
   function saved() { return SAVE_ON ? (store('saved') || []) : []; }
   function isSaved(id) { return saved().indexOf(id) >= 0; }
   // Followed clubs: kept on this phone only. Following never turns on
@@ -3748,8 +3750,9 @@
         '<div class="pgroup">' + prow('/app/my/profile', 'person', 'My profile', pf.name ? 'Bio, honors and results' : 'Add your name and bio') + (SAVE_ON ? prow('/app/events?show=saved', 'cal', 'Saved tournaments', nSaved ? nSaved + ' saved' : 'Tap Save on a tournament to keep it here') : '') + prow('/app/more/clubs', 'star', 'Followed clubs', nFol ? nFol + ' following' : 'Find a club to follow') + prow('/app/players', 'person', 'Followed players', followedPlayers().length ? followedPlayers().length + ' following' : 'Find a player to follow') + '</div>' +
         '<div class="pgroup"><button type="button" class="prow prow--btn" data-open-interests><span class="prow__ic" aria-hidden="true">' + icon('star') + '</span><span class="prow__t"><b>My interests</b><small>' + (interests() && (interests().topics || []).length ? (interests().topics.length + ' picked') : 'Choose what you want first') + '</small></span><span class="prow__go" aria-hidden="true">' + icon('chev', 'i--sm') + '</span></button>' + prow('/app/more/settings', 'sliders', 'App settings', 'Appearance, text size, offline') + '</div>' +
       '</div>' +
-      '<div id="my-res"></div><div id="run-entry"></div>' + myEntriesHtml();
+      '<div id="my-res"></div><div id="run-entry"></div><div id="score-entry"></div>' + myEntriesHtml();
     runEntry(view);
+    scoreEntrySection(view);
     (function () {   // hidden switch for directors: tap your name five times on My SWD
       var nm = view.querySelector('.phero__name'); if (!nm || !memberSession()) return;
       var taps = 0, last = 0;
@@ -4062,6 +4065,9 @@
     [/^\/app\/search\/?$/, searchScreen, 'home'],
     [/^\/app\/page\/about-us\/?$/, aboutScreen, 'more'],
     [/^\/app\/(privacy|terms)\/?$/, legalScreen, 'more'],
+    [/^\/app\/score-code\/?$/, scoreCodeScreen, 'my'],
+    [/^\/app\/score\/([a-z0-9-]+)\/?$/, scoreScreen, 'my'],
+    [/^\/app\/score\/([a-z0-9-]+)\/board\/?$/, scoreBoardScreen, 'my'],
     [/^\/app\/run\/([a-z0-9-]+)\/?$/, runPage, 'my'],
     [/^\/app\/page\/([a-z0-9-]+)\/?$/, infoPage, 'more']
   ];
@@ -4521,6 +4527,40 @@
     document.querySelectorAll('.segmented').forEach(setup);
     window.addEventListener('resize', function () { document.querySelectorAll('.segmented').forEach(function (b) { if (b.__seg) move(b, false); }); });
   })();
+  /* ---------------------------------------------------------------
+     SKIP SCORE ENTRY (switched off by SCORE_ON near the top). The screens live in assets/app/score-entry.js, loaded
+     only when someone opens one, so nothing extra downloads while the flag is off. Rules: assets/app/score-logic.js.
+     Addresses: /app/score/<event id> (skip) and /app/score/<event id>/board (director). Data: SQL 0020_score_entry.sql.
+     --------------------------------------------------------------- */
+  var scoreLoading = null;
+  function scoreModule() {
+    if (window.SWDScoreUI) return Promise.resolve(window.SWDScoreUI);
+    if (scoreLoading) return scoreLoading;
+    function add(src) {
+      return new Promise(function (ok, bad) { var el = document.createElement('script'); el.src = src; el.onload = ok; el.onerror = function () { bad(new Error('Could not load ' + src)); }; document.head.appendChild(el); });
+    }
+    scoreLoading = add('/assets/app/score-logic.js').then(function () { return add('/assets/app/score-entry.js'); }).then(function () { return window.SWDScoreUI.prepare().then(function () { return window.SWDScoreUI; }); });
+    scoreLoading.catch(function () { scoreLoading = null; });
+    return scoreLoading;
+  }
+  function scoreHost() {
+    return { get view() { return view; }, esc: esc, store: store, icon: icon, backLink: backLink, state: state, setTitle: setTitle, toast: toast, go: go,
+      getJSON: getJSON, freshToken: freshToken, memberSession: memberSession, memberRpc: memberRpc, memberFetch: memberFetch, restReq: restReq };
+  }
+  // The screen files load in the background. If the person has already gone somewhere else by the time they arrive, do
+  // nothing: the new screen must not be overwritten.
+  function scoreRoute(call) {
+    if (!SCORE_ON) return go('/app', true);
+    var token = renderToken, mine = view;
+    return scoreModule().then(function (m) { if (token !== renderToken || mine !== view) return; return call(m); });
+  }
+  function scoreScreen(params, id) { return scoreRoute(function (m) { return m.skipScreen(scoreHost(), params, id); }); }
+  function scoreCodeScreen(params) { return scoreRoute(function (m) { return m.codeScreen(scoreHost(), params); }); }
+  function scoreBoardScreen(params, id) { return scoreRoute(function (m) { return m.boardScreen(scoreHost(), params, id); }); }
+  function scoreEntrySection(root) {
+    if (!SCORE_ON) return;
+    scoreModule().then(function (m) { return m.mySection(scoreHost(), root.querySelector('#score-entry')); }).catch(function () {});
+  }
   /* ---------------------------------------------------------------
      RUN THIS EVENT (directors only, hidden): team names, draw, scores and standings kept in the database
      instead of a Google Sheet. Address: /app/run/<event id>. Needs a signed-in address listed in link_admins.
