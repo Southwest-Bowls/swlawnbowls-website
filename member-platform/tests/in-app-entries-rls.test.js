@@ -296,9 +296,12 @@ test('a flagged PayPal payment is resolved by a director only: accept it at the 
   await as(db, 'server', `insert into public.app_entry_payments (entry_id, paypal_capture_id, status, amount_cents, currency) values ($1, 'CAP1', 'flagged', 4000, 'USD')`, [a]);
   const paid = (await as(db, 'dir', `select * from public.app_entry_resolve_review($1, 'paid')`, [a])).rows[0];
   assert.strictEqual(paid.status, 'paid'); assert.strictEqual(paid.amount_cents, 4000); assert.strictEqual(paid.needs_review, null);
+  assert.deepStrictEqual((await as(db, 'dir', `select status from public.app_entry_payments where entry_id = $1`, [a])).rows.map((x) => x.status), ['captured']);
   await assert.rejects(as(db, 'dir', `select * from public.app_entry_resolve_review($1, 'paid')`, [a]), /nothing_to_resolve/);
   const b = await mk('b');
+  await as(db, 'server', `insert into public.app_entry_payments (entry_id, paypal_capture_id, status, amount_cents, currency) values ($1, 'CAP2', 'flagged', 4000, 'USD')`, [b]);
   const cleared = (await as(db, 'dir', `select * from public.app_entry_resolve_review($1, 'cleared')`, [b])).rows[0];
   assert.strictEqual(cleared.status, 'pending'); assert.strictEqual(cleared.needs_review, null); assert.strictEqual(cleared.paypal_order_id, null);
+  assert.deepStrictEqual((await as(db, 'dir', `select status from public.app_entry_payments where entry_id = $1`, [b])).rows.map((x) => x.status), ['resolved'], 'the payment remembers it was cleared');
   await assert.rejects(as(db, 'dir', `select * from public.app_entry_resolve_review($1, 'nonsense')`, [b]), /bad_choice/);
 });

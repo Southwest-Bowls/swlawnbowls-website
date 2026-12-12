@@ -279,10 +279,12 @@ async function applyCapture(deps, entryIn, cap, source) {
   };
   const flag = check(entry);
 
-  const { row } = await deps.store.addPayment({
+  const { row, created } = await deps.store.addPayment({
     entryId: entry.id, paypalOrderId: cap.orderId || null, paypalCaptureId: cap.id, customId: cap.customId || null,
     status: flag ? 'flagged' : 'captured', amountCents: cap.amountCents, currency: cap.currency || null, source,
   });
+  // A capture a director already refunded and cleared stays cleared, however many times PayPal repeats the news.
+  if (!created && row.status === 'resolved') return { outcome: 'resolved', entry };
   const flagIt = async (why) => {
     if (row.status !== 'flagged') await deps.store.updatePayment(cap.id, { status: 'flagged' });
     await deps.store.updateEntry(entry.id, { needsReview: `${why} (payment ${cap.id})` });

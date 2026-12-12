@@ -551,3 +551,26 @@ test('after a payment is flagged for review, no second checkout can be started a
   await fail(startPayment(w.deps, U.a, { entryId: entry.id }), 409, 'payment_under_review');
   await fail(createEntry(w.deps, U.a, body({})), 409, 'payment_under_review');
 });
+
+test('a payment a director cleared stays cleared when PayPal repeats the same capture', async () => {
+  const w = world();
+  const { entry, orderId } = await ordered(w);
+  w.paypal.approve(orderId);
+  const real = w.store.transitionEntry.bind(w.store);
+  let done = false;
+  w.store.transitionEntry = async (...a) => {
+    if (!done) { done = true; await w.store.updateEntry(entry.id, { amountCents: 6000, paypalOrderId: null, paypalApproveUrl: null }); }
+    return real(...a);
+  };
+  await captureOrder(w.deps, U.a, { entryId: entry.id, orderId });
+  w.store.transitionEntry = real;
+  // what the database function does for "I refunded it: let them pay again"
+  await w.store.updateEntry(entry.id, { needsReview: null, paypalOrderId: null, paypalApproveUrl: null });
+  for (const p of await w.store.listPayments(entry.id)) await w.store.updatePayment(p.paypalCaptureId, { status: 'resolved' });
+  const r = await handleWebhook(w.deps, wh(w, orderId, { customId: entry.id, tid: 'AGAIN' }));
+  assert.equal(r.httpStatus, 200);
+  const saved = await w.store.getEntry(entry.id);
+  assert.equal(saved.needsReview, null, 'no new alarm');
+  assert.equal(saved.status, 'pending');
+  assert.deepEqual((await w.store.listPayments(entry.id)).map((p) => p.status), ['resolved']);
+});

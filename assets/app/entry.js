@@ -456,11 +456,14 @@
   function mySection(host, el) {
     if (!el || !host.memberSession()) return Promise.resolve();
     var api = makeApi(host);
-    return Promise.all([api.mine(), eventMap(host)]).then(function (r) {
-      var list = r[0], map = r[1];
-      if (!list.length) { el.innerHTML = ''; return; }
-      el.innerHTML = '<section class="section mysec" aria-labelledby="en-my"><div class="section__head"><h2 class="section__title" id="en-my">My entries</h2></div><ul class="list list--plain">' +
-        list.slice(0, 3).map(function (en) { return rowHtml(host, en, map[en.eventId]); }).join('') + '</ul>' + (list.length > 3 ? '<p><a class="textlink" href="/app/entries">See all ' + list.length + '</a></p>' : '') + '</section>';
+    return Promise.all([api.mine(), eventMap(host), api.isDirector()]).then(function (r) {
+      var list = r[0], map = r[1], dir = r[2] === true;
+      if (!list.length && !dir) { el.innerHTML = ''; return; }
+      // A director who has not entered anything still needs the way in to the entries lists.
+      var dirLink = dir ? '<p><a class="textlink" href="/app/entries">Entries lists for directors</a></p>' : '';
+      el.innerHTML = '<section class="section mysec" aria-labelledby="en-my"><div class="section__head"><h2 class="section__title" id="en-my">' + (list.length ? 'My entries' : 'Tournament entries') + '</h2></div>' +
+        (list.length ? '<ul class="list list--plain">' + list.slice(0, 3).map(function (en) { return rowHtml(host, en, map[en.eventId]); }).join('') + '</ul>' + (list.length > 3 ? '<p><a class="textlink" href="/app/entries">See all ' + list.length + '</a></p>' : '') : '') +
+        dirLink + '</section>';
     }).catch(function () {});
   }
 

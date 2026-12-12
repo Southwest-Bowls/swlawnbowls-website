@@ -101,7 +101,7 @@ create table if not exists public.app_entry_payments (
   paypal_order_id   text,
   paypal_capture_id text unique,
   custom_id         text,
-  status            text not null check (status in ('captured', 'flagged', 'orphan')),
+  status            text not null check (status in ('captured', 'flagged', 'orphan', 'resolved')),   -- resolved = a director refunded it in PayPal and cleared it
   amount_cents      integer check (amount_cents is null or amount_cents >= 0),
   currency          text check (currency is null or length(currency) = 3),
   source            text not null default 'capture' check (source in ('capture', 'webhook', 'reconcile')),
@@ -199,8 +199,11 @@ begin
     if not found then raise exception 'no_payment_on_record'; end if;
     update public.app_entries set status = 'paid', method = 'paypal', paid_at = now(), amount_cents = coalesce(pay.amount_cents, amount_cents), needs_review = null
       where id = p_id returning * into r;
+    update public.app_entry_payments set status = 'captured' where id = pay.id;
   else
     update public.app_entries set needs_review = null, paypal_order_id = null, paypal_approve_url = null where id = p_id returning * into r;
+    -- remember the choice: if PayPal repeats the same capture later, it is not treated as a new problem
+    update public.app_entry_payments set status = 'resolved' where entry_id = p_id and status = 'flagged';
   end if;
   return r;
 end $$;
