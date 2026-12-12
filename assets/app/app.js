@@ -4301,13 +4301,16 @@
     var note = root.querySelector('.auth__social-note');
     if (note) note.remove();
     var C = window.Capacitor;
+    // The welcome overlay stays in the page when its screens change, so judge the sign-in card itself, not the overlay
+    var card = root.classList && root.classList.contains('auth') ? root : root.querySelector('.auth') || root;
     window.SWDSocial.signIn(kind, {
       plugin: C.Plugins.SocialLogin, config: window.SWD_SOCIAL, platform: C.getPlatform(),
+      isLive: function () { return card.isConnected; },   // the screen that started this is still showing (Back, Email or Guest replace it)
       post: function (path, body) { return socialRequest('POST', path, body); },
       put: function (path, body, token) { return socialRequest('PUT', path, body, token); }
     }).then(function (res) {
       socialBusy = false; btns.forEach(function (b) { b.removeAttribute('aria-busy'); });
-      if (res.status === 'cancelled') return;
+      if (res.status === 'cancelled' || res.status === 'stale') return;
       if (res.status === 'ok') {
         setMemberSession(res.session); store('memberPreview', true);
         // Apple only tells us the name once, so keep it on this phone straight away if there is no name yet

@@ -176,3 +176,34 @@ test('a missing token or a missing secure random source ends in a plain error', 
   f = fakes(); f.deps.random = () => { throw new Error('no secure random'); };
   assert.strictEqual((await S.signIn('google', f.deps)).status, 'error');
 });
+
+test('leaving the screen while the sheet is open: no request is sent and nothing is kept', async () => {
+  const f = fakes(); let on = true;
+  f.deps.isLive = () => on;
+  f.deps.plugin.login = async () => { on = false; return { result: { idToken: jwt({ email: 'anne@example.com' }), profile: {} } }; };
+  assert.deepStrictEqual(await S.signIn('apple', f.deps), { status: 'stale' });
+  assert.strictEqual(f.calls.post.length, 0);
+});
+
+test('leaving the screen while Supabase answers: the session is not returned and the name is not saved', async () => {
+  const f = fakes(); let on = true;
+  f.deps.isLive = () => on;
+  const post = f.deps.post;
+  f.deps.post = async (p, b) => { const r = await post(p, b); on = false; return r; };
+  const r = await S.signIn('apple', f.deps);
+  assert.deepStrictEqual(r, { status: 'stale' });
+  assert.strictEqual(f.calls.put.length, 0);
+});
+
+test('leaving the screen before a refusal arrives shows no message on the new screen', async () => {
+  const f = fakes({ postError: Object.assign(new Error('Sign-in is for Southwest Division members.'), { status: 403 }) }); let on = true;
+  f.deps.isLive = () => on;
+  const post = f.deps.post;
+  f.deps.post = async (p, b) => { on = false; return post(p, b); };
+  assert.deepStrictEqual(await S.signIn('google', f.deps), { status: 'stale' });
+});
+
+test('staying on the screen still signs in when isLive is given', async () => {
+  const f = fakes(); f.deps.isLive = () => true;
+  assert.strictEqual((await S.signIn('apple', f.deps)).status, 'ok');
+});

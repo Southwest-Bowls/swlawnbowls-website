@@ -178,8 +178,8 @@
   }
 
   /* ---- The whole sign-in ----
-     deps: { plugin, config, platform, post(path, body), put(path, body, token), random? }
-     Resolves { status: 'ok', session, name } | { status: 'cancelled' } | { status: <kind>, message } */
+     deps: { plugin, config, platform, post(path, body), put(path, body, token), isLive()?, random? }
+     Resolves { status: 'ok', session, name } | { status: 'cancelled' } | { status: 'stale' } (screen was left) | { status: <kind>, message } */
   function signIn(provider, deps) {
     var plugin = deps.plugin, cfg = deps.config || {}, g = cfg.google || {};
     var raw, hashed;
@@ -190,7 +190,8 @@
       : { google: deps.platform === 'ios'
           ? { iOSClientId: g.iOSClientId, iOSServerClientId: g.webClientId, mode: 'online' }
           : { webClientId: g.webClientId, mode: 'online' } };
-    var relay = false, name = null;
+    var relay = false, name = null, stale = false;
+    var live = typeof deps.isLive === 'function' ? deps.isLive : function () { return true; };
     return Promise.resolve().then(function () {
       return plugin.initialize(init);
     }).then(function () {
@@ -198,6 +199,7 @@
       return plugin.login({ provider: provider, options: options });
     }).then(function (res) {
       var r = (res && res.result) || {};
+      if (!live()) { stale = true; return null; }   // the person left this screen while the sheet was open: ask Supabase for nothing
       if (!r.idToken) throw new Error('no token');
       var claims = decodeJwtPayload(r.idToken) || {};
       relay = isPrivateRelay(claims.email || (r.profile && r.profile.email));
@@ -205,6 +207,7 @@
       var access = provider === 'google' && r.accessToken && typeof r.accessToken === 'object' ? r.accessToken.token : undefined;
       return deps.post('/auth/v1/token?grant_type=id_token', idTokenBody(provider, r.idToken, raw, access));
     }).then(function (j) {
+      if (stale || !live()) return { status: 'stale' };   // left the screen while Supabase was answering: keep nothing
       if (!j || !j.access_token) return { status: 'error', message: classifyError(null).message };
       var session = { access: j.access_token, refresh: j.refresh_token, expires: Date.now() + (j.expires_in || 3600) * 1000 };
       // Keep the name if we got one. Failing to save it must never stop sign-in.
@@ -212,6 +215,7 @@
       return done();
       function done() { return { status: 'ok', session: session, name: name }; }
     }).catch(function (e) {
+      if (stale || !live()) return { status: 'stale' };
       var c = classifyError(e, { provider: provider, relay: relay });
       return c.kind === 'cancelled' ? { status: 'cancelled' } : { status: c.kind, message: c.message };
     });
