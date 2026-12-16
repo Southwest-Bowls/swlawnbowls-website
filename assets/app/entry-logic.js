@@ -10,7 +10,8 @@
    What is here: which positions a tournament needs, checking the form,
    plain words for each status and each server answer, the badge layout
    (what goes where, as a list of drawing steps that entry-badge.js paints),
-   and the tab-separated export for the director's sheet.
+   the tab-separated export for the director's sheet, and the pure parts of
+   picking players from the member list (no timers: entry.js does the waiting).
    ============================================================ */
 (function (root) {
   'use strict';
@@ -88,6 +89,95 @@
     if (data.green) body.green = data.green;
     return body;
   }
+
+  // ---------- picking players from the member list -------------------------
+  // The form searches the Southwest member list by name (migration 0023, public.app_member_search) so names are picked,
+  // not typed. Guests type a name and say so. All of this is plain and has no timers or page: entry.js does the waiting.
+  var SEARCH = { MIN: 2, MAX: 8, DELAY_MS: 250, LONGEST: 60 };
+  // What gets sent to the search: one line, single spaces, at most 60 characters.
+  function searchQuery(s) { return cleanText(s, SEARCH.LONGEST); }
+  // Search only once there are 2 letters, and never for the same words twice in a row.
+  function shouldSearch(s, lastSearched) {
+    var q = searchQuery(s);
+    return q.length >= SEARCH.MIN && q.toLowerCase() !== searchQuery(lastSearched).toLowerCase();
+  }
+  // The whole search state is ONE value, `wanted`: the normalized query (lower case, single spaces, at most 60 characters)
+  // that was most recently scheduled, started or answered. '' means nothing is wanted.
+  // On every keystroke call queryStep(text, wanted) and do what it says:
+  //   none      same words as `wanted` (a space or a capital changed): leave the timer, the request and the list alone
+  //   schedule  new words: cancel the timer AND the request in flight, set wanted = step.wanted, search after the pause
+  //   clear     under 2 letters: cancel everything, wanted = '', close the list
+  // A failed search sets wanted back to '' so the same words search again. An answer is used only if answerFits().
+  function normalizeQuery(s) { return searchQuery(s).toLowerCase(); }
+  function queryStep(text, wanted) {
+    var n = normalizeQuery(text);
+    if (n.length < SEARCH.MIN) return { action: 'clear', wanted: '' };
+    if (n === normalizeQuery(wanted)) return { action: 'none', wanted: n };
+    return { action: 'schedule', wanted: n };
+  }
+  function answerFits(asked, wanted) { var n = normalizeQuery(asked); return n.length >= SEARCH.MIN && n === normalizeQuery(wanted); }
+  // The answer is rows like { display_name }. Keep clean, different names (any case), at most 8; ignore anything else.
+  function mergeResults(rows, max) {
+    var out = [], seen = {}, cap = max || SEARCH.MAX;
+    (Array.isArray(rows) ? rows : []).forEach(function (r) {
+      var n = cleanText(typeof r === 'string' ? r : r && r.display_name, 100), k = n.toLowerCase();
+      if (n.length < 2 || seen[k] || out.length >= cap) return;
+      seen[k] = true; out.push(n);
+    });
+    return out;
+  }
+  // The list under a field: matches first, then always the way out for guests. typed = what is in the box.
+  // Each option: { kind: 'member' | 'typed', name, label }.
+  function pickerOptions(matches, typed) {
+    var out = (matches || []).map(function (n) { return { kind: 'member', name: n, label: n }; });
+    var t = cleanText(typed, 100);
+    if (t.length >= 2) out.push({ kind: 'typed', name: t, label: 'Not on the list? Use what I typed' });
+    return out;
+  }
+  // A player's slot is { name, source }: source is 'member' (picked from the list), 'typed' (a guest, or saved earlier),
+  // or '' (still being typed, not confirmed).
+  function pickMember(name) { return { name: cleanText(name, 100), source: 'member' }; }
+  function useTyped(text) {
+    var n = cleanText(text, 100);
+    return n.length >= 2 ? { name: n, source: 'typed' } : { name: '', source: '' };
+  }
+  function changeSlot() { return { name: '', source: '' }; }
+  function slotFromSaved(name) { var n = cleanText(name, 100); return n ? { name: n, source: 'typed' } : { name: '', source: '' }; }
+  // Before "Next": every position needs a confirmed name. Text left in the box that was neither picked nor confirmed gets a
+  // plain nudge, unless the search is not working (then typed names are fine). slots[i].text is what is in the box.
+  function checkSlots(slots, roles, searchDown) {
+    var errors = [];
+    roles.forEach(function (r, i) {
+      var s = slots[i] || {}, text = cleanText(s.text, 100);
+      if (s.source === 'member' || s.source === 'typed') { if (cleanText(s.name, 100).length >= 2) return; }
+      if (text.length >= 2) {
+        if (searchDown) return;
+        errors.push({ field: 'player-' + i, msg: 'For your ' + r + ', pick a name from the list, or tap “Not on the list? Use what I typed”.' });
+      } else errors.push({ field: 'player-' + i, msg: 'Enter the name of your ' + r + '.' });
+    });
+    return errors;
+  }
+  // The name that goes into the entry for one slot (the confirmed name, else, with the search down, the typed text).
+  function slotName(s, searchDown) {
+    s = s || {};
+    if ((s.source === 'member' || s.source === 'typed') && cleanText(s.name, 100)) return cleanText(s.name, 100);
+    return searchDown ? cleanText(s.text, 100) : '';
+  }
+  // Why a search failed. 'missing' = migration 0023 is not applied yet (stay quiet, typed names work);
+  // 'other' = network, sign-in, too many tries, server (say it plainly, typed names still work).
+  function searchFailureKind(err) {
+    var m = String((err && err.message) || ''), st = err && err.status;
+    return st === 404 || /could not find the function|PGRST202|app_member_search.*does not exist|schema cache/i.test(m) ? 'missing' : 'other';
+  }
+  // Out-of-order answers: each search takes a number; only the newest number's answer may change the screen.
+  function searchGate() {
+    var n = 0;
+    return { next: function () { return ++n; }, isCurrent: function (k) { return k === n; }, cancel: function () { n++; } };
+  }
+  var PICK_WORDS = {
+    searching: 'Searching…', none: 'No one on the list matches. You can use what you typed.',
+    down: 'We could not search the list just now. You can use what you typed.', hint: 'Type at least 2 letters of the name.'
+  };
 
   // ---------- plain words --------------------------------------------------
   var METHOD_WORDS = { paypal: 'PayPal', check: 'Check', cash: 'Cash' };
@@ -274,7 +364,10 @@
     validateTeam: validateTeam, payerOptions: payerOptions, buildCreateBody: buildCreateBody,
     methodLabel: methodLabel, statusInfo: statusInfo, apiMessage: apiMessage, parseReturn: parseReturn,
     badgeAvailable: badgeAvailable, badgeModel: badgeModel, badgeLayout: badgeLayout, wrapText: wrapText,
-    toTsv: toTsv, summarize: summarize, directorActions: directorActions
+    toTsv: toTsv, summarize: summarize, directorActions: directorActions,
+    SEARCH: SEARCH, PICK_WORDS: PICK_WORDS, searchQuery: searchQuery, shouldSearch: shouldSearch, normalizeQuery: normalizeQuery, queryStep: queryStep, answerFits: answerFits, mergeResults: mergeResults,
+    pickerOptions: pickerOptions, pickMember: pickMember, useTyped: useTyped, changeSlot: changeSlot, slotFromSaved: slotFromSaved,
+    checkSlots: checkSlots, slotName: slotName, searchFailureKind: searchFailureKind, searchGate: searchGate
   };
   if (typeof module !== 'undefined' && module.exports) module.exports = api;
   else root.SWDEntryLogic = api;

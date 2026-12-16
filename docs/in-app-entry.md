@@ -10,7 +10,7 @@ This builds on the earlier design in `docs/entries/` (read `00-decisions-2026-10
 
 1. Event page, button **Enter this tournament** (only for tournaments marked `inAppEntry`, and only when the switch is on).
 2. If signed out: **Sign in**, then straight back to the form.
-3. Step 1, **Your team**: team name, one name per position (Skip, Vice, Lead, as the tournament needs). A **This is me** button fills in the player's own name.
+3. Step 1, **Your team**: one name per position (Skip, Vice, Lead, as the tournament needs). Each name is picked by searching the member list (see **Picking players from the member list** below); guests can type. A **This is me** button fills in the player's own name.
 4. Step 2, **Paying**: who is paying for the team (a player from the list, or **Someone else**); which green, only when the tournament has two (**No preference**, **Green A**, **Green B**, in that order, worded the same); how to pay: **PayPal**, **check** (with the mailing address from the event) or **cash at the green**.
 5. Step 3, **Check your entry**, then **Enter now** or **Enter and go to PayPal**. A second tap does nothing.
 6. PayPal: the browser goes to PayPal's own approval page. We never see or type card details. After approving, PayPal sends the person to `/app/entries/<id>/paypal`, the app takes the payment, and shows **You are in** with the badge.
@@ -69,7 +69,8 @@ Deployed functions today: 10 (`agenda.pdf`, `check-capacity`, `events`, `health`
 4. **Switch on the screens.** In `assets/app/app.js` change `var ENTRY_ON = false;` to `var ENTRY_ON = true;`, and bump `VERSION` in `sw.js` so phones fetch the new file. (The test `in-app entry ships switched off` must then be changed too.)
 5. **Mark a tournament.** Add `"inAppEntry": true` to its entry in `events-data.json`.
 6. **Webhook.** In the PayPal developer dashboard, under the sandbox app, add a webhook to `<site address>/api/entries/webhook` for payment capture completed, refunded and reversed. Copy its id into `HUB_PAYPAL_WEBHOOK_ID`.
-7. **Privacy wording** (below) approved and published.
+7. **Privacy wording** (below, including the member-list sentence) approved and published.
+8. **Optional, for the member picker:** apply `member-platform/supabase/0023_member_search.sql` (see **Picking players from the member list**).
 
 **Going live with real money** is a further, separate step, and the code deliberately cannot do it today: `paypal.js` refuses to talk to PayPal unless `HUB_PAYPAL_ENV` is exactly `sandbox` (tests cover `live`, `production`, `Sandbox` and blank). To go live someone must create a live PayPal REST app for the Division's account, add the live base address behind an explicit, reviewed code change and update the guard tests, set live credentials and a live webhook id in Production only, and do a full dry run with Anne first (see `docs/entries/06-risks-and-test-plan.md`). Until then use the sandbox.
 
@@ -88,6 +89,23 @@ The privacy text in the app and on the website already differ (see project notes
 ## No team names
 
 Teams are not named in the app (Giulia, Dec 15). The form asks only for the players. The server stores the players' names in playing order as the label (`team_name` column, up to 60 characters) so lists and exports still have something to show; the team number comes from the draw. A typed team name is ignored. The badge shows the players, not a team name.
+
+## Picking players from the member list
+
+Giulia asked for this (Dec 15) so names are not misspelt. Each position is a search box. The player types at least 2 letters; after a quarter of a second the app asks the database for matching member names and shows up to 8 under the field. Tapping one fills the position and shows it with a small **Change** button. The last line of the list is always **Not on the list? Use what I typed**, so guests (other divisions, other countries) can type any name of 2 or more characters. **This is me** still fills the signed-in player's own profile name. Pressing **Next** with a name that was neither picked nor confirmed shows a plain nudge to pick one or tap **Not on the list**.
+
+How it works:
+
+- `member-platform/supabase/0023_member_search.sql` (NOT APPLIED) adds `public.app_member_search(p_q text)`. It returns display names only (never an id, email, phone, club or dues), at most 8, alphabetical, 2+ characters after trimming, never deleted members, case and accent insensitive, matching "first last" and "last first", with `%`, `_` and `\` treated as plain text. Signed-in people only (anon is refused, and a call with no signed-in person raises `not_allowed`). Abuse limit: more than 60 searches per person per minute are refused (`rate_limited`), counted in a small private table the app cannot read. The undo is at the bottom of the file.
+- The form calls it with `host.memberRpc('app_member_search', { p_q })`, waits 250 ms after typing stops, and ignores answers that arrive out of order. Ids are never sent. The entry server is unchanged: it still accepts any valid name text, which is what guests send.
+- **Before 0023 is applied, or if the call fails**, the form still works by typing. If the function is missing the form says nothing and offers only **Not on the list? Use what I typed**, and any typed name is accepted. For other failures (no connection, too many searches) it shows one plain line, "We could not search the list just now. You can use what you typed.", and typed names are accepted too.
+- The logic (cleaning the query, when to search, merging results, picked or typed, the checks before Next) is in `assets/app/entry-logic.js` and tested in `tests/in-app-entry-logic.test.js`. The SQL is tested on PGlite in `member-platform/tests/member-search.test.js` with a made-up members table.
+
+Privacy wording to add to the draft above (needs John and Linda's approval together with the rest of the privacy text; ask before publishing):
+
+> **Choosing players from the member list.** When you enter a team in the app you can search the Southwest Division member list by name. We show only names, at most eight at a time, and only to signed-in people.
+
+**Switch-on step:** apply `0023_member_search.sql` in the Supabase SQL Editor as one file (ask Giulia first; it is a change to the real database). Until then the picker shows no matches and the form works by typing. It can be applied before or after 0022.
 
 ## The badge
 
@@ -124,10 +142,11 @@ Fake money only. Use the sandbox app and a sandbox personal (buyer) test account
 ## Tests in this draft
 
 - `npm test` (root): `tests/in-app-entry-server.test.js` (create, order, capture, idempotency, cancel and failure, webhook, refunds never automatic), `tests/in-app-entry-router.test.js` (one function, three off switches, function count, sandbox guard, database request shapes, no secrets or emoji in the new files), `tests/in-app-entry-logic.test.js` (form rules, plain words, badge layout, tab-separated export, the off switch in `app.js`). All use fakes; none touch a network.
-- Row-level security: `member-platform/tests/in-app-entries-rls.test.js` runs the real SQL file on an in-memory Postgres (PGlite): `cd member-platform && npm install && npm test`.
+- Row-level security: `member-platform/tests/in-app-entries-rls.test.js` runs the real SQL file on an in-memory Postgres (PGlite): `cd member-platform && npm install && npm test`. The member search has its own file, `member-platform/tests/member-search.test.js`.
 
 ## What was not verified
 
+- The member picker: `app_member_search` has run only on PGlite with a made-up members table, never on Supabase and never against the real 1883 names. The screen was tried in desktop Chrome through the preview (typing, keyboard choice, tapping, guests, missing function, a failing call) but not on a real phone, at 390 px wide, with a screen reader, or in light mode. The accent folding covers common Latin letters only.
 - The SQL has run only on PGlite with stand-ins for Supabase's `auth` pieces and roles, never on Supabase itself. Check it in a scratch project first.
 - The database store (`createRestInAppStore`) and the sign-in check (`createSupabaseAuth`) were tested against fake responses only; never against Supabase. Row and column names are checked against the SQL by reading, not by running.
 - PayPal: only the existing client's request shapes against a fake. Not tested with PayPal's real sandbox: the approval link name (`payer-action`), the return address format, the `ORDER_NOT_APPROVED` and `ORDER_ALREADY_CAPTURED` answers, webhook signature checking and the `custom_id` on refund events. The webhook verifies the parsed body, as the earlier backend did; if PayPal's check fails on re-serialised bodies in the sandbox, the raw body needs to be passed through.
