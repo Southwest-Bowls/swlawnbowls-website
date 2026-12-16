@@ -2125,6 +2125,9 @@ dialog.dlg::backdrop { -webkit-backdrop-filter: blur(6px); backdrop-filter: blur
 .gbtn, .auth__back, .signin__top .circbtn, .cphoto__back { color: #fff; border-color: rgba(255,255,255,.5); }
 .gbtn .i, .auth__back .i, .signin__top .circbtn .i { stroke: #fff; }
 .back { padding-right: 14px; }
+/* The app draws under the iPhone's clock and notch (viewport-fit=cover, no content inset), and every header adds the safe-area
+   padding itself. The back button is the first thing on many screens and had none, so it hid under the status bar. */
+.view > .back:first-child { margin-top: calc(var(--s2) + var(--safe-t)); }
 
 /* Liquid glass for every pill/chip sitting on a photo */
 .pcard__cat, .pcard__status, .ehero__cat, .clcard__tag:not(.clcard__tag--open), .fcard__tag, .kcard__chip, .ccover__chip, .welcome__skip, .welcome__brand, .tcard__av + * .x {
