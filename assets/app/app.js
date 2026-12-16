@@ -516,7 +516,7 @@
   var EDIT_ON = false;
   // One "Director tools" home for tournament directors (their tournaments, and the tools for each). Set to true to switch it on.
   // The tools it links to keep their own switches above: a tool that is off is not shown. See docs/director-tools.md. OFF by default.
-  var DIRECTOR_ON = false;
+  var DIRECTOR_ON = true;   // TEST BRANCH ONLY: never merge this change
   function saved() { return SAVE_ON ? (store('saved') || []) : []; }
   function isSaved(id) { return saved().indexOf(id) >= 0; }
   // Followed clubs: kept on this phone only. Following never turns on
