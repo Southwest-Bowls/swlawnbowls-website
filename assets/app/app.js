@@ -4409,15 +4409,19 @@
   // Keyboard up = tab bar away. Without this the bar rides up above the keyboard and floats over the list. The class goes on <html>;
   // app.css hides the bar and frees the space it reserved. It is re-checked on focus, blur, the visible area changing, every new
   // screen and when the app comes back to the front, so it can never stay stuck.
-  var kbTimer = null;
+  var kbTimer = null, kbBase = window.innerHeight, kbWidth = window.innerWidth;
   function syncKeyboard(el) {
-    var open = Logic.keyboardOpen(Logic.describeElement(el === undefined ? document.activeElement : el), Logic.describeViewport(window));
+    var node = el === undefined ? document.activeElement : el, field = Logic.isTextField(Logic.describeElement(node));
+    if (window.innerWidth !== kbWidth) { kbWidth = window.innerWidth; kbBase = window.innerHeight; }   // turned the phone: measure again
+    else if (!field) kbBase = window.innerHeight;   // nothing focused: the window is at full height
+    var open = Logic.keyboardOpen(Logic.describeElement(node), Logic.describeViewport(window, kbBase));
     document.documentElement.classList.toggle('kb-open', open);
   }
   function syncKeyboardSoon() { clearTimeout(kbTimer); kbTimer = setTimeout(function () { syncKeyboard(); }, 60); }   // let focus settle first (field to field)
   document.addEventListener('focusin', function (ev) { syncKeyboard(ev.target); });
   document.addEventListener('focusout', syncKeyboardSoon);
   if (window.visualViewport) window.visualViewport.addEventListener('resize', syncKeyboardSoon);
+  window.addEventListener('resize', syncKeyboardSoon);
   window.addEventListener('pagehide', function () { document.documentElement.classList.remove('kb-open'); });
   document.addEventListener('visibilitychange', syncKeyboardSoon);
 
