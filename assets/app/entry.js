@@ -194,7 +194,7 @@
         }
         function draw() {
           var q = L.searchQuery(input.value), open = q.length >= L.SEARCH.MIN && !closed;
-          opts = open ? L.pickerOptions(matches, q) : [];
+          opts = open ? L.pickerOptions(matches, input.value) : [];   // the guest option keeps the whole typed name (up to 100); only the search text is cut to 60
           if (active >= opts.length) active = -1;
           list.hidden = !opts.length;
           list.innerHTML = opts.map(function (o, k) {
@@ -256,7 +256,9 @@
           if (data.payer === '') data.payer = String(i);
           input.value = ''; matches = []; searching = false; note = ''; last = ''; draw(); showChosen();
         });
-        draw();
+        // The form is rebuilt after an error or a Back: bring the matches for the text that is still in the box.
+        var q0 = L.searchQuery(input.value);
+        if (q0.length >= L.SEARCH.MIN && !data.players[i].source && !search.down) run(q0); else draw();
       }
 
       // Step 1: the players

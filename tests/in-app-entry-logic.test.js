@@ -397,3 +397,21 @@ test('the form still parses and the create body carries only names and positions
   assert.deepStrictEqual(b.players, [{ role: 'Skip', name: 'Test Person One' }, { role: 'Lead', name: 'Guest Person' }]);
   assert.ok(!JSON.stringify(b).match(/source|member|text/), 'how a name was chosen is not sent');
 });
+
+test('the guest option keeps the whole typed name (up to 100 characters), while the search text is cut to 60', () => {
+  const long = 'Test Person With A Very Long Name '.repeat(2).trim();   // over 60, under 100
+  assert.ok(long.length > 60 && long.length <= 100);
+  assert.strictEqual(L.searchQuery(long).length, 60);
+  const typed = L.pickerOptions([], long).filter((o) => o.kind === 'typed')[0];
+  assert.strictEqual(typed.name, long, 'nothing is cut off when the guest option is used');
+  assert.strictEqual(L.useTyped(typed.name).name, long);
+  const src = read('assets/app/entry.js');
+  assert.match(src, /L\.pickerOptions\(matches, input\.value\)/, 'the screen passes the box text, not the shortened search text');
+});
+
+test('after the form is rebuilt (an error, or Back) each box with unconfirmed text searches again', () => {
+  const src = read('assets/app/entry.js');
+  assert.match(src, /var q0 = L\.searchQuery\(input\.value\);\s*if \(q0\.length >= L\.SEARCH\.MIN && !data\.players\[i\]\.source && !search\.down\) run\(q0\); else draw\(\);/);
+  // a box that already holds a picked name does not search
+  assert.ok(L.checkSlots([{ name: 'Test Person One', source: 'member', text: 'Test Person One' }], ['Skip'], false).length === 0);
+});
