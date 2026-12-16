@@ -571,5 +571,10 @@
         }
       ]
     }
-  ]
+  ],
+  "functions": {
+    "api/entries/[action].js": {
+      "includeFiles": "events-data.json"
+    }
+  }
 }
