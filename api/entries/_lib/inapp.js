@@ -19,7 +19,7 @@
 import { ServiceError, valueToCents, createRateLimiter, ppCall, captureFromOrder, paypalIssues } from './service.js';
 import { normalizeEvent, parseDates } from './store.js';
 import { readFileSync } from 'node:fs';
-import { fileURLToPath } from 'node:url';
+import { join as pathJoin } from 'node:path';
 
 export { ServiceError };
 const METHODS = ['paypal', 'check', 'cash'];
@@ -28,7 +28,9 @@ const UUID_RE = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/
 const REF_ALPHABET = 'ABCDEFGHJKLMNPQRSTUVWXYZ23456789';   // no 0, 1, I or O: easy to read off a check
 
 // ---------- events ----------
-const DEFAULT_EVENTS_PATH = fileURLToPath(new URL('../../../events-data.json', import.meta.url));
+// Found from the folder the function runs in (the project root locally and in tests; vercel.json bundles the file with the
+// function). Not from import.meta.url: Vercel's build does not support it for these files.
+const DEFAULT_EVENTS_PATH = pathJoin(process.cwd(), 'events-data.json');
 
 // Events from events-data.json, normalized against the clock on every lookup (so "open" is never stale), plus the
 // in-app fields. An event takes in-app entries only when its data says `"inAppEntry": true`.

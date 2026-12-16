@@ -33,8 +33,8 @@ The code: `api/entries/_lib/wallet.js` (the pass, the zip, the signing, the link
 
 | Name | What it is |
 |---|---|
-| `WALLET_PASS_P12_BASE64` | the pass certificate with its key (a `.p12` file), as base64 text |
-| `WALLET_PASS_P12_PASSPHRASE` | the password you chose when you exported the `.p12` |
+| `WALLET_PASS_CERT_PEM_BASE64` | the pass certificate (public, a `.pem` file), as base64 text |
+| `WALLET_PASS_KEY_PEM_BASE64` | the pass certificate's private key (a SECRET, an unencrypted `.pem` file), as base64 text. Make this one a **Sensitive** variable in Vercel |
 | `WALLET_WWDR_PEM_BASE64` | Apple's public intermediate certificate (WWDR), as base64 text |
 | `WALLET_LINK_SECRET` | any long random string (40 or more characters); it signs the 10 minute links |
 | `WALLET_PASS_TYPE_ID` | optional; default `pass.org.swlawnbowls.app.entry` |
@@ -44,14 +44,14 @@ The two ids are public and are the defaults, so you normally set only the first 
 
 ### How to make the values (on your Mac, in Terminal)
 
-1. **The .p12.** In Keychain Access, find the certificate for the Pass Type ID `pass.org.swlawnbowls.app.entry` (it is named "Pass Type ID: pass.org.swlawnbowls.app.entry"), open the arrow so the private key shows, select both, right-click, Export, choose `.p12`, and set a password. If the certificate is not on this Mac, it has to be made again in the Apple developer account (Certificates, Identifiers & Profiles, Identifiers, Pass Type IDs) with a new signing request. Then copy it as text:
-   `base64 < pass.p12 | pbcopy`
-   and paste it into Vercel as `WALLET_PASS_P12_BASE64`. The password goes in `WALLET_PASS_P12_PASSPHRASE`.
-2. **Apple's WWDR certificate.** Download "Worldwide Developer Relations" (the current one that matches your pass certificate, G4 at the time of writing) from Apple's certificate authority page (apple.com/certificateauthority). It arrives as a `.cer` file. Either file type works:
-   `base64 < AppleWWDRCAG4.cer | pbcopy`
-   and paste it as `WALLET_WWDR_PEM_BASE64`. (If you prefer PEM first: `openssl x509 -inform der -in AppleWWDRCAG4.cer -out wwdr.pem`, then `base64 < wwdr.pem | pbcopy`.)
-3. **The link secret.** Any long random text, for example the output of `openssl rand -hex 32 | pbcopy`. Paste it as `WALLET_LINK_SECRET`.
-4. Delete the `.p12` and `.cer` copies in Downloads when you are done (keep one safe copy of the `.p12` and its password in your password manager).
+The files live in `/Users/giuliagallo/Developer/sw-bowls-app/assets-private/wallet/` with these exact names: `wallet-pass-private-key.pem` (the private key), `pass-cert.pem` (the pass certificate) and `wwdr.pem` (Apple's intermediate certificate). Nothing reads them except you. Each one is copied as text with `base64`:
+
+1. **The private key** (the secret one): `base64 < wallet-pass-private-key.pem | pbcopy`, then paste into Vercel as `WALLET_PASS_KEY_PEM_BASE64` and tick **Sensitive**.
+2. **The pass certificate:** `base64 < pass-cert.pem | pbcopy`, then paste as `WALLET_PASS_CERT_PEM_BASE64`.
+3. **Apple's intermediate certificate:** `base64 < wwdr.pem | pbcopy`, then paste as `WALLET_WWDR_PEM_BASE64`. (If you only have Apple's `.cer` file, `base64 < AppleWWDRCAG4.cer | pbcopy` also works.)
+4. **The link secret.** Any long random text, for example the output of `openssl rand -hex 32 | pbcopy`. Paste it as `WALLET_LINK_SECRET`.
+5. The key and the certificate must belong together (the certificate was made from a signing request created with that key). If they do not match, the wallet answers "not working right now" and nothing else is affected.
+6. Keep the key file somewhere safe and private (the `assets-private` folder is not in the repository). Do not email it or paste it into chat.
 
 Set them on a **Preview** deployment first, then Production when it works.
 
@@ -79,7 +79,7 @@ In the store app, the code opens the address in a Capacitor Browser tab if that 
 
 ## Certificate expiry: REMINDER
 
-The Pass Type ID signing certificate **expires on January 15, 2028**. Put a reminder in your calendar for **December 15, 2027**: make a new certificate in the Apple developer account for the same Pass Type ID, export a new `.p12`, replace `WALLET_PASS_P12_BASE64` (and the passphrase if it changed) in Vercel, and try one pass. Passes already in people's wallets keep working after the certificate expires; only new passes cannot be made. The WWDR certificate also has an end date; check it when you renew.
+The Pass Type ID signing certificate **expires on January 15, 2028**. Put a reminder in your calendar for **December 15, 2027**: make a new certificate in the Apple developer account for the same Pass Type ID, save the new certificate as `pass-cert.pem` (the key stays the same if you reuse the same signing request, otherwise save the new key too), replace `WALLET_PASS_CERT_PEM_BASE64` (and `WALLET_PASS_KEY_PEM_BASE64` if the key changed) in Vercel, and try one pass. Passes already in people's wallets keep working after the certificate expires; only new passes cannot be made. The WWDR certificate also has an end date; check it when you renew.
 
 ## What remains
 
@@ -94,4 +94,4 @@ The Pass Type ID signing certificate **expires on January 15, 2028**. Put a remi
 - Never added to a real iPhone or Wallet, because the real certificate is not in Vercel (and is never seen by the code in this repository). What was checked: the zip opens (`unzip -t`), the manifest hashes match, and the signature verifies with OpenSSL and in the tests, using a throwaway certificate made on the spot.
 - Whether Apple accepts the layout, the colours and the images on a real device.
 - Whether Vercel packs the six small pictures from `assets/wallet/` with the function (the code reads them the same way it reads `events-data.json`). Check on the first Preview: if the pass answers "Apple Wallet is not working right now", look at the function log for a missing file.
-- A `.p12` that is old-style (3DES, from Keychain Access) and one that is new-style (AES, from OpenSSL 3) were both opened in a scratch check.
+- The signing was checked with a PEM key and certificate made on the spot (a scratch `.pkpass` verified with OpenSSL before the change to PEM files; the tests now cover it with a throwaway PEM pair).

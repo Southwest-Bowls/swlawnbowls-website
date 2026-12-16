@@ -1,6 +1,6 @@
 // Apple Wallet pass: pass.json, signed download links, the two routes, the signing, the switch and the screen guard.
 // Everything is made up in memory: the certificate below is a THROWAWAY made inside this test (never read from disk, never
-// written to the repository), and no real key, certificate or passphrase is ever used. No network. Run with `npm test`.
+// written to the repository), and no real key or certificate is ever used. No network. Run with `npm test`.
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import crypto from 'node:crypto';
@@ -51,13 +51,11 @@ function makeThrowawayCredentials() {
   const ca = mk(), leaf = mk();
   const wwdrCert = cert('Throwaway Test CA', 'Throwaway Test CA', ca.pub, ca.key, '01');
   const passCert = cert('Throwaway Pass Certificate', 'Throwaway Test CA', leaf.pub, ca.key, '02');
-  const pass = 'throwaway-test-passphrase';
-  const p12 = forge.asn1.toDer(forge.pkcs12.toPkcs12Asn1(leaf.key, [passCert, wwdrCert], pass, { algorithm: '3des' })).getBytes();
   return {
     passCert, wwdrCert, leafPub: leaf.pub,
     env: {
-      WALLET_PASS_P12_BASE64: Buffer.from(p12, 'binary').toString('base64'),
-      WALLET_PASS_P12_PASSPHRASE: pass,
+      WALLET_PASS_CERT_PEM_BASE64: Buffer.from(forge.pki.certificateToPem(passCert)).toString('base64'),
+      WALLET_PASS_KEY_PEM_BASE64: Buffer.from(forge.pki.privateKeyToPem(leaf.key)).toString('base64'),
       WALLET_WWDR_PEM_BASE64: Buffer.from(forge.pki.certificateToPem(wwdrCert)).toString('base64'),
       WALLET_LINK_SECRET: 'throwaway-link-secret-for-tests-only-0123456789',
     },
@@ -409,10 +407,10 @@ test('pass: a broken certificate answers a plain page with no details', async ()
   const o = mkOverrides();
   const entry = await entryWith(o);
   const q = await goodLink(o, entry);
-  const env = { ...ENV_ON, WALLET_PASS_P12_BASE64: Buffer.from('this is not a p12').toString('base64') };
+  const env = { ...ENV_ON, WALLET_PASS_KEY_PEM_BASE64: Buffer.from('this is not a key').toString('base64') };
   const r = await call('pass', { method: 'GET', query: q, env, overrides: o });
   assert.equal(r.code, 503);
-  assert.ok(!/p12|forge|asn1|certificate/i.test(r.body));
+  assert.ok(!/pem|forge|asn1|certificate|key/i.test(r.body));
   resetWalletCacheForTests();
 });
 
@@ -435,7 +433,7 @@ test('the router lists the two wallet actions and still counts as ONE function f
 // ================================================================ signing
 test('the .pkpass is a zip with pass.json, manifest.json, signature and the images; the hashes match and the signature verifies', () => {
   resetWalletCacheForTests();
-  const credentials = loadCredentials({ p12: WALLET_ENV.WALLET_PASS_P12_BASE64, passphrase: WALLET_ENV.WALLET_PASS_P12_PASSPHRASE, wwdr: WALLET_ENV.WALLET_WWDR_PEM_BASE64 });
+  const credentials = loadCredentials({ cert: WALLET_ENV.WALLET_PASS_CERT_PEM_BASE64, key: WALLET_ENV.WALLET_PASS_KEY_PEM_BASE64, wwdr: WALLET_ENV.WALLET_WWDR_PEM_BASE64 });
   const zip = buildPkpass({ passJson: buildPassJson({ entry: ENTRY, event: EVENT }), credentials });
   assert.equal(zip.readUInt32LE(0), 0x04034b50, 'starts like a zip file');
   const files = unzip(zip);
@@ -481,7 +479,9 @@ test('the signing code reads certificates only from the WALLET_* settings and wr
   assert.doesNotMatch(src, /writeFile|appendFile|unlink|rmSync|createWriteStream/);
   assert.doesNotMatch(src, /-----BEGIN [A-Z ]*PRIVATE KEY-----/);
   assert.doesNotMatch(src, /console\./, 'nothing is logged');
-  for (const name of ['WALLET_PASS_P12_BASE64', 'WALLET_PASS_P12_PASSPHRASE', 'WALLET_WWDR_PEM_BASE64', 'WALLET_PASS_TYPE_ID', 'WALLET_TEAM_ID', 'WALLET_LINK_SECRET']) assert.match(src, new RegExp(name));
+  assert.doesNotMatch(src, /p12|pkcs12|passphrase|password|pbkdf|scrypt/i, 'no .p12 and no password-like input anywhere');
+  assert.doesNotMatch(src, /createHash\('(?!sha1')/, 'the only hash is the SHA-1 of the pass files that Apple requires');
+  for (const name of ['WALLET_PASS_CERT_PEM_BASE64', 'WALLET_PASS_KEY_PEM_BASE64', 'WALLET_WWDR_PEM_BASE64', 'WALLET_PASS_TYPE_ID', 'WALLET_TEAM_ID', 'WALLET_LINK_SECRET']) assert.match(src, new RegExp(name));
   const repo = fs.readdirSync(path.join(ROOT, 'assets', 'wallet'));
   assert.ok(repo.every((f) => /\.png$/.test(f)), 'assets/wallet holds only pictures');
 });

@@ -4,12 +4,15 @@
 // "not set up" and nothing else in the entry function is affected. See docs/wallet-pass.md.
 //
 // Settings (names only; the values are secrets that Giulia puts into Vercel herself, never into git):
-//   WALLET_PASS_P12_BASE64      the signing certificate and its private key (.p12 file), as base64 text
-//   WALLET_PASS_P12_PASSPHRASE  the password of that .p12 file
+//   WALLET_PASS_CERT_PEM_BASE64 the pass certificate (public, a .pem file), as base64 text
+//   WALLET_PASS_KEY_PEM_BASE64  its private key (a SECRET, an unencrypted .pem file), as base64 text; use a Sensitive variable
 //   WALLET_WWDR_PEM_BASE64      Apple's public intermediate certificate (WWDR), as base64 text (PEM or DER both work)
 //   WALLET_LINK_SECRET          any long random string; signs the 10 minute download links
 //   WALLET_PASS_TYPE_ID         optional, default pass.org.swlawnbowls.app.entry (public)
 //   WALLET_TEAM_ID              optional, default M2U3QLS444 (public)
+//
+// The key and the certificate come as two plain PEM files (no bundled file, no secret word), so nothing here ever
+// derives a key from anything.
 //
 // Why node-forge and not passkit-generator: a .pkpass is only a zip of pass.json, images, manifest.json (SHA-1 of each
 // file) and a detached PKCS#7 signature. passkit-generator does exactly that but also pulls in joi (about 1.9 MB) and
@@ -42,13 +45,13 @@ const clean = (s, max) => String(s ?? '').replace(/[\u0000-\u001f\u007f]/g, ' ')
 // Returns { on: true, ...settings } only when every secret is present; otherwise { on: false }.
 export function walletConfig(env = process.env) {
   const get = (k) => String(env[k] ?? '').trim();
-  const p12 = get('WALLET_PASS_P12_BASE64');
-  const passphrase = String(env.WALLET_PASS_P12_PASSPHRASE ?? '');
+  const cert = get('WALLET_PASS_CERT_PEM_BASE64');
+  const key = get('WALLET_PASS_KEY_PEM_BASE64');
   const wwdr = get('WALLET_WWDR_PEM_BASE64');
   const linkSecret = get('WALLET_LINK_SECRET');
-  if (!p12 || !passphrase || !wwdr || !linkSecret) return { on: false };
+  if (!cert || !key || !wwdr || !linkSecret) return { on: false };
   return {
-    on: true, p12, passphrase, wwdr, linkSecret,
+    on: true, cert, key, wwdr, linkSecret,
     passTypeId: get('WALLET_PASS_TYPE_ID') || DEFAULT_PASS_TYPE_ID,
     teamId: get('WALLET_TEAM_ID') || DEFAULT_TEAM_ID,
   };
@@ -201,24 +204,19 @@ function certFromBytes(bytes) {
   return forge.pki.certificateFromAsn1(forge.asn1.fromDer(forge.util.createBuffer(binary(bytes))));
 }
 
-// Reads the key and certificate out of the .p12 and Apple's WWDR certificate. Cached per setting values, because opening
-// a .p12 is slow and the same few settings are used for every pass.
+// Reads the private key and the pass certificate (PEM, from the settings) and Apple's WWDR certificate. Kept in memory while
+// the settings stay the same, because the same few settings are used for every pass. Nothing is hashed or written anywhere.
 let credCache = null;
-export function loadCredentials({ p12, passphrase, wwdr }) {
-  const k = crypto.createHash('sha256').update(`${p12}\n${passphrase}\n${wwdr}`).digest('hex');
-  if (credCache && credCache.k === k) return credCache.v;
-  const der = forge.asn1.fromDer(forge.util.createBuffer(binary(Buffer.from(p12, 'base64'))));
-  const store = forge.pkcs12.pkcs12FromAsn1(der, false, passphrase);
-  const keyBag = [forge.pki.oids.pkcs8ShroudedKeyBag, forge.pki.oids.keyBag]
-    .map((t) => (store.getBags({ bagType: t })[t] || [])[0]).find(Boolean);
-  const certs = (store.getBags({ bagType: forge.pki.oids.certBag })[forge.pki.oids.certBag] || []).map((b) => b.cert).filter(Boolean);
-  if (!keyBag || !keyBag.key) throw new Error('no key in the p12');
-  const key = keyBag.key;
-  // The p12 can hold several certificates (Keychain adds the chain); ours is the one that matches the key.
-  const cert = certs.find((c) => c.publicKey && c.publicKey.n && key.n && c.publicKey.n.compareTo(key.n) === 0);
-  if (!cert) throw new Error('no matching certificate in the p12');
-  const v = { key, cert, wwdr: certFromBytes(Buffer.from(wwdr, 'base64')) };
-  credCache = { k, v };
+export function loadCredentials({ cert, key, wwdr }) {
+  if (credCache && credCache.cert === cert && credCache.key === key && credCache.wwdr === wwdr) return credCache.v;
+  const certPem = Buffer.from(cert, 'base64').toString('utf8');
+  const keyPem = Buffer.from(key, 'base64').toString('utf8');
+  const privateKey = forge.pki.privateKeyFromPem(keyPem);
+  const certificate = forge.pki.certificateFromPem(certPem);
+  // The certificate must belong to the key.
+  if (!certificate.publicKey || !certificate.publicKey.n || !privateKey.n || certificate.publicKey.n.compareTo(privateKey.n) !== 0) throw new Error('key and certificate do not match');
+  const v = { key: privateKey, cert: certificate, wwdr: certFromBytes(Buffer.from(wwdr, 'base64')) };
+  credCache = { cert, key, wwdr, v };
   return v;
 }
 export function resetWalletCacheForTests() { credCache = null; }

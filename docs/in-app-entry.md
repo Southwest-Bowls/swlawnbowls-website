@@ -10,7 +10,7 @@ This builds on the earlier design in `docs/entries/` (read `00-decisions-2026-10
 
 1. Event page, button **Enter this tournament** (only for tournaments marked `inAppEntry`, and only when the switch is on).
 2. If signed out: **Sign in**, then straight back to the form.
-3. Step 1, **Your team**: one name per position (Skip, Vice, Lead, as the tournament needs). Each name is picked by searching the member list (see **Picking players from the member list** below); guests can type. A **This is me** button fills in the player's own name.
+3. Step 1, **Your team**: one name per position (Skip, Vice, Lead, as the tournament needs). Each name is picked by searching the member list (see **Picking players from the member list** below); guests can type. A small **This is me** button on the position's row fills in the player's own name; once one position is marked, a **You** tag shows there and the other buttons go away. If a PayPal payment was approved but never taken (for example PayPal's page was opened in another browser), the entry screen has **I have paid on PayPal: check now**, which takes the payment for the order PayPal already approved.
 4. Step 2, **Paying**: who is paying for the team (a player from the list, or **Someone else**); which green, only when the tournament has two (**No preference**, **Green A**, **Green B**, in that order, worded the same); how to pay: **PayPal**, **check** (with the mailing address from the event) or **cash at the green**.
 5. Step 3, **Check your entry**, then **Enter now** or **Enter and go to PayPal**. A second tap does nothing.
 6. PayPal: the browser goes to PayPal's own approval page. We never see or type card details. After approving, PayPal sends the person to `/app/entries/<id>/paypal`, the app takes the payment, and shows **You are in** with the badge.
@@ -65,7 +65,7 @@ Deployed functions today: 10 (`agenda.pdf`, `check-capacity`, `events`, `health`
    - `SUPABASE_URL`, `SUPABASE_SERVICE_ROLE_KEY` (server only), `SUPABASE_ANON_KEY` (the public key, used only to check who is signed in)
    - `HUB_PAYPAL_ENV` = `sandbox`, `HUB_PAYPAL_CLIENT_ID`, `HUB_PAYPAL_CLIENT_SECRET`, `HUB_PAYPAL_WEBHOOK_ID`
    - `ENTRIES_PUBLIC_URL` (optional; defaults to the website's Vercel address, which is where PayPal sends people back)
-3. **Let the function deploy.** In `.vercelignore`, delete the line `/api/entries/` (and its two comment lines above it). Then there are 11 functions.
+3. **Let the function deploy.** In `.vercelignore`, delete the line `/api/entries/` (and its two comment lines above it). Then there are 11 functions. In the same change add to `vercel.json`: `"functions": { "api/entries/[action].js": { "includeFiles": "events-data.json" } }` so the tournament list ships with the function (it must NOT be there while the function is excluded: that fails the deploy).
 4. **Switch on the screens.** In `assets/app/app.js` change `var ENTRY_ON = false;` to `var ENTRY_ON = true;`, and bump `VERSION` in `sw.js` so phones fetch the new file. (The test `in-app entry ships switched off` must then be changed too.)
 5. **Mark a tournament.** Add `"inAppEntry": true` to its entry in `events-data.json`.
 6. **Webhook.** In the PayPal developer dashboard, under the sandbox app, add a webhook to `<site address>/api/entries/webhook` for payment capture completed, refunded and reversed. Copy its id into `HUB_PAYPAL_WEBHOOK_ID`.

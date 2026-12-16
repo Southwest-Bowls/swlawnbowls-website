@@ -67,3 +67,27 @@
 .btn--wallet { background: #000; color: #fff; border-radius: 999px; box-shadow: 0 0 0 1px rgba(255, 255, 255, .5); }
 .btn--wallet .i { width: 1.25em; height: 1.25em; }
 .btn--wallet:disabled { opacity: .6; }
+
+/* Short instruction lines: 16px or more, kept to about a dozen words */
+.en-help { margin: var(--s2) 0 0; font-size: var(--fs-md); line-height: 1.4; color: var(--text-2); max-width: 32ch; }
+.en-pick__guest { margin: var(--s2) 0 0; }
+.en-pick__guest[hidden], .en-me[hidden], .en-you[hidden] { display: none; }
+
+/* A position's name row: the position on the left, "This is me" (or the "You" tag) on the right */
+.en-pick__head { display: flex; align-items: center; justify-content: space-between; gap: var(--s3); min-height: 44px; }
+.en-pick__role { font-weight: 650; color: var(--heading); }
+.en-me { min-height: 44px; padding: 0 var(--s2); border: 0; background: none; cursor: pointer; font: inherit; font-size: var(--fs-md); font-weight: 600; color: var(--link); text-decoration: underline; text-underline-offset: 3px; }
+.en-me:focus-visible { outline: 3px solid var(--focus); outline-offset: 2px; border-radius: 8px; }
+.en-you { display: inline-flex; align-items: center; min-height: 32px; padding: 0 var(--s3); border-radius: var(--r-pill); background: var(--subtle); color: var(--heading); font-size: var(--fs-md); font-weight: 600; }
+
+/* Chosen options (who pays, which green, how to pay) are green with a tick, never red: red reads as an error.
+   Light: Lawn Green on white (about 8:1). Dark: a light green on the dark surface (about 8:1). The tick means it never relies on colour alone. */
+.en-opts { --en-ok: var(--lawn-green, #066738); --en-ok-tint: #e3f3ea; --en-ok-ink: #ffffff; }
+:root[data-theme="dark"] .en-opts { --en-ok: #6fdc8c; --en-ok-tint: #17382a; --en-ok-ink: #0b2a18; }
+@media (prefers-color-scheme: dark) { :root:not([data-theme="light"]) .en-opts { --en-ok: #6fdc8c; --en-ok-tint: #17382a; --en-ok-ink: #0b2a18; } }
+.en-opts .payopt input:checked + .payopt__box { border-color: var(--en-ok); background: var(--en-ok-tint); }
+.en-opts .payopt input:checked + .payopt__box .payopt__tick { background: var(--en-ok); border-color: var(--en-ok); color: var(--en-ok-ink); }
+.en-opts .payopt input:focus-visible + .payopt__box { outline: 3px solid var(--focus); outline-offset: 2px; }
+
+/* The last card on these screens is never under the tab bar (the tab bar hides while a keyboard is up, see app.css) */
+.view--entry { padding-bottom: calc(var(--tabbar-h) + var(--safe-b) + var(--s8)); }

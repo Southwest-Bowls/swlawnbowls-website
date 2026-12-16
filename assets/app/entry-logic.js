@@ -179,6 +179,24 @@
     down: 'We could not search the list just now. You can use what you typed.', hint: 'Type at least 2 letters of the name.'
   };
 
+  // One short line for the team step, a separate guest hint, and the line under the Paying heading (each is under 12 words).
+  var STEP_WORDS = {
+    team: 'Tap a position, type two letters, then tap the right name.',
+    guest: 'Not on the list? Use what I typed.',
+    choose: 'Choose one option in each group below.'
+  };
+  // The little control at the right of a position's name row.
+  // me = the position marked as the signed-in person (-1 when none), i = this position.
+  // 'button' (This is me) only while nobody is marked; 'tag' (You) on the marked position; 'none' everywhere else.
+  function meRow(me, i, hasProfileName) {
+    if (!hasProfileName) return 'none';
+    if (me === i) return 'tag';
+    return typeof me === 'number' && me >= 0 ? 'none' : 'button';
+  }
+  function meLabel(role) { return 'This is me. Add yourself as ' + cleanText(role, 40); }
+  // The guest hint shows while the search box has focus and no list is open, and stays after a search found nobody or failed.
+  function guestHintShown(focused, optionCount, note) { return note === 'none' || note === 'down' || (!!focused && !optionCount); }
+
   // ---------- plain words --------------------------------------------------
   var METHOD_WORDS = { paypal: 'PayPal', check: 'Check', cash: 'Cash' };
   function methodLabel(m) { return METHOD_WORDS[m] || ''; }
@@ -230,6 +248,36 @@
     var q = new URLSearchParams(String(search || '').replace(/^\?/, ''));
     var r = q.get('r'), token = q.get('token') || '';
     return { kind: r === 'ok' ? 'ok' : r === 'cancel' ? 'cancel' : 'unknown', orderId: /^[A-Za-z0-9_-]{6,64}$/.test(token) ? token : '' };
+  }
+
+  // ---------- "I have paid on PayPal: check now" -----------------------------
+  // For an entry that is still pending, was started with PayPal, and has a PayPal order. (The person may have approved the payment
+  // in the phone's browser, which could not take the payment for them.) Not for paid, received or refunded entries, nor check or cash,
+  // nor an entry the director is already checking (a payment is already there).
+  var ORDER_ID = /^[A-Za-z0-9_-]{6,64}$/;
+  function canCheckPayPal(entry) {
+    return !!entry && entry.status === 'pending' && entry.method === 'paypal' && !entry.needsReview && ORDER_ID.test(String(entry.paypalOrderId || ''));
+  }
+  // What to send to the capture call, or null when there must be no call (never without an order id).
+  function captureArgs(entry) { return canCheckPayPal(entry) ? { entryId: entry.id, orderId: entry.paypalOrderId } : null; }
+  var CHECK_WORDS = {
+    working: 'Checking with PayPal. Please wait.',
+    waiting: 'PayPal has not told us yet. Your entry is saved. You do not need to pay again. Please try again in a minute.',
+    notFinished: 'PayPal says the payment was not finished. Tap Pay with PayPal to finish it.'
+  };
+  // Every answer the PayPal return screen knows, in one place. Give it the capture answer ({ status }) or the error it threw.
+  // kind: paid (show Paid and the badge), review (the director checks it), wait (try again later), notFinished, error.
+  function checkOutcome(answer, error) {
+    if (error) {
+      var code = error.code || error.error || '';
+      if (code === 'not_approved') return { kind: 'notFinished', text: CHECK_WORDS.notFinished };
+      if (code === 'already_paid') return { kind: 'paid', text: '' };
+      return { kind: 'error', text: apiMessage(code, error.status === 401 ? apiMessage('sign_in_needed') : '') };
+    }
+    var st = answer && answer.status;
+    if (st === 'paid') return { kind: 'paid', text: '' };
+    if (st === 'review') return { kind: 'review', text: '' };
+    return { kind: 'wait', text: CHECK_WORDS.waiting };
   }
 
   // ---------- the badge ----------------------------------------------------
@@ -384,11 +432,11 @@
     rolesFor: rolesFor, canEnterInApp: canEnterInApp, greensFor: greensFor,
     cleanText: cleanText, money: money, isUuid: isUuid, slug: slug, isPayPalUrl: isPayPalUrl,
     validateTeam: validateTeam, payerOptions: payerOptions, buildCreateBody: buildCreateBody,
-    methodLabel: methodLabel, statusInfo: statusInfo, apiMessage: apiMessage, parseReturn: parseReturn,
+    methodLabel: methodLabel, statusInfo: statusInfo, canCheckPayPal: canCheckPayPal, captureArgs: captureArgs, checkOutcome: checkOutcome, CHECK_WORDS: CHECK_WORDS, apiMessage: apiMessage, parseReturn: parseReturn,
     walletSupported: walletSupported, walletButtonShown: walletButtonShown, isPassUrl: isPassUrl,
     badgeAvailable: badgeAvailable, badgeModel: badgeModel, badgeLayout: badgeLayout, wrapText: wrapText,
     toTsv: toTsv, summarize: summarize, directorActions: directorActions,
-    SEARCH: SEARCH, PICK_WORDS: PICK_WORDS, searchQuery: searchQuery, shouldSearch: shouldSearch, normalizeQuery: normalizeQuery, queryStep: queryStep, answerFits: answerFits, mergeResults: mergeResults,
+    SEARCH: SEARCH, PICK_WORDS: PICK_WORDS, STEP_WORDS: STEP_WORDS, meRow: meRow, meLabel: meLabel, guestHintShown: guestHintShown, searchQuery: searchQuery, shouldSearch: shouldSearch, normalizeQuery: normalizeQuery, queryStep: queryStep, answerFits: answerFits, mergeResults: mergeResults,
     pickerOptions: pickerOptions, pickMember: pickMember, useTyped: useTyped, changeSlot: changeSlot, slotFromSaved: slotFromSaved,
     checkSlots: checkSlots, slotName: slotName, searchFailureKind: searchFailureKind, searchGate: searchGate
   };

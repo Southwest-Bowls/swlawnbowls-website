@@ -1573,7 +1573,7 @@
       html += '<div class="esheet"><div class="esheet__grab" aria-hidden="true"></div><div class="segmented segmented--cat ' + catClass(x) + '" role="tablist" aria-label="Event sections">' + tabs.map(function (t) {
         return '<button type="button" role="tab" id="tab-' + t[0] + '" aria-controls="panel" aria-selected="' + (t[0] === tab) + '" tabindex="' + (t[0] === tab ? 0 : -1) + '" data-tab="' + t[0] + '">' + t[1] + '</button>';
       }).join('') + '</div><div id="panel" role="tabpanel" tabindex="-1"></div></div>' +
-        (primaryBar ? '<div class="actionbar" id="abar">' + primaryBar + '</div>' : '');
+        (primaryBar ? '<div class="enterbar" id="abar">' + primaryBar + '</div>' : '');   // an ordinary button at the end of the page: never fixed or sticky
       view.innerHTML = html;
       view.querySelectorAll('img[data-hide-on-error]').forEach(function (img) { img.addEventListener('error', function () { img.parentNode.hidden = true; }); });
       directorRow(root, x.id);
@@ -4144,6 +4144,7 @@
       if (a.getAttribute('data-tab') === route[2]) a.setAttribute('aria-current', 'page'); else a.removeAttribute('aria-current');
     });
     var token = ++renderToken, cameVia = navDir;
+    document.documentElement.classList.remove('kb-open');   // a new screen starts with the tab bar showing
     var fresh = view.cloneNode(false);           // drop listeners left by the last screen
     view.parentNode.replaceChild(fresh, view); view = fresh;
     view.innerHTML = loading();
@@ -4186,6 +4187,7 @@
         if (hit) view.insertAdjacentHTML('afterbegin', backLink(location.pathname, hit[1]));
       })();
       setupNavTitle(); blurUp(view); segReveal(view);
+      syncKeyboard();   // the field that had focus may be gone with the old screen
     });
   }
 
@@ -4407,6 +4409,25 @@
   document.addEventListener('click', function (ev) {
     if (ev.target.closest('[data-follow], [data-save], .tabbar a, .segmented button, .cchip, .wday')) haptic();
   }, true);
+
+  // Keyboard up = tab bar away. Without this the bar rides up above the keyboard and floats over the list. The class goes on <html>;
+  // app.css hides the bar and frees the space it reserved. It is re-checked on focus, blur, the visible area changing, every new
+  // screen and when the app comes back to the front, so it can never stay stuck.
+  var kbTimer = null, kbBase = window.innerHeight, kbWidth = window.innerWidth;
+  function syncKeyboard(el) {
+    var node = el === undefined ? document.activeElement : el, field = Logic.isTextField(Logic.describeElement(node));
+    if (window.innerWidth !== kbWidth) { kbWidth = window.innerWidth; kbBase = window.innerHeight; }   // turned the phone: measure again
+    else if (!field) kbBase = window.innerHeight;   // nothing focused: the window is at full height
+    var open = Logic.keyboardOpen(Logic.describeElement(node), Logic.describeViewport(window, kbBase));
+    document.documentElement.classList.toggle('kb-open', open);
+  }
+  function syncKeyboardSoon() { clearTimeout(kbTimer); kbTimer = setTimeout(function () { syncKeyboard(); }, 60); }   // let focus settle first (field to field)
+  document.addEventListener('focusin', function (ev) { syncKeyboard(ev.target); });
+  document.addEventListener('focusout', syncKeyboardSoon);
+  if (window.visualViewport) window.visualViewport.addEventListener('resize', syncKeyboardSoon);
+  window.addEventListener('resize', syncKeyboardSoon);
+  window.addEventListener('pagehide', function () { document.documentElement.classList.remove('kb-open'); });
+  document.addEventListener('visibilitychange', syncKeyboardSoon);
 
   // Collapsing title: when the screen's big heading scrolls away, a small frosted bar carries it
   var navbar = document.createElement('div'); navbar.className = 'navtitle'; navbar.setAttribute('aria-hidden', 'true'); navbar.innerHTML = '<span></span>'; document.body.appendChild(navbar);
@@ -5251,7 +5272,7 @@
 
   function welcome() {
     if (store('welcomed')) return;
-    if (/^\/app\/(privacy|terms|signin)/.test(location.pathname)) return;   // never cover a page someone opened on purpose
+    if (Logic.skipWelcome(location.pathname, store('afterSignIn'))) return;   // never cover a page someone opened on purpose, or the PayPal return address
     var SCENES = [
       { k: 'details', h: 'Every tournament detail, one tap away', s: 'Dates, fees, deadlines and flyers for the whole Southwest Division.' },
       { k: 'results', h: 'Results and champions, always at hand', s: 'Podiums, standings and winners from every tournament.' },
