@@ -104,14 +104,14 @@ test('with the switch on: unknown actions are 404, wrong methods 405, no sign-in
 test('create then order through the router, signed in', async () => {
   const o = overrides();
   const auth = { authorization: `Bearer ${TOKEN}` };
-  const c = await call('create', { headers: auth, overrides: o, body: { eventId: 'test-triples-2027', teamName: 'Router Team', players, payerIndex: 1, method: 'paypal' } });
+  const c = await call('create', { headers: auth, overrides: o, body: { eventId: 'test-triples-2027', players, payerIndex: 1, method: 'paypal' } });
   assert.equal(c.code, 200);
   assert.equal(c.out.entry.status, 'pending');
   const ord = await call('order', { headers: auth, overrides: o, body: { entryId: c.out.entry.id } });
   assert.equal(ord.code, 200);
   assert.equal(ord.out.approveUrl, 'https://www.sandbox.paypal.com/checkoutnow?token=O1');
   const st = await call('status', { method: 'GET', headers: auth, overrides: o, query: { id: c.out.entry.id } });
-  assert.equal(st.out.entry.teamName, 'Router Team');
+  assert.ok(st.out.entry.teamName.length > 2 && !('ownerId' in st.out.entry));
   const bad = await call('create', { headers: auth, overrides: o, body: { eventId: 'test-triples-2027' } });
   assert.equal(bad.code, 422);
   assert.ok(bad.out.message, 'a plain message comes back');
@@ -186,7 +186,7 @@ test('in sandbox mode every PayPal request goes to the sandbox address and retur
     const store = createMemoryInAppStore();
     const env = { HUB_PAYPAL_ENV: 'sandbox', HUB_PAYPAL_CLIENT_ID: 'test-id', HUB_PAYPAL_CLIENT_SECRET: 'test-secret', ENTRIES_ALLOW_MEMORY_STORE: '1' };
     const deps = await buildInAppDeps(env, { store, now: () => NOW, events: createInAppEvents({ raw: RAW, now: () => NOW }) });
-    const { entry } = await createEntry(deps, USER, { eventId: 'test-triples-2027', teamName: 'Sandbox Team', players, payerIndex: 0, method: 'paypal' });
+    const { entry } = await createEntry(deps, USER, { eventId: 'test-triples-2027', players, payerIndex: 0, method: 'paypal' });
     const r = await startPayment(deps, USER, { entryId: entry.id });
     assert.match(r.approveUrl, /^https:\/\/www\.sandbox\.paypal\.com\//);
     assert.ok(urls.length >= 2 && urls.every((u) => u.startsWith('https://api-m.sandbox.paypal.com/')), urls.join(' '));
@@ -261,7 +261,7 @@ test('the sign-in check asks the auth service with only the public key', async (
 const FILES = [
   'api/entries/[action].js', 'api/entries/_lib/router.js', 'api/entries/_lib/inapp.js', 'api/entries/_lib/inapp-store.js',
   'assets/app/entry-logic.js', 'assets/app/entry.js', 'assets/app/entry-badge.js', 'assets/app/entry.css',
-  'member-platform/supabase/0022_in_app_entries.sql', 'docs/in-app-entry.md',
+  'member-platform/supabase/0022_in_app_entries.sql', 'member-platform/supabase/0023_member_search.sql', 'docs/in-app-entry.md',
 ];
 
 test('no keys, secrets, tokens or PayPal client ids are written in the entry code, migration or doc', () => {

@@ -152,13 +152,13 @@
     function start(have) {
       var prof = host.store('profile') || {};
       var data = {
-        teamName: have ? have.teamName : '',
-        players: roles.map(function (r, i) { return { name: have && have.players[i] ? have.players[i].name : '' }; }),
+        players: roles.map(function (r, i) { var s = L.slotFromSaved(have && have.players[i] ? have.players[i].name : ''); s.text = s.name; return s; }),
         payer: have ? (have.payerIndex != null ? String(have.payerIndex) : 'other') : '',
         payerName: have && have.payerIndex == null ? have.payerName : '',
         green: have ? have.green || '' : '', method: have ? have.method : '', phone: have ? have.contactPhone : '', me: -1
       };
       var busy = false;
+      var search = { down: false };   // true once a search failed: typed names are then accepted as they are
       function top(n) { return host.backLink(back, 'Event') + '<p class="eyebrow">Step ' + n + ' of 3 · ' + host.esc(x.short) + '</p>'; }
       function arrived() { root.scrollTo(0, 0); var h = view.querySelector('h1'); if (h) { h.setAttribute('tabindex', '-1'); h.focus({ preventScroll: true }); } }
       function errBox(text) { return '<div class="note" role="alert" id="en-err"' + (text ? '' : ' hidden') + '>' + host.esc(text || '') + '</div>'; }
@@ -167,35 +167,121 @@
         var el = field && form.querySelector('[data-f="' + field + '"]');
         if (el) { el.setAttribute('aria-invalid', 'true'); el.focus(); } else b.scrollIntoView({ block: 'center' });
       }
-      function readTeam(f) {
-        data.teamName = f.querySelector('[data-f="team"]').value;
-        roles.forEach(function (r, i) { data.players[i].name = f.querySelector('[data-f="player-' + i + '"]').value; });
-        data.phone = data.phone || '';
+      function esc(t) { return host.esc(t); }
+      // One position: a search box that fills a list of members, or, once someone is chosen, their name with "Change".
+      function slotTag(i) { var s = data.players[i]; return s.source === 'member' ? 'From the member list' : data.me === i ? 'Your profile name' : 'Typed by you, not from the list'; }
+      function slotHtml(r, i) {
+        var s = data.players[i], done = !!s.source && !!s.name;
+        return '<fieldset class="hplayer en-pick" data-slot="' + i + '"><legend>' + esc(r) + '</legend>' +
+          '<div class="en-pick__chosen" data-chosen' + (done ? '' : ' hidden') + '><span class="en-pick__who"><b data-chosen-name>' + esc(s.name) + '</b><span data-chosen-tag>' + (done ? esc(slotTag(i)) : '') + '</span></span>' +
+            '<button class="btn btn--ghost btn--sm" type="button" data-change aria-label="Change the name for ' + esc(r) + '">Change</button></div>' +
+          '<div class="en-pick__find" data-find' + (done ? ' hidden' : '') + '>' +
+            '<label class="mfield mfield--pill"><span>Search by name</span><input data-f="player-' + i + '" type="text" role="combobox" aria-autocomplete="list" aria-expanded="false" aria-controls="en-lb-' + i + '" ' +
+              'maxlength="100" autocomplete="off" autocapitalize="words" autocorrect="off" spellcheck="false" enterkeyhint="search" value="' + esc(done ? '' : s.text || '') + '"></label>' +
+            '<p class="en-pick__status" id="en-st-' + i + '" role="status" aria-live="polite"></p>' +
+            '<ul class="en-pick__list" id="en-lb-' + i + '" role="listbox" aria-label="Names that match, for ' + esc(r) + '" hidden></ul></div>' +
+          (prof.name ? '<button class="btn btn--ghost btn--sm" type="button" data-me="' + i + '">This is me</button>' : '') + '</fieldset>';
+      }
+      function wireSlot(f, i) {
+        var box = f.querySelector('[data-slot="' + i + '"]'), input = box.querySelector('[data-f="player-' + i + '"]'), list = box.querySelector('.en-pick__list'),
+          status = box.querySelector('.en-pick__status'), chosen = box.querySelector('[data-chosen]'), find = box.querySelector('[data-find]'), me = box.querySelector('[data-me]');
+        var gate = L.searchGate(), timer = null, matches = [], opts = [], active = -1, wanted = '', searching = false, note = '', closed = false;
+        function showChosen() {
+          var done = !!data.players[i].source && !!data.players[i].name;
+          chosen.hidden = !done; find.hidden = done;
+          box.querySelector('[data-chosen-name]').textContent = data.players[i].name;
+          box.querySelector('[data-chosen-tag]').textContent = done ? slotTag(i) : '';
+        }
+        function draw() {
+          var q = L.searchQuery(input.value), open = q.length >= L.SEARCH.MIN && !closed;
+          opts = open ? L.pickerOptions(matches, input.value) : [];   // the guest option keeps the whole typed name (up to 100); only the search text is cut to 60
+          if (active >= opts.length) active = -1;
+          list.hidden = !opts.length;
+          list.innerHTML = opts.map(function (o, k) {
+            return '<li role="option" id="en-o-' + i + '-' + k + '" class="en-pick__opt' + (o.kind === 'typed' ? ' en-pick__opt--typed' : '') + '" aria-selected="' + (k === active) + '" data-k="' + k + '">' +
+              '<span>' + esc(o.label) + '</span>' + (o.kind === 'typed' ? '<span class="en-pick__meta">' + esc(o.name) + '</span>' : '') + '</li>';
+          }).join('');
+          input.setAttribute('aria-expanded', opts.length ? 'true' : 'false');
+          if (active >= 0) input.setAttribute('aria-activedescendant', 'en-o-' + i + '-' + active); else input.removeAttribute('aria-activedescendant');
+          status.textContent = !open ? '' : searching ? L.PICK_WORDS.searching : note === 'none' ? L.PICK_WORDS.none : note === 'down' ? L.PICK_WORDS.down : '';
+        }
+        function run(q) {
+          var id = gate.next(); searching = true; note = ''; draw();
+          host.memberRpc('app_member_search', { p_q: q }).then(function (rows) {
+            if (!alive() || !box.isConnected || !gate.isCurrent(id) || !L.answerFits(q, wanted)) return;   // an answer for old words is ignored
+            matches = L.mergeResults(rows); searching = false; search.down = false; note = matches.length ? '' : 'none'; active = -1; draw();
+          }, function (er) {
+            if (!alive() || !box.isConnected || !gate.isCurrent(id) || !L.answerFits(q, wanted)) return;
+            // Not applied yet ('missing'): stay quiet. Anything else: say so plainly. Either way the typed name still works.
+            // wanted is cleared so the same words search again on the next key.
+            matches = []; searching = false; wanted = ''; search.down = true; note = L.searchFailureKind(er) === 'missing' ? '' : 'down'; draw();
+          });
+        }
+        function stopSearch() { clearTimeout(timer); gate.cancel(); wanted = ''; matches = []; searching = false; note = ''; }
+        function onType() {
+          data.players[i].text = input.value; data.players[i].source = ''; data.players[i].name = '';
+          var step = L.queryStep(input.value, wanted);
+          closed = false;
+          if (step.action === 'none') return draw();   // same words (a space, a capital): the pending or running search stays
+          clearTimeout(timer); gate.cancel(); active = -1;
+          if (step.action === 'clear') { stopSearch(); return draw(); }
+          var q = L.searchQuery(input.value);
+          wanted = step.wanted; matches = []; searching = true; note = ''; draw();
+          timer = setTimeout(function () { run(q); }, L.SEARCH.DELAY_MS);
+        }
+        function choose(k) {
+          var o = opts[k]; if (!o) return;
+          stopSearch();
+          data.players[i] = Object.assign(o.kind === 'member' ? L.pickMember(o.name) : L.useTyped(o.name), { text: o.name });
+          if (data.me === i) data.me = -1;
+          input.value = ''; opts = []; draw(); showChosen();
+          var b = box.querySelector('[data-change]'); if (b) b.focus();
+        }
+        input.addEventListener('input', onType);
+        input.addEventListener('keydown', function (ev) {
+          var n = opts.length;
+          if (ev.key === 'ArrowDown' || ev.key === 'ArrowUp') {
+            if (!n) { closed = false; draw(); n = opts.length; if (!n) return; }
+            ev.preventDefault();
+            active = ev.key === 'ArrowDown' ? (active + 1) % n : (active <= 0 ? n - 1 : active - 1);
+            draw(); var el = list.children[active]; if (el && el.scrollIntoView) el.scrollIntoView({ block: 'nearest' });
+          } else if (ev.key === 'Enter' && active >= 0 && n) { ev.preventDefault(); choose(active); }
+          else if (ev.key === 'Escape' && n) { ev.preventDefault(); closed = true; active = -1; draw(); }
+        });
+        list.addEventListener('pointerdown', function (ev) { ev.preventDefault(); });   // keep the cursor in the box while tapping
+        list.addEventListener('click', function (ev) { var li = ev.target.closest && ev.target.closest('[data-k]'); if (li) choose(+li.getAttribute('data-k')); });
+        box.querySelector('[data-change]').addEventListener('click', function () {
+          var was = data.players[i].name; data.me = data.me === i ? -1 : data.me;
+          data.players[i] = Object.assign(L.changeSlot(), { text: was }); input.value = was; showChosen(); input.focus(); onType();
+        });
+        if (me) me.addEventListener('click', function () {
+          stopSearch();
+          data.players[i] = Object.assign(L.slotFromSaved(prof.name), { text: L.cleanText(prof.name, 100) }); data.me = i;
+          if (data.payer === '') data.payer = String(i);
+          input.value = ''; draw(); showChosen();
+        });
+        // The form is rebuilt after an error or a Back: bring the matches for the text that is still in the box.
+        var q0 = L.searchQuery(input.value);
+        if (q0.length >= L.SEARCH.MIN && !data.players[i].source && !search.down) { wanted = L.normalizeQuery(q0); run(q0); } else draw();
       }
 
-      // Step 1: team name and players
+      // Step 1: the players
       function stepTeam(err, field) {
         view.innerHTML = top(1) + '<h1 class="signin__h">Your team</h1><p class="signin__sub">' + (e.format ? host.esc(host.cap(e.format)) + ' · ' : '') + 'entry fee ' + host.esc(e.fee || 'to be confirmed') + '</p>' +
           (have ? '<div class="note" role="note"><b>You already started this entry</b>Check it and carry on. Nothing is charged until you pay.</div>' : '') + errBox(err) +
-          '<form class="mform" id="en-form" novalidate>' +
-          '<label class="mfield mfield--pill"><span>Team name</span><input data-f="team" type="text" maxlength="60" autocomplete="off" value="' + host.esc(data.teamName) + '"></label>' +
-          roles.map(function (r, i) {
-            return '<fieldset class="hplayer"><legend>' + host.esc(r) + '</legend><label class="mfield mfield--pill"><span>Full name</span><input data-f="player-' + i + '" type="text" maxlength="100" autocomplete="off" value="' + host.esc(data.players[i].name) + '"></label>' +
-              (prof.name ? '<button class="btn btn--ghost btn--sm" type="button" data-me="' + i + '">This is me</button>' : '') + '</fieldset>';
-          }).join('') +
+          '<p class="footnote en-pick__help">Type at least 2 letters of each name, then tap the right name in the list. Playing with someone who is not on the list (a guest)? Type their name and tap “Not on the list? Use what I typed”.</p>' +
+          '<form class="mform" id="en-form" novalidate>' + roles.map(slotHtml).join('') +
           '<div class="actions en-actions"><button class="btn btn--wide" type="submit">Next</button></div></form>';
         var f = view.querySelector('#en-form');
         if (err) { var bad = f.querySelector('[data-f="' + field + '"]'); if (bad) { bad.setAttribute('aria-invalid', 'true'); bad.focus(); } } else arrived();
-        f.querySelectorAll('[data-me]').forEach(function (b) {
-          b.addEventListener('click', function () {
-            var i = +b.getAttribute('data-me'); f.querySelector('[data-f="player-' + i + '"]').value = prof.name; data.me = i;
-            if (data.payer === '') data.payer = String(i);
-          });
-        });
+        roles.forEach(function (r, i) { wireSlot(f, i); });
         f.addEventListener('submit', function (ev) {
-          ev.preventDefault(); readTeam(f);
+          ev.preventDefault();
+          var bad = L.checkSlots(data.players, roles, search.down)[0];
+          if (bad) return stepTeam(bad.msg, bad.field);
+          data.players.forEach(function (s) { s.name = L.slotName(s, search.down); if (!s.source) s.source = 'typed'; });
           var v = L.validateTeam(Object.assign({}, data, { payer: '0', method: 'check' }), roles, greens);
-          var first = v.errors.filter(function (x2) { return x2.field === 'team' || /^player-/.test(x2.field); })[0];
+          var first = v.errors.filter(function (x2) { return /^player-/.test(x2.field); })[0];
           if (first) return stepTeam(first.msg, first.field);
           stepPay();
         });
@@ -245,7 +331,7 @@
         var payerText = data.payer === 'other' ? L.cleanText(data.payerName, 100) : L.cleanText(data.players[+data.payer].name, 100);
         var go = data.method === 'paypal' ? 'Enter and go to PayPal' : 'Enter now';
         view.innerHTML = top(3) + '<h1 class="signin__h">Check your entry</h1>' + errBox(err) +
-          '<section class="block"><h2>' + host.esc(x.short) + '</h2><p>' + host.esc(e.date || '') + '</p><p><b>Team:</b> ' + host.esc(L.cleanText(data.teamName, 60)) + (data.green ? ' · Green ' + host.esc(data.green) : '') + '</p><ul class="rows">' + data.players.map(function (p, i) {
+          '<section class="block"><h2>' + host.esc(x.short) + '</h2><p>' + host.esc(e.date || '') + '</p><p>' + (data.green ? 'Green ' + host.esc(data.green) : 'No green preference') + '</p><ul class="rows">' + data.players.map(function (p, i) {
             return '<li><div class="row"><span class="row__main"><span class="row__title"><b>' + host.esc(roles[i]) + '</b>: ' + host.esc(L.cleanText(p.name, 100)) + '</span></span></div></li>'; }).join('') + '</ul></section>' +
           '<section class="block"><h2>Payment</h2><p>Entry fee ' + host.esc(e.fee || 'to be confirmed') + '</p><p>' + host.esc({ paypal: 'Pay now with PayPal', check: 'Pay by check', cash: 'Pay cash at the green' }[data.method]) + '</p><p><b>Paying:</b> ' + host.esc(payerText) + '</p></section>' +
           (e.livestreamNotice ? '<p class="footnote">' + host.esc(e.livestreamNotice) + '</p>' : '') +
@@ -285,7 +371,7 @@
     var e = x && x.e;
     var st = L.statusInfo(entry);
     return '<section class="block"><h2>' + host.esc(x ? x.short : 'Tournament') + '</h2>' + (e && e.date ? '<p>' + host.esc(e.date) + '</p>' : '') +
-      '<p><b>Team:</b> ' + host.esc(entry.teamName) + (entry.teamNo ? ' · Team number ' + host.esc(entry.teamNo) : '') + (entry.green ? ' · Green ' + host.esc(entry.green) : '') + '</p>' +
+      '<p>' + [entry.teamNo ? 'Team number ' + host.esc(entry.teamNo) : 'Team number: after the draw', entry.green ? 'Green ' + host.esc(entry.green) : ''].filter(Boolean).join(' · ') + '</p>' +
       '<ul class="rows">' + entry.players.map(function (p) { return '<li><div class="row"><span class="row__main"><span class="row__title"><b>' + host.esc(p.role) + '</b>: ' + host.esc(p.name) + '</span></span></div></li>'; }).join('') + '</ul></section>' +
       '<section class="block"><h2>Payment</h2><p><span class="schip schip--' + st.tone + '">' + host.esc(st.label) + '</span></p><p>' + host.esc(st.line) + '</p>' +
       '<p>Entry fee ' + host.esc(L.money(entry.amountCents)) + ' · ' + host.esc(L.methodLabel(entry.method)) + (entry.payerName ? ' · paid by ' + host.esc(entry.payerName) : '') + '</p>' +
@@ -302,7 +388,7 @@
     var box = host.view.querySelector('#en-badge-img'); if (!box) return;
     var cat = x ? x.cat : 'Open';
     var model = L.badgeModel(entry, x ? x.e : {}, cat, x ? x.short : '');
-    var name = 'swd-badge-' + L.slug(entry.teamName) + '.png';
+    var name = 'swd-badge-' + L.slug(entry.ref) + '.png';
     Promise.resolve().then(function () { return root.SWDEntryBadge || loadScript('/assets/app/entry-badge.js'); }).then(function () {
       return B().render(model, { fallbackLogoUrl: host.apiUrl('/assets/app/swd-logo.png') });
     }).then(function (r) {
@@ -446,7 +532,8 @@
       view.innerHTML = head(host, 'My entries', '', '/app/my', 'My SWD') +
         (list.length ? '<ul class="list list--plain">' + list.map(function (en) { return rowHtml(host, en, map[en.eventId]); }).join('') + '</ul>'
           : host.state('empty', 'No entries yet', 'Open a tournament and tap Enter.', '<a class="btn" href="/app/events">See tournaments</a>')) +
-        (r[2] ? '<section class="block"><h2>For directors</h2>' + directorLinks(host, map) + '</section>' : '');
+        (r[2] ? (host.directorHub ? '<section class="block"><h2>For directors</h2><p><a class="btn btn--wide" href="/app/director">Open Director tools</a></p></section>'
+          : '<section class="block"><h2>For directors</h2>' + directorLinks(host, map) + '</section>') : '');
     }, function (err) {
       if (!alive()) return;
       view.innerHTML = head(host, 'My entries', '', '/app/my', 'My SWD') + (err.status === 401 ? signInGate(host, 'Your sign-in has run out.') : msg(host, 'We could not load your entries. Please try again.')); wireSignIn(host, view);
@@ -457,7 +544,7 @@
     if (!el || !host.memberSession()) return Promise.resolve();
     var api = makeApi(host);
     return Promise.all([api.mine(), eventMap(host), api.isDirector()]).then(function (r) {
-      var list = r[0], map = r[1], dir = r[2] === true;
+      var list = r[0], map = r[1], dir = r[2] === true && !host.directorHub;   // with the Director tools home on, the entries lists are reached from there
       if (!list.length && !dir) { el.innerHTML = ''; return; }
       // A director who has not entered anything still needs the way in to the entries lists.
       var dirLink = dir ? '<p><a class="textlink" href="/app/entries">Entries lists for directors</a></p>' : '';
