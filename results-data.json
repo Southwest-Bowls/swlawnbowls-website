@@ -1,6 +1,95 @@
 {
   "tournaments": [
     {
+      "id": "izzie-forbes-vet-novice-triples-2026",
+      "title": "2026 SWD Izzie Forbes Vet Novice Triples",
+      "meta": "December 6 \u00b7 Long Beach LBC",
+      "navLabel": "Izzie Forbes Vet Novice Triples",
+      "eventUrl": "/event?id=izzie-forbes-vet-novice-triples-2026",
+      "divisions": [
+        {
+          "label": null,
+          "columns": 2,
+          "places": [
+            {
+              "rank": 1,
+              "names": "Chris Dodd, Dan Enright, Nancy Santos"
+            },
+            {
+              "rank": 2,
+              "names": "Kevin Lacey, Melanie Vizenor, Bill Brault"
+            },
+            {
+              "rank": 3,
+              "names": "Steve Uribe, Suzie Houston, Alan O'Brien"
+            },
+            {
+              "rank": 4,
+              "names": "Fred Schwartz, Mark Coutee, Lisa Coutee"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "joline-beck-mixed-pairs-2026",
+      "title": "2026 Inaugural Joline Beck Mixed Pairs",
+      "meta": "December 5 \u00b7 Santa Ana LBC",
+      "navLabel": "Joline Beck Mixed Pairs",
+      "eventUrl": "/event?id=joline-beck-mixed-pairs-2026",
+      "divisions": [
+        {
+          "label": null,
+          "columns": 2,
+          "places": [
+            {
+              "rank": 1,
+              "names": "Steve Marsh & Trish Soto"
+            },
+            {
+              "rank": 2,
+              "names": "Richard Williams & Janell Williams"
+            },
+            {
+              "rank": 3,
+              "names": "Robert Busciglio & Candy DeFazio"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "womens-heidi-rittner-australian-pairs-2026",
+      "title": "2026 SWD Women's Heidi Rittner Australian Pairs",
+      "meta": "November 21 \u00b7 Long Beach LBC",
+      "navLabel": "Heidi Rittner Australian Pairs",
+      "eventUrl": "/event?id=womens-heidi-rittner-australian-pairs-2026",
+      "divisions": [
+        {
+          "label": null,
+          "columns": 2,
+          "places": [
+            {
+              "rank": 1,
+              "names": "Giulia Gallo & Suzie Houston"
+            },
+            {
+              "rank": 2,
+              "names": "Inger Benson & Doreen Hall"
+            },
+            {
+              "rank": 3,
+              "names": "Dee McSparran & Mary Spease"
+            },
+            {
+              "rank": 4,
+              "names": "Nancy Santos & Kottia Spangler-Moore"
+            }
+          ]
+        }
+      ]
+    },
+    {
       "id": "womens-vet-novice-triples-2026",
       "title": "2026 SWD Women's Vet/Novice Triples",
       "meta": "November 15 \u00b7 Newport Harbor LBC",
