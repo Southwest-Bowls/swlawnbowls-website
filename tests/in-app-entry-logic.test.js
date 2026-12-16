@@ -299,3 +299,101 @@ test('the badge picture comes from the app\'s own files first, and a website cop
   assert.ok(src.indexOf("crossOrigin = 'anonymous'") < src.indexOf('img.src = src'), 'permission is asked before the address is set');
   assert.ok(/fallbackLogoUrl: host\.apiUrl\(/.test(entrySrc) && !/logoUrl: host\.apiUrl\(/.test(entrySrc.replace(/fallbackLogoUrl: host\.apiUrl\(/g, '')), 'the website address is only the fallback');
 });
+
+// ---------------------------------------------------------------- picking players from the member list
+test('the search text is cleaned, and only searches from 2 letters, never twice for the same words', () => {
+  assert.strictEqual(L.searchQuery('  Test \t Person\n  '), 'Test Person');
+  assert.strictEqual(L.searchQuery('x'.repeat(200)).length, 60);
+  assert.strictEqual(L.searchQuery(null), '');
+  assert.strictEqual(L.shouldSearch('T'), false);
+  assert.strictEqual(L.shouldSearch(' T '), false, 'one letter after trimming');
+  assert.strictEqual(L.shouldSearch('Te'), true);
+  assert.strictEqual(L.shouldSearch('Test Pe', 'test  pe'), false, 'same words, other case or spacing: no new search');
+  assert.strictEqual(L.shouldSearch('Test Per', 'test pe'), true);
+  assert.deepStrictEqual([L.SEARCH.MIN, L.SEARCH.MAX, L.SEARCH.DELAY_MS], [2, 8, 250]);
+});
+
+test('search answers are merged to clean, different names, at most 8', () => {
+  const rows = [{ display_name: 'Test Person One' }, { display_name: ' test  person one ' }, { display_name: 'T' }, { display_name: null }, null, 'Test Person Two', { id: 'x' }, 42];
+  assert.deepStrictEqual(L.mergeResults(rows), ['Test Person One', 'Test Person Two']);
+  assert.deepStrictEqual(L.mergeResults(null), []);
+  assert.deepStrictEqual(L.mergeResults({ display_name: 'Test One' }), [], 'not a list');
+  const many = Array.from({ length: 20 }, (_, i) => ({ display_name: 'Test Person ' + String.fromCharCode(65 + i) }));
+  assert.strictEqual(L.mergeResults(many).length, 8);
+  assert.strictEqual(L.mergeResults(many, 3).length, 3);
+  assert.ok(L.mergeResults([{ display_name: 'Test Person One', id: 'secret', email: 'x@example.test' }]).every((n) => typeof n === 'string'), 'only names come out');
+});
+
+test('the list under a field always ends with the way out for guests, once 2 letters are typed', () => {
+  assert.deepStrictEqual(L.pickerOptions(['Test Person One'], 'Test'), [
+    { kind: 'member', name: 'Test Person One', label: 'Test Person One' },
+    { kind: 'typed', name: 'Test', label: 'Not on the list? Use what I typed' }]);
+  assert.deepStrictEqual(L.pickerOptions([], '  Guest Person  ').map((o) => [o.kind, o.name]), [['typed', 'Guest Person']]);
+  assert.deepStrictEqual(L.pickerOptions([], 'T'), [], 'nothing under one letter');
+});
+
+test('a position is marked as picked from the list, typed, or not yet confirmed', () => {
+  assert.deepStrictEqual(L.pickMember('  Test Person One '), { name: 'Test Person One', source: 'member' });
+  assert.deepStrictEqual(L.useTyped(' Guest  Person '), { name: 'Guest Person', source: 'typed' });
+  assert.deepStrictEqual(L.useTyped('G'), { name: '', source: '' }, 'one letter is not a name');
+  assert.deepStrictEqual(L.changeSlot(), { name: '', source: '' });
+  assert.deepStrictEqual(L.slotFromSaved('Test One'), { name: 'Test One', source: 'typed' }, 'a saved or profile name counts as typed');
+  assert.deepStrictEqual(L.slotFromSaved(''), { name: '', source: '' });
+});
+
+test('before Next, every position needs a picked or confirmed name, unless the search is down', () => {
+  const roles = ['Skip', 'Lead'];
+  const ok = [{ name: 'Test Person One', source: 'member' }, { name: 'Guest Person', source: 'typed' }];
+  assert.deepStrictEqual(L.checkSlots(ok, roles, false), []);
+  const unconfirmed = [{ name: 'Test Person One', source: 'member' }, { name: '', source: '', text: 'Guest Persn' }];
+  const e = L.checkSlots(unconfirmed, roles, false);
+  assert.deepStrictEqual(e.map((x) => x.field), ['player-1']);
+  assert.match(e[0].msg, /pick a name from the list, or tap “Not on the list\? Use what I typed”/);
+  assert.deepStrictEqual(L.checkSlots(unconfirmed, roles, true), [], 'search down: the typed text is accepted');
+  const empty = L.checkSlots([{ name: '', source: '', text: ' ' }, {}], roles, true);
+  assert.deepStrictEqual(empty.map((x) => x.field), ['player-0', 'player-1'], 'nothing typed is always an error');
+  assert.match(empty[0].msg, /Enter the name of your Skip/);
+  assert.strictEqual(L.slotName({ name: 'Test Person One', source: 'member', text: 'te' }, false), 'Test Person One');
+  assert.strictEqual(L.slotName({ name: '', source: '', text: ' Guest  Person ' }, true), 'Guest Person');
+  assert.strictEqual(L.slotName({ name: '', source: '', text: 'Guest Person' }, false), '');
+});
+
+test('a missing function stays quiet; other failures are told plainly; both leave typing possible', () => {
+  assert.strictEqual(L.searchFailureKind({ status: 404, message: 'x' }), 'missing');
+  assert.strictEqual(L.searchFailureKind({ message: 'Could not find the function public.app_member_search(p_q) in the schema cache' }), 'missing');
+  assert.strictEqual(L.searchFailureKind({ status: 500, message: 'boom' }), 'other');
+  assert.strictEqual(L.searchFailureKind({ status: 429, message: 'rate_limited' }), 'other');
+  assert.strictEqual(L.searchFailureKind(new TypeError('Failed to fetch')), 'other');
+  assert.strictEqual(L.searchFailureKind(null), 'other');
+  assert.match(L.PICK_WORDS.down, /You can use what you typed/);
+  assert.strictEqual(L.PICK_WORDS.searching, 'Searching…');
+});
+
+test('only the newest search may change the screen (out-of-order answers are ignored)', () => {
+  const g = L.searchGate();
+  const first = g.next(), second = g.next();
+  assert.strictEqual(g.isCurrent(first), false, 'the slow first answer arrives last and is dropped');
+  assert.strictEqual(g.isCurrent(second), true);
+  g.cancel();
+  assert.strictEqual(g.isCurrent(second), false, 'typing again or choosing a name cancels the one in flight');
+});
+
+test('the screen file searches only through the signed-in function, waits, and never sends ids', () => {
+  const src = read('assets/app/entry.js');
+  assert.match(src, /host\.memberRpc\('app_member_search', \{ p_q: q \}\)/);
+  assert.match(src, /setTimeout\(function \(\) \{ run\(q\); \}, L\.SEARCH\.DELAY_MS\)/, 'a pause before each search, not one per key');
+  assert.match(src, /gate\.isCurrent\(id\)/);
+  assert.match(src, /role="listbox"/); assert.match(src, /role="option"/); assert.match(src, /role="combobox"/);
+  assert.match(src, /Not on the list\? Use what I typed|L\.pickerOptions/);
+  assert.ok(!/member_id|memberId|p_id.*app_member_search/.test(src), 'no member ids anywhere in the form');
+  assert.match(read('assets/app/entry-logic.js'), /Not on the list\? Use what I typed/);
+  assert.ok(!/p_id|\.id\b/.test(read('assets/app/entry-logic.js').split('function mergeResults')[1].split('function pickerOptions')[0]), 'only display names are read from the answer');
+});
+
+test('the form still parses and the create body carries only names and positions', () => {
+  new Function(read('assets/app/entry.js'));
+  const slots = [L.pickMember('Test Person One'), L.useTyped('Guest Person')].map((s) => Object.assign(s, { text: s.name }));
+  const b = L.buildCreateBody('test-pairs-2027', { players: slots, payer: '0', method: 'cash', phone: '' }, ['Skip', 'Lead']);
+  assert.deepStrictEqual(b.players, [{ role: 'Skip', name: 'Test Person One' }, { role: 'Lead', name: 'Guest Person' }]);
+  assert.ok(!JSON.stringify(b).match(/source|member|text/), 'how a name was chosen is not sent');
+});

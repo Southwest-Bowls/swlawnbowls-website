@@ -46,11 +46,22 @@ const MADE_UP = [
 const realEvents = JSON.parse(fs.readFileSync(path.join(ROOT, 'events-data.json'), 'utf8'));
 const EVENTS = { ...realEvents, events: [...realEvents.events, ...MADE_UP] };
 
+// ---------- the pretend member list (made-up names only; the real list is in the database and is never copied here) ----------
+const MADE_UP_MEMBERS = ['Test Person One', 'Test Person Two', 'Test Person Three', 'Sample Example', 'Pat Sample', 'Lee Example', 'Dana Director', 'Zoë Testperson',
+  'Alex Madeup', 'Alexis Madeup-Smith', 'Sam Placeholder', 'Sandy Placeholder', 'Sammie Placeholder', 'Samira Placeholder', 'Samuel Placeholder', 'Sasha Placeholder', 'Sage Placeholder', 'Sarah Placeholder'];
+const fold = (t) => String(t).normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase();
+function memberSearch(raw) {
+  const q = fold(String(raw == null ? '' : raw).trim().replace(/\s+/g, ' ').slice(0, 60));
+  if (q.length < 2) return [];
+  return MADE_UP_MEMBERS.filter((n) => { const f = fold(n), p = f.split(' '); return f.includes(q) || (p.length > 1 && (p[p.length - 1] + ' ' + p.slice(0, -1).join(' ')).includes(q)); })
+    .sort().slice(0, 8).map((n) => ({ display_name: n }));
+}
+
 // ---------- the pretend PayPal ----------
 const store = createMemoryInAppStore();
 const orders = new Map();
 let seq = 0;
-const fault = { create: false, declined: false, slow: false };
+const fault = { create: false, declined: false, slow: false, search: false, nosearch: false };
 const pp = {
   async createOrder(a) {
     if (fault.create) { fault.create = false; throw Object.assign(new Error('x'), { code: 'paypal_http', status: 500 }); }
@@ -102,6 +113,12 @@ async function fakeDb(req, res, url) {
     if (!u) return send(res, 401, { message: 'not signed in' });
     const fn = rpc[1];
     if (fn === 'is_link_admin') return send(res, 200, dir);
+    if (fn === 'app_member_search') {
+      // Stand-in for public.app_member_search (member-platform/supabase/0023_member_search.sql): display names only, 2+ letters, at most 8.
+      if (fault.nosearch) return send(res, 404, { code: 'PGRST202', message: 'Could not find the function public.app_member_search(p_q) in the schema cache' });
+      if (fault.search) { fault.search = false; return send(res, 500, { message: 'pretend server trouble' }); }
+      return send(res, 200, memberSearch(body && body.p_q));
+    }
     const m = /^app_entry_(mark_received|undo_received|mark_refunded|set_team_no)$/.exec(fn);
     if (!m) return send(res, 404, { message: 'no such function' });
     if (!dir) return send(res, 403, { message: 'not_allowed' });
@@ -170,7 +187,7 @@ function previewPage() {
 <a class="b" href="/app/events/preview-open-pairs-2027">Open Pairs (not taking entries in the app)</a>
 <a class="b" href="/app/entries">My entries</a><a class="b" href="/app/entries/for/preview-mixed-triples-2027">Director list: Mixed Triples</a><a class="b" href="/app/my">My SWD</a>
 <h2>Make something go wrong, once</h2>
-<button data-fault="create">The next PayPal start fails</button><button data-fault="declined">The next payment is declined</button><button data-fault="slow">The next payment times out</button>
+<button data-fault="create">The next PayPal start fails</button><button data-fault="search">The next member search fails</button><button data-fault="nosearch">Member search is not set up yet (stays on until Reset)</button><button data-fault="declined">The next payment is declined</button><button data-fault="slow">The next payment times out</button>
 <button id="reset">Reset the pretend data</button><p id="m2"></p>
 <script>
 document.querySelectorAll('[data-who]').forEach(b=>b.onclick=async()=>{const r=await fetch('/preview/login?who='+b.dataset.who);const s=await r.json();localStorage.setItem('swd:session',JSON.stringify(s.session));localStorage.setItem('swd:profile',JSON.stringify(s.profile));localStorage.setItem('swd:memberPreview','true');document.getElementById('msg').innerHTML='<b>Signed in as '+b.textContent+'</b>'});
@@ -193,7 +210,7 @@ const server = http.createServer(async (req, res) => {
     if (url.pathname === '/preview') { res.writeHead(200, { 'content-type': 'text/html; charset=utf-8' }); return res.end(previewPage()); }
     if (url.pathname === '/preview/login') { const p = PEOPLE[url.searchParams.get('who')]; if (!p) return send(res, 404, {}); return send(res, 200, { session: { access: jwt(p), refresh: 'preview', expires: Date.now() + 86400000 }, profile: { name: p.name } }); }
     if (url.pathname === '/preview/fault') { fault[url.searchParams.get('k')] = true; return send(res, 200, { ok: true }); }
-    if (url.pathname === '/preview/reset') { for (const e of store._all().entries) await store.updateEntry(e.id, { status: 'refunded' }); resetSharedForTests(); orders.clear(); return send(res, 200, { ok: true }); }
+    if (url.pathname === '/preview/reset') { for (const e of store._all().entries) await store.updateEntry(e.id, { status: 'refunded' }); resetSharedForTests(); orders.clear(); fault.nosearch = false; fault.search = false; return send(res, 200, { ok: true }); }
     if (url.pathname === '/__pp/approve') { const o = orders.get(url.searchParams.get('token')); if (o) o.approved = true; return send(res, 200, { ok: true }); }
     if (url.pathname === '/__fake-paypal') { res.writeHead(200, { 'content-type': 'text/html; charset=utf-8' }); return res.end(payPalPage(url.searchParams.get('token'))); }
     if (url.pathname === '/events-data.json') { res.writeHead(200, { 'content-type': TYPES['.json'], 'cache-control': 'no-store' }); return res.end(JSON.stringify(EVENTS)); }
