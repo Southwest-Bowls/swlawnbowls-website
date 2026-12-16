@@ -59,6 +59,35 @@
       ]
     },
     {
+      "id": "mens-5-man-all-star-2026",
+      "title": "2026 SWD Men's 5-Man All-Star",
+      "meta": "November 22 \u00b7 Newport Harbor LBC",
+      "navLabel": "Men's 5-Man All-Star",
+      "eventUrl": "/event?id=mens-5-man-all-star-2026",
+      "divisions": [
+        {
+          "label": null,
+          "columns": 2,
+          "places": [
+            {
+              "rank": 1,
+              "names": "Laguna Beach",
+              "photo": "/photos/mens-5-man-all-star-2026/1st-laguna-beach.jpg"
+            },
+            {
+              "rank": 2,
+              "names": "Newport Harbor"
+            },
+            {
+              "rank": 3,
+              "names": "San Diego",
+              "photo": "/photos/mens-5-man-all-star-2026/3rd-san-diego.jpg"
+            }
+          ]
+        }
+      ]
+    },
+    {
       "id": "womens-heidi-rittner-australian-pairs-2026",
       "title": "2026 SWD Women's Heidi Rittner Australian Pairs",
       "meta": "November 21 \u00b7 Long Beach LBC",
