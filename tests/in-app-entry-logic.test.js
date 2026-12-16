@@ -411,37 +411,128 @@ test('the guest option keeps the whole typed name (up to 100 characters), while 
 
 test('after the form is rebuilt (an error, or Back) each box with unconfirmed text searches again', () => {
   const src = read('assets/app/entry.js');
-  assert.match(src, /var q0 = L\.searchQuery\(input\.value\);\s*if \(q0\.length >= L\.SEARCH\.MIN && !data\.players\[i\]\.source && !search\.down\) run\(q0\); else draw\(\);/);
+  assert.match(src, /var q0 = L\.searchQuery\(input\.value\);\s*if \(q0\.length >= L\.SEARCH\.MIN && !data\.players\[i\]\.source && !search\.down\) \{ wanted = L\.normalizeQuery\(q0\); run\(q0\); \} else draw\(\);/);
   // a box that already holds a picked name does not search
   assert.ok(L.checkSlots([{ name: 'Test Person One', source: 'member', text: 'Test Person One' }], ['Skip'], false).length === 0);
 });
 
-test('adding a space or changing capitals while a search is in flight does not lose the answer', () => {
-  assert.strictEqual(L.queryChange('S', ''), 'clear');
-  assert.strictEqual(L.queryChange('Sam', ''), 'search');
-  assert.strictEqual(L.queryChange('Sam ', 'Sam'), 'keep', 'a trailing space');
-  assert.strictEqual(L.queryChange('SAM', 'sam'), 'keep', 'capitals');
-  assert.strictEqual(L.queryChange('Sam P', 'Sam'), 'search', 'new words');
-  // The sequence from the screen: type, search in flight, add a trailing space, the answer arrives and is used.
+// A small model of what entry.js does on every key, built only from the pure pieces, so the sequences can be replayed.
+function box() {
   const gate = L.searchGate();
-  let last = '', shown = null;
-  const type = (text) => {
-    const what = L.queryChange(text, last);
-    if (what === 'keep') return what;          // nothing is cancelled
-    gate.cancel();
-    if (what === 'search') { const id = gate.next(); last = L.searchQuery(text); return { id }; }
-    last = ''; return what;
+  const m = { wanted: '', timer: null, sent: [], shown: null, searching: false, open: false };
+  m.type = (text) => {
+    const step = L.queryStep(text, m.wanted);
+    if (step.action === 'none') return 'none';
+    m.timer = null; gate.cancel();                                   // the pause and the request in flight are both cancelled
+    if (step.action === 'clear') { m.wanted = ''; m.shown = null; m.searching = false; m.open = false; return 'clear'; }
+    m.wanted = step.wanted; m.shown = null; m.searching = true; m.open = true;
+    m.timer = L.searchQuery(text);                                   // the pause is running for these words
+    return 'schedule';
   };
-  const sent = type('Sam');
-  assert.ok(sent.id);
-  assert.strictEqual(type('Sam '), 'keep');
-  if (gate.isCurrent(sent.id)) shown = L.mergeResults([{ display_name: 'Sam Placeholder' }]);
-  assert.deepStrictEqual(shown, ['Sam Placeholder'], 'the answer to the first request is still accepted');
-  // New words do replace the request in flight, and the old answer is dropped.
-  const second = type('Sam Pl');
-  assert.strictEqual(gate.isCurrent(sent.id), false);
-  assert.strictEqual(gate.isCurrent(second.id), true);
-  // The screen uses this rule.
+  m.fire = () => {                                                   // the pause ends: the request goes out
+    if (m.timer == null) return null;
+    const q = m.timer, id = gate.next(); m.timer = null; m.sent.push(q); return { q, id };
+  };
+  m.answer = (req, rows) => {
+    if (!gate.isCurrent(req.id) || !L.answerFits(req.q, m.wanted)) return false;
+    m.shown = L.mergeResults(rows); m.searching = false; return true;
+  };
+  m.fail = (req) => {
+    if (!gate.isCurrent(req.id) || !L.answerFits(req.q, m.wanted)) return false;
+    m.wanted = ''; m.searching = false; return true;
+  };
+  return m;
+}
+const rowsOf = (...n) => n.map((d) => ({ display_name: d }));
+
+test('the search decision: same words do nothing, new words schedule, under two letters clear', () => {
+  assert.deepStrictEqual(L.queryStep('S', ''), { action: 'clear', wanted: '' });
+  assert.deepStrictEqual(L.queryStep('  ', 'sam'), { action: 'clear', wanted: '' });
+  assert.deepStrictEqual(L.queryStep('Sam', ''), { action: 'schedule', wanted: 'sam' });
+  assert.strictEqual(L.queryStep('Sam ', 'sam').action, 'none', 'a trailing space');
+  assert.strictEqual(L.queryStep('SAM', 'sam').action, 'none', 'capitals');
+  assert.strictEqual(L.queryStep('sam   p', 'sam p').action, 'none', 'extra spaces inside');
+  assert.strictEqual(L.queryStep('Sam P', 'sam').action, 'schedule');
+  assert.strictEqual(L.answerFits('Sam ', 'sam'), true);
+  assert.strictEqual(L.answerFits('sam', 'sam p'), false);
+  assert.strictEqual(L.answerFits('sam', ''), false);
+});
+
+test('John, Joh, John inside the pause: the old timer is cancelled and only John is searched', () => {
+  const b = box();
+  assert.strictEqual(b.type('John'), 'schedule');
+  assert.strictEqual(b.type('Joh'), 'schedule');
+  assert.strictEqual(b.type('John'), 'schedule', 'back to the old words, but the timer for them was cancelled, so it is scheduled again');
+  const req = b.fire();
+  assert.strictEqual(req.q, 'John');
+  assert.deepStrictEqual(b.sent, ['John'], 'one request, for the words in the box');
+  assert.strictEqual(b.fire(), null, 'no second timer is left over');
+  assert.ok(b.answer(req, rowsOf('John Test')));
+  assert.deepStrictEqual(b.shown, ['John Test']);
+});
+
+test('a trailing space or a capital while the search is in flight keeps that search', () => {
+  const b = box();
+  b.type('Sam');
+  const req = b.fire();
+  assert.strictEqual(b.type('Sam '), 'none');
+  assert.strictEqual(b.type('SAM '), 'none');
+  assert.ok(b.answer(req, rowsOf('Sam Placeholder')), 'the answer is still used');
+  assert.deepStrictEqual(b.shown, ['Sam Placeholder']);
+  assert.strictEqual(b.type('sam'), 'none', 'and after the answer, the same words do not search again');
+  assert.strictEqual(b.fire(), null);
+});
+
+test('new words replace a request in flight, and the old answer is dropped', () => {
+  const b = box();
+  b.type('Sam');
+  const first = b.fire();
+  assert.strictEqual(b.type('Sam Pl'), 'schedule');
+  assert.strictEqual(b.answer(first, rowsOf('Sam Placeholder', 'Samira Placeholder')), false, 'the slow first answer is ignored');
+  assert.strictEqual(b.shown, null);
+  const second = b.fire();
+  assert.strictEqual(second.q, 'Sam Pl');
+  assert.ok(b.answer(second, rowsOf('Sam Placeholder')));
+  assert.deepStrictEqual(b.shown, ['Sam Placeholder']);
+});
+
+test('after a failed search the same words search again', () => {
+  const b = box();
+  b.type('Sam');
+  const req = b.fire();
+  assert.ok(b.fail(req));
+  assert.strictEqual(b.wanted, '');
+  assert.strictEqual(b.type('Sam'), 'schedule', 'a retry is not swallowed as "same words"');
+  const again = b.fire();
+  assert.ok(again && b.answer(again, rowsOf('Sam Placeholder')));
+  // a failure that arrives for old words changes nothing
+  const c = box();
+  c.type('Sam'); const old = c.fire(); c.type('Sam P');
+  assert.strictEqual(c.fail(old), false);
+  assert.strictEqual(c.wanted, 'sam p');
+});
+
+test('under two letters everything is cancelled and cleared', () => {
+  const b = box();
+  b.type('Sam');
+  const req = b.fire();
+  assert.strictEqual(b.type('S'), 'clear');
+  assert.strictEqual(b.wanted, '');
+  assert.strictEqual(b.answer(req, rowsOf('Sam Placeholder')), false, 'the answer to a search nobody wants any more is dropped');
+  assert.strictEqual(b.open, false);
+  b.type('Sam');
+  assert.strictEqual(b.type('S'), 'clear');
+  assert.strictEqual(b.fire(), null, 'a pause still running is cancelled too');
+  assert.strictEqual(b.type('Sam'), 'schedule', 'typing the words again starts fresh');
+});
+
+test('the screen follows one wanted value and uses the pure decision', () => {
   const src = read('assets/app/entry.js');
-  assert.match(src, /var what = L\.queryChange\(input\.value, last\);\s*if \(what === 'keep'\)/);
+  assert.match(src, /var step = L\.queryStep\(input\.value, wanted\);/);
+  assert.match(src, /if \(step\.action === 'none'\) return draw\(\);/);
+  assert.match(src, /clearTimeout\(timer\); gate\.cancel\(\); active = -1;/);
+  assert.match(src, /wanted = step\.wanted;/);
+  assert.match(src, /!L\.answerFits\(q, wanted\)/);
+  assert.match(src, /wanted = ''; search\.down = true/, 'a failure clears wanted');
+  assert.ok(!/\blast = /.test(src), 'the old "last" variable is gone');
 });

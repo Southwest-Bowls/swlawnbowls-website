@@ -185,7 +185,7 @@
       function wireSlot(f, i) {
         var box = f.querySelector('[data-slot="' + i + '"]'), input = box.querySelector('[data-f="player-' + i + '"]'), list = box.querySelector('.en-pick__list'),
           status = box.querySelector('.en-pick__status'), chosen = box.querySelector('[data-chosen]'), find = box.querySelector('[data-find]'), me = box.querySelector('[data-me]');
-        var gate = L.searchGate(), timer = null, matches = [], opts = [], active = -1, last = '', searching = false, note = '', closed = false;
+        var gate = L.searchGate(), timer = null, matches = [], opts = [], active = -1, wanted = '', searching = false, note = '', closed = false;
         function showChosen() {
           var done = !!data.players[i].source && !!data.players[i].name;
           chosen.hidden = !done; find.hidden = done;
@@ -206,32 +206,35 @@
           status.textContent = !open ? '' : searching ? L.PICK_WORDS.searching : note === 'none' ? L.PICK_WORDS.none : note === 'down' ? L.PICK_WORDS.down : '';
         }
         function run(q) {
-          var id = gate.next(); last = q; searching = true; note = ''; draw();
+          var id = gate.next(); searching = true; note = ''; draw();
           host.memberRpc('app_member_search', { p_q: q }).then(function (rows) {
-            if (!alive() || !box.isConnected || !gate.isCurrent(id)) return;   // an older answer arriving late is ignored
+            if (!alive() || !box.isConnected || !gate.isCurrent(id) || !L.answerFits(q, wanted)) return;   // an answer for old words is ignored
             matches = L.mergeResults(rows); searching = false; search.down = false; note = matches.length ? '' : 'none'; active = -1; draw();
           }, function (er) {
-            if (!alive() || !box.isConnected || !gate.isCurrent(id)) return;
+            if (!alive() || !box.isConnected || !gate.isCurrent(id) || !L.answerFits(q, wanted)) return;
             // Not applied yet ('missing'): stay quiet. Anything else: say so plainly. Either way the typed name still works.
-            matches = []; searching = false; last = ''; search.down = true; note = L.searchFailureKind(er) === 'missing' ? '' : 'down'; draw();
+            // wanted is cleared so the same words search again on the next key.
+            matches = []; searching = false; wanted = ''; search.down = true; note = L.searchFailureKind(er) === 'missing' ? '' : 'down'; draw();
           });
         }
+        function stopSearch() { clearTimeout(timer); gate.cancel(); wanted = ''; matches = []; searching = false; note = ''; }
         function onType() {
           data.players[i].text = input.value; data.players[i].source = ''; data.players[i].name = '';
-          var what = L.queryChange(input.value, last);
-          if (what === 'keep') { closed = false; return draw(); }   // same words (a space, a capital): the request in flight or its answer stays
-          clearTimeout(timer); gate.cancel(); active = -1; closed = false;
-          if (what === 'clear') { matches = []; searching = false; note = ''; last = ''; return draw(); }
+          var step = L.queryStep(input.value, wanted);
+          closed = false;
+          if (step.action === 'none') return draw();   // same words (a space, a capital): the pending or running search stays
+          clearTimeout(timer); gate.cancel(); active = -1;
+          if (step.action === 'clear') { stopSearch(); return draw(); }
           var q = L.searchQuery(input.value);
-          matches = []; searching = true; note = ''; draw();
+          wanted = step.wanted; matches = []; searching = true; note = ''; draw();
           timer = setTimeout(function () { run(q); }, L.SEARCH.DELAY_MS);
         }
         function choose(k) {
           var o = opts[k]; if (!o) return;
-          clearTimeout(timer); gate.cancel();
+          stopSearch();
           data.players[i] = Object.assign(o.kind === 'member' ? L.pickMember(o.name) : L.useTyped(o.name), { text: o.name });
           if (data.me === i) data.me = -1;
-          input.value = ''; matches = []; opts = []; searching = false; note = ''; last = ''; draw(); showChosen();
+          input.value = ''; opts = []; draw(); showChosen();
           var b = box.querySelector('[data-change]'); if (b) b.focus();
         }
         input.addEventListener('input', onType);
@@ -252,14 +255,14 @@
           data.players[i] = Object.assign(L.changeSlot(), { text: was }); input.value = was; showChosen(); input.focus(); onType();
         });
         if (me) me.addEventListener('click', function () {
-          clearTimeout(timer); gate.cancel();
+          stopSearch();
           data.players[i] = Object.assign(L.slotFromSaved(prof.name), { text: L.cleanText(prof.name, 100) }); data.me = i;
           if (data.payer === '') data.payer = String(i);
-          input.value = ''; matches = []; searching = false; note = ''; last = ''; draw(); showChosen();
+          input.value = ''; draw(); showChosen();
         });
         // The form is rebuilt after an error or a Back: bring the matches for the text that is still in the box.
         var q0 = L.searchQuery(input.value);
-        if (q0.length >= L.SEARCH.MIN && !data.players[i].source && !search.down) run(q0); else draw();
+        if (q0.length >= L.SEARCH.MIN && !data.players[i].source && !search.down) { wanted = L.normalizeQuery(q0); run(q0); } else draw();
       }
 
       // Step 1: the players

@@ -101,13 +101,21 @@
     var q = searchQuery(s);
     return q.length >= SEARCH.MIN && q.toLowerCase() !== searchQuery(lastSearched).toLowerCase();
   }
-  // What to do when the box text changes: 'clear' (under 2 letters: close the list), 'keep' (same words as the search already
-  // asked for, only spacing or capitals changed: leave the request in flight or its answer alone, do not cancel it),
-  // or 'search' (new words: cancel the old request and ask again after the pause).
-  function queryChange(s, lastSearched) {
-    if (searchQuery(s).length < SEARCH.MIN) return 'clear';
-    return shouldSearch(s, lastSearched) ? 'search' : 'keep';
+  // The whole search state is ONE value, `wanted`: the normalized query (lower case, single spaces, at most 60 characters)
+  // that was most recently scheduled, started or answered. '' means nothing is wanted.
+  // On every keystroke call queryStep(text, wanted) and do what it says:
+  //   none      same words as `wanted` (a space or a capital changed): leave the timer, the request and the list alone
+  //   schedule  new words: cancel the timer AND the request in flight, set wanted = step.wanted, search after the pause
+  //   clear     under 2 letters: cancel everything, wanted = '', close the list
+  // A failed search sets wanted back to '' so the same words search again. An answer is used only if answerFits().
+  function normalizeQuery(s) { return searchQuery(s).toLowerCase(); }
+  function queryStep(text, wanted) {
+    var n = normalizeQuery(text);
+    if (n.length < SEARCH.MIN) return { action: 'clear', wanted: '' };
+    if (n === normalizeQuery(wanted)) return { action: 'none', wanted: n };
+    return { action: 'schedule', wanted: n };
   }
+  function answerFits(asked, wanted) { var n = normalizeQuery(asked); return n.length >= SEARCH.MIN && n === normalizeQuery(wanted); }
   // The answer is rows like { display_name }. Keep clean, different names (any case), at most 8; ignore anything else.
   function mergeResults(rows, max) {
     var out = [], seen = {}, cap = max || SEARCH.MAX;
@@ -357,7 +365,7 @@
     methodLabel: methodLabel, statusInfo: statusInfo, apiMessage: apiMessage, parseReturn: parseReturn,
     badgeAvailable: badgeAvailable, badgeModel: badgeModel, badgeLayout: badgeLayout, wrapText: wrapText,
     toTsv: toTsv, summarize: summarize, directorActions: directorActions,
-    SEARCH: SEARCH, PICK_WORDS: PICK_WORDS, searchQuery: searchQuery, shouldSearch: shouldSearch, queryChange: queryChange, mergeResults: mergeResults,
+    SEARCH: SEARCH, PICK_WORDS: PICK_WORDS, searchQuery: searchQuery, shouldSearch: shouldSearch, normalizeQuery: normalizeQuery, queryStep: queryStep, answerFits: answerFits, mergeResults: mergeResults,
     pickerOptions: pickerOptions, pickMember: pickMember, useTyped: useTyped, changeSlot: changeSlot, slotFromSaved: slotFromSaved,
     checkSlots: checkSlots, slotName: slotName, searchFailureKind: searchFailureKind, searchGate: searchGate
   };
