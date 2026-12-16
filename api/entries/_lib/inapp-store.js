@@ -194,7 +194,14 @@ export function createSupabaseAuth({ baseUrl, anonKey, fetch: f = globalThis.fet
   const url = String(baseUrl).replace(/\/+$/, '') + '/auth/v1/user';
   return {
     async verify(token) {
-      const res = await f(url, { headers: { apikey: anonKey, authorization: 'Bearer ' + token }, signal: AbortSignal.timeout(TIMEOUT_MS) });
+      let res;
+      try {
+        res = await f(url, { headers: { apikey: anonKey, authorization: 'Bearer ' + token }, signal: AbortSignal.timeout(TIMEOUT_MS) });
+      } catch (e) {
+        let host = '?'; try { host = new URL(url).host; } catch { /* not a URL */ }
+        console.error('entries: sign-in service not reachable. host=' + host + ' cause=' + ((e && e.cause && (e.cause.code || e.cause.message)) || (e && e.message) || 'unknown'));   // no keys, no tokens
+        throw e;
+      }
       if (res.status === 401 || res.status === 403) return null;
       if (!res.ok) throw new Error('auth service error');
       const u = await res.json();
