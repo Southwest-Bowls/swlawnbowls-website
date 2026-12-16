@@ -94,7 +94,8 @@ export async function authenticate(deps, req) {
   let user = null;
   try {
     user = await deps.auth.verify(m[1]);
-  } catch {
+  } catch (e) {
+    console.error('entries: sign-in check failed:', e && e.message ? e.message : String(e));   // the reason only, never a token or key
     throw new ServiceError(503, 'auth_unavailable', 'Sign-in could not be checked. Please try again');
   }
   if (!user || !UUID_RE.test(String(user.id || ''))) throw new ServiceError(401, 'sign_in_needed', 'Please sign in');
