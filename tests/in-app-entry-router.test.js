@@ -288,3 +288,15 @@ test('the entry code reads secrets only from environment variable NAMES', () => 
   for (const name of ['SUPABASE_URL', 'SUPABASE_SERVICE_ROLE_KEY', 'SUPABASE_ANON_KEY', 'HUB_PAYPAL_ENV', 'ENTRIES_IN_APP']) assert.ok(code.includes(name) || name.startsWith('HUB_'), name);
   assert.ok(!/console\.(log|info|debug)/.test(code), 'nothing is logged, so nothing can leak into a log');
 });
+
+test('the entry function has no import.meta (Vercel cannot build it) and the switch-on note for its tournament list is in place', () => {
+  const root = ROOT;
+  for (const f of ['api/entries/[action].js', 'api/entries/_lib/router.js', 'api/entries/_lib/inapp.js', 'api/entries/_lib/inapp-store.js', 'api/entries/_lib/service.js', 'api/entries/_lib/store.js', 'api/entries/_lib/paypal.js']) {
+    assert.ok(!/import\.meta\.url\s*\)/.test(fs.readFileSync(path.join(root, f), 'utf8').replace(/\/\/.*$/gm, '')), f + ' must not use import.meta.url');
+  }
+  // When the line `/api/entries/` is removed from .vercelignore (switch-on), vercel.json must also carry
+  // "functions": { "api/entries/[action].js": { "includeFiles": "events-data.json" } } so the tournament list ships with the
+  // function. It is NOT in vercel.json today: a functions entry for a file that .vercelignore excludes fails the deploy.
+  const v = JSON.parse(fs.readFileSync(path.join(root, 'vercel.json'), 'utf8'));
+  assert.ok(!v.functions || !v.functions['api/entries/[action].js'], 'not configured while the function is excluded from deploys');
+});

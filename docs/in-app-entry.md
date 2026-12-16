@@ -65,7 +65,7 @@ Deployed functions today: 10 (`agenda.pdf`, `check-capacity`, `events`, `health`
    - `SUPABASE_URL`, `SUPABASE_SERVICE_ROLE_KEY` (server only), `SUPABASE_ANON_KEY` (the public key, used only to check who is signed in)
    - `HUB_PAYPAL_ENV` = `sandbox`, `HUB_PAYPAL_CLIENT_ID`, `HUB_PAYPAL_CLIENT_SECRET`, `HUB_PAYPAL_WEBHOOK_ID`
    - `ENTRIES_PUBLIC_URL` (optional; defaults to the website's Vercel address, which is where PayPal sends people back)
-3. **Let the function deploy.** In `.vercelignore`, delete the line `/api/entries/` (and its two comment lines above it). Then there are 11 functions.
+3. **Let the function deploy.** In `.vercelignore`, delete the line `/api/entries/` (and its two comment lines above it). Then there are 11 functions. In the same change add to `vercel.json`: `"functions": { "api/entries/[action].js": { "includeFiles": "events-data.json" } }` so the tournament list ships with the function (it must NOT be there while the function is excluded: that fails the deploy).
 4. **Switch on the screens.** In `assets/app/app.js` change `var ENTRY_ON = false;` to `var ENTRY_ON = true;`, and bump `VERSION` in `sw.js` so phones fetch the new file. (The test `in-app entry ships switched off` must then be changed too.)
 5. **Mark a tournament.** Add `"inAppEntry": true` to its entry in `events-data.json`.
 6. **Webhook.** In the PayPal developer dashboard, under the sandbox app, add a webhook to `<site address>/api/entries/webhook` for payment capture completed, refunded and reversed. Copy its id into `HUB_PAYPAL_WEBHOOK_ID`.
