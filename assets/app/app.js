@@ -4730,10 +4730,12 @@
       token: function () { return renderToken; }, todayISO: todayISO, loadEvents: loadEvents,
       flags: { entry: ENTRY_ON, score: SCORE_ON, edit: EDIT_ON } };
   }
-  // The one guard for both director addresses. Flag off, signed out, or not a director: the person goes Home and nothing of
-  // the hub is downloaded. If they moved on while the answer or the files were loading, nothing is drawn.
+  // The one guard for both director addresses. Flag off, or signed in but not a director: the person goes Home and nothing of
+  // the hub is downloaded. Signed out: the sign-in screen, which brings them back to this address afterwards (the same
+  // afterSignIn note the entry screens use). If they moved on while the answer or the files were loading, nothing is drawn.
   function directorRoute(call) {
-    if (!DIRECTOR_ON || !memberSession()) return go('/app', true);
+    if (!DIRECTOR_ON) return go('/app', true);
+    if (!memberSession()) { store('afterSignIn', location.pathname + location.search); return go('/app/signin', true); }
     var token = renderToken, mine = view;
     return isDirector().then(function (ok) {
       if (token !== renderToken || mine !== view) return;

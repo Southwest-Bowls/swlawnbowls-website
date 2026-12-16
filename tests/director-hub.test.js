@@ -43,12 +43,12 @@ function build(env) {
 }
 const jwt = (sub) => 'h.' + Buffer.from(JSON.stringify({ sub })).toString('base64url') + '.s';
 function world(over) {
-  const calls = { rpc: [], go: [], module: 0 };
+  const calls = { rpc: [], go: [], module: 0, stored: [] };
   const env = Object.assign({
     DIRECTOR_ON: true, ENTRY_ON: true, SCORE_ON: true, EDIT_ON: true, renderToken: 1, view: { id: 'v' },
     memberSession: () => ({ access: jwt('person-1') }), atob: (s) => Buffer.from(s, 'base64').toString('binary'),
     memberRpc: (fn) => { calls.rpc.push(fn); return Promise.resolve(env.answer === undefined ? true : env.answer); },
-    go: (h, r) => { calls.go.push([h, r]); return 'went'; },
+    go: (h, r) => { calls.go.push([h, r]); return 'went'; }, store: (k, v) => { calls.stored.push([k, v]); }, location: { pathname: '/app/director/a-2027', search: '' },
     directorModule: () => { calls.module++; return Promise.resolve({ hubScreen: () => 'hub', eventScreen: (h, p, id) => 'event ' + id }); },
     directorHost: () => ({}), backLink: () => '[back]', errorState: () => '[error]', icon: () => '', esc: ESC, loadEvents: () => Promise.resolve([]), state() {}, setTitle() {}, todayISO: () => '2027-03-01'
   }, over);
@@ -64,11 +64,29 @@ test('a person who is not a director is sent home, and nothing of the hub is dow
   assert.strictEqual(drawn, false);
 });
 
-test('a signed-out person is sent home without any request', async () => {
-  const w = world({ memberSession: () => null });
+test('a signed-out person goes to the sign-in screen and comes back to the address they opened, with no request and nothing downloaded', async () => {
+  for (const where of ['/app/director', '/app/director/a-2027']) {
+    const w = world({ memberSession: () => null, location: { pathname: where, search: '' } });
+    let drawn = false;
+    await w.api.directorRoute(() => { drawn = true; });
+    assert.deepStrictEqual(w.calls.go, [['/app/signin', true]]);
+    assert.deepStrictEqual(w.calls.stored, [['afterSignIn', where]], 'the same note the entry screens leave');
+    assert.deepStrictEqual(w.calls.rpc, []);
+    assert.strictEqual(w.calls.module, 0);
+    assert.strictEqual(drawn, false);
+  }
+});
+
+test('a signed-in person who is not a director goes Home and no sign-in note is left behind', async () => {
+  const w = world({ answer: false });
   await w.api.directorRoute(() => 'x');
   assert.deepStrictEqual(w.calls.go, [['/app', true]]);
-  assert.deepStrictEqual(w.calls.rpc, []);
+  assert.deepStrictEqual(w.calls.stored, []);
+});
+
+test('the sign-in screen sends people back to the saved address, the same way the entry screens rely on', () => {
+  assert.match(app, /var back = store\('afterSignIn'\) \|\| '\/app\/my';/);
+  assert.match(read('assets', 'app', 'entry.js'), /host\.store\('afterSignIn', root\.location\.pathname/);
 });
 
 test('with the switch off the person is sent home and nothing is asked or loaded', async () => {
@@ -76,6 +94,7 @@ test('with the switch off the person is sent home and nothing is asked or loaded
   await w.api.directorRoute(() => 'x');
   assert.deepStrictEqual(w.calls.go, [['/app', true]]);
   assert.deepStrictEqual(w.calls.rpc, []);
+  assert.deepStrictEqual(w.calls.stored, []);
   assert.strictEqual(w.calls.module, 0);
   assert.strictEqual(await w.api.isDirector(), false);
 });
@@ -355,12 +374,17 @@ test('each button appears only when its switch is on and the tournament supports
   assert.deepStrictEqual(keys(FULL, { entry: 'yes', score: 1, edit: 'true' }), [], 'only a real true switches a tool on');
 });
 
-test('entries need inAppEntry, scores need live scoring in the data, edit needs only the switch', () => {
-  assert.deepStrictEqual(keys(PLAIN, ALL), ['edit']);
-  assert.deepStrictEqual(keys(ev('g', ['2027-03-12'], { liveScoring: { gated: true } }), ALL), ['scores', 'edit']);
-  assert.deepStrictEqual(keys(ev('s', ['2027-03-12'], { liveScoring: { sheets: [{ url: 'u' }] } }), ALL), ['scores', 'edit']);
-  assert.deepStrictEqual(keys(ev('e', ['2027-03-12'], { liveScoring: { sheets: [] } }), ALL), ['edit']);
-  assert.deepStrictEqual(keys(ev('t', ['2027-03-12'], { inAppEntry: 'true' }), ALL), ['edit'], 'only a real true counts');
+test('entries need inAppEntry; scores and edit need only their switch, whatever the tournament data says', () => {
+  assert.deepStrictEqual(keys(PLAIN, ALL), ['scores', 'edit']);
+  assert.deepStrictEqual(keys(ev('bare', ['2027-03-12']), { score: true }), ['scores'], 'no liveScoring in the data at all');
+  assert.deepStrictEqual(keys(ev('e', ['2027-03-12'], { liveScoring: { sheets: [] } }), { score: true }), ['scores']);
+  assert.deepStrictEqual(keys(ev('bare', ['2027-03-12']), { entry: true, edit: true }), ['edit'], 'with the scores switch off there is no board button');
+  assert.deepStrictEqual(keys(ev('t', ['2027-03-12'], { inAppEntry: 'true' }), ALL), ['scores', 'edit'], 'only a real true counts for entries');
+});
+
+test('the Scores board line says the director sets up the board first', () => {
+  const t = D.toolsFor(ev('bare', ['2027-03-12']), { score: true })[0];
+  assert.match(t.line, /^Set up the board first/);
 });
 
 test('Run this event appears only for tournaments the run feature exists for, whatever the switches say', () => {

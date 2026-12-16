@@ -77,11 +77,6 @@
     return k === 1 ? 'Ended yesterday' : 'Ended ' + k + ' days ago';
   }
 
-  // Does this tournament's data say it has live scoring (a draw or scores sheet, or a gated one)?
-  function supportsScores(e) {
-    var ls = e && e.liveScoring; if (!ls || typeof ls !== 'object') return false;
-    return !!(ls.pubUrl || (Array.isArray(ls.sheets) && ls.sheets.length) || ls.gated);
-  }
   function supportsRun(e) { return !!e && (e.runInApp === true || RUN_EVENT_IDS.indexOf(e.id) >= 0); }
 
   // The buttons for one tournament. `flags` says which tools are switched on: { entry, score, edit } (true/false).
@@ -90,7 +85,8 @@
     flags = flags || {};
     var e = x.e || {}, id = enc(x.id), out = [];
     if (flags.entry === true && e.inAppEntry === true) out.push({ key: 'entries', label: 'Entries and payments', line: 'See who has entered and mark payments received.', href: '/app/entries/for/' + id });
-    if (flags.score === true && supportsScores(e)) out.push({ key: 'scores', label: 'Scores board', line: 'See every game’s scores and settle any that do not match.', href: '/app/score/' + id + '/board' });
+    // Every tournament gets the board button when the scores switch is on: the board itself is set up in the database, by the director, first.
+    if (flags.score === true) out.push({ key: 'scores', label: 'Scores board', line: 'Set up the board first, then settle any scores that do not match.', href: '/app/score/' + id + '/board' });
     if (flags.edit === true) out.push({ key: 'edit', label: 'Edit this tournament', line: 'Change the flyer, fee, deadline and other details.', href: '/app/edit/' + id });
     if (supportsRun(e)) out.push({ key: 'run', label: 'Run this event', line: 'Teams, draw, scores and standings on the day.', href: '/app/run/' + id });
     return out;
@@ -109,7 +105,7 @@
   }
 
   var api = { AHEAD_DAYS: AHEAD_DAYS, BEHIND_DAYS: BEHIND_DAYS, RUN_EVENT_IDS: RUN_EVENT_IDS, groupTournaments: groupTournaments, bucket: bucket, whenWords: whenWords,
-    supportsScores: supportsScores, supportsRun: supportsRun, toolsFor: toolsFor, publicLink: publicLink, globalActions: globalActions };
+    supportsRun: supportsRun, toolsFor: toolsFor, publicLink: publicLink, globalActions: globalActions };
   root.SWDDirectorLogic = api;
   if (typeof module !== 'undefined' && module.exports) module.exports = api;
 })(typeof window !== 'undefined' ? window : this);

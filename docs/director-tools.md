@@ -16,7 +16,7 @@ Until now a director's tools were scattered: a hidden "Director tools (beta)" bo
    | Button | Goes to | Shown when |
    |---|---|---|
    | Entries and payments | `/app/entries/for/<id>` | `ENTRY_ON` is true and the tournament has `"inAppEntry": true` |
-   | Scores board | `/app/score/<id>/board` | `SCORE_ON` is true and the tournament has live scoring in `events-data.json` (a `liveScoring` with a link, sheets or `gated`) |
+   | Scores board | `/app/score/<id>/board` | `SCORE_ON` is true (for every tournament: the board itself is set up in the database by the director, which is why the line says "Set up the board first") |
    | Edit this tournament | `/app/edit/<id>` | `EDIT_ON` is true |
    | Run this event | `/app/run/<id>` | the tournament is one the run feature exists for (see below) |
    | See the public page | `/app/events/<id>` | always |
@@ -33,7 +33,7 @@ A tool whose own switch is off is never shown, so the hub never links to a scree
 
 ## Who sees it
 
-Only people who are signed in **and** listed in `link_admins` (the same `is_link_admin()` check the entries list, score board and editor already use). Anyone else, signed in or not, who opens `/app/director...` is sent Home, and the hub files are not even downloaded for them. The answer is asked once per sign-in and kept for the session (so the tournament page row costs no extra request). This only decides what to show: the database enforces the real rule on every read and write.
+Only people who are signed in **and** listed in `link_admins` (the same `is_link_admin()` check the entries list, score board and editor already use). A signed-in person who is not a director who opens `/app/director...` is sent Home. Someone who is signed out is taken to the sign-in screen and, after signing in, brought back to the address they opened (the same `afterSignIn` note the entry screens use); if they turn out not to be a director they are then sent Home. In both cases the hub files are not downloaded. The answer is asked once per sign-in and kept for the session (so the tournament page row costs no extra request). This only decides what to show: the database enforces the real rule on every read and write.
 
 If the check cannot be made (no signal), the person sees "This didn't load. Try again", not Home.
 
