@@ -291,7 +291,7 @@ test('the entry code reads secrets only from environment variable NAMES', () => 
 
 test('the deployed entry function has no import.meta (Vercel cannot build it) and its tournament list ships with it', () => {
   const root = ROOT;
-  for (const f of ['api/entries/[action].js', 'api/entries/_lib/router.js', 'api/entries/_lib/inapp.js', 'api/entries/_lib/inapp-store.js', 'api/entries/_lib/service.js', 'api/entries/_lib/store.js', 'api/entries/_lib/paypal.js']) {
+  for (const f of ['api/entries/[action].js', 'api/entries/_lib/router.js', 'api/entries/_lib/inapp.js', 'api/entries/_lib/inapp-store.js', 'api/entries/_lib/service.js', 'api/entries/_lib/store.js', 'api/entries/_lib/paypal.js', 'api/entries/_lib/wallet.js']) {
     assert.ok(!/import\.meta\.url\s*\)/.test(fs.readFileSync(path.join(root, f), 'utf8').replace(/\/\/.*$/gm, '')), f + ' must not use import.meta.url');
   }
   const v = JSON.parse(fs.readFileSync(path.join(root, 'vercel.json'), 'utf8'));

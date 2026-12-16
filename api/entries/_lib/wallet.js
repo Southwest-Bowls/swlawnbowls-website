@@ -25,8 +25,7 @@
 // draw gives it, green, entry reference) and the QR code holds ONLY the entry reference. No money, no payment status,
 // no email, no phone of the player. The director's public contact (already on the event page) is on the back.
 import crypto from 'node:crypto';
-import { readFileSync } from 'node:fs';
-import { fileURLToPath } from 'node:url';
+import { PASS_IMAGES_BASE64 } from './wallet-images.js';
 import forge from 'node-forge';
 import { ServiceError } from './service.js';
 import { parseDates } from './store.js';
@@ -180,18 +179,11 @@ export function zipStore(files, when = new Date()) {
   return Buffer.concat([...parts, cd, end]);
 }
 
-// ---------- images (small, committed in assets/wallet/) ----------
-// One literal path each, so Vercel's file tracing packs them with the function.
+// ---------- images (small, built into wallet-images.js from assets/wallet/) ----------
 export function loadPassImages() {
-  const f = (u) => readFileSync(fileURLToPath(u));
-  return {
-    'icon.png': f(new URL('../../../assets/wallet/icon.png', import.meta.url)),
-    'icon@2x.png': f(new URL('../../../assets/wallet/icon@2x.png', import.meta.url)),
-    'icon@3x.png': f(new URL('../../../assets/wallet/icon@3x.png', import.meta.url)),
-    'logo.png': f(new URL('../../../assets/wallet/logo.png', import.meta.url)),
-    'logo@2x.png': f(new URL('../../../assets/wallet/logo@2x.png', import.meta.url)),
-    'logo@3x.png': f(new URL('../../../assets/wallet/logo@3x.png', import.meta.url)),
-  };
+  const out = {};
+  for (const [name, b64] of Object.entries(PASS_IMAGES_BASE64)) out[name] = Buffer.from(b64, 'base64');
+  return out;
 }
 
 // ---------- signing ----------

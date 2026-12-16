@@ -532,3 +532,15 @@ test('only our own pass address is opened', () => {
   assert.equal(Logic.isPassUrl('https://swlawnbowls-website.vercel.app/api/entries/pass?id=x&exp=1&sig=y'), true);
   for (const bad of ['http://example.test/api/entries/pass?id=x', 'https://example.test/other', 'javascript:alert(1)', 'https://u:p@example.test/api/entries/pass', '', null]) assert.equal(Logic.isPassUrl(bad), false, String(bad));
 });
+
+test('the pass pictures are built into the code, match the files in assets/wallet, and wallet.js never uses import.meta', async () => {
+  const { PASS_IMAGES_BASE64 } = await import('../api/entries/_lib/wallet-images.js');
+  const names = ['icon.png', 'icon@2x.png', 'icon@3x.png', 'logo.png', 'logo@2x.png', 'logo@3x.png'];
+  assert.deepEqual(Object.keys(PASS_IMAGES_BASE64).sort(), names.slice().sort());
+  for (const n of names) {
+    assert.ok(Buffer.from(PASS_IMAGES_BASE64[n], 'base64').equals(fs.readFileSync(path.join(ROOT, 'assets', 'wallet', n))), n + ' matches its file');
+  }
+  const code = fs.readFileSync(path.join(ROOT, 'api', 'entries', '_lib', 'wallet.js'), 'utf8').replace(/\/\/.*$/gm, '');
+  assert.ok(!/import\.meta/.test(code), 'Vercel cannot build import.meta for these files');
+  assert.ok(!/node:fs/.test(code), 'no file reading at run time');
+});
