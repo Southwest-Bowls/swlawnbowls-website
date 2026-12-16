@@ -206,7 +206,47 @@
     return out;
   }
 
+  // ---- first-run welcome -------------------------------------------------------
+  // The welcome screens cover the app the first time someone opens it. They must never cover a page the person was sent to for a
+  // reason: the privacy, terms and sign-in pages, the screens for their entries (above all the address PayPal sends them back to,
+  // /app/entries/<id>/paypal, where the payment is taken), or any address they were returned to after signing in (afterSignIn is
+  // the address remembered before sending them to sign in).
+  function skipWelcome(pathname, afterSignIn) {
+    var p = String(pathname || '');
+    if (/^\/app\/(privacy|terms|signin)/.test(p)) return true;
+    if (/^\/app\/entries(\/|$)/.test(p)) return true;
+    return typeof afterSignIn === 'string' && /^\/app(\/|\?|$)/.test(afterSignIn);
+  }
+
+  // ---- on-screen keyboard -------------------------------------------------
+  // While a field you type in has focus, the phone's keyboard is up. The tab bar is then hidden (it would float over the list
+  // above the keyboard) and comes back when the field loses focus. Pure, so it can be tested: el is the focused element, shaped like
+  // { tag, type, readOnly, disabled, editable } (or null); vv is { shrink, scale } from the visual viewport (or null).
+  var NON_TEXT_INPUTS = ['button', 'checkbox', 'radio', 'submit', 'reset', 'image', 'file', 'range', 'color', 'hidden'];
+  function isTextField(el) {
+    if (!el || el.disabled || el.readOnly) return false;
+    var tag = String(el.tag || '').toLowerCase();
+    if (tag === 'textarea') return true;
+    if (tag === 'input') return NON_TEXT_INPUTS.indexOf(String(el.type || 'text').toLowerCase()) < 0;
+    return !!el.editable;   // contenteditable
+  }
+  // Backup: the visible area is much shorter than the window (and the page is not pinch-zoomed), so a keyboard is up.
+  var KEYBOARD_MIN_SHRINK = 150;
+  function keyboardOpen(el, vv) {
+    if (isTextField(el)) return true;
+    return !!vv && vv.shrink > KEYBOARD_MIN_SHRINK && !(vv.scale > 1.01);
+  }
+  // Read those two things from the real page. Kept tiny; the decision above is what is tested.
+  function describeElement(el) {
+    return el ? { tag: el.tagName, type: el.type, readOnly: el.readOnly, disabled: el.disabled, editable: !!el.isContentEditable } : null;
+  }
+  function describeViewport(win) {
+    var v = win && win.visualViewport;
+    return v ? { shrink: win.innerHeight - v.height, scale: v.scale } : null;
+  }
+
   var api = {
+    skipWelcome: skipWelcome, isTextField: isTextField, keyboardOpen: keyboardOpen, describeElement: describeElement, describeViewport: describeViewport, KEYBOARD_MIN_SHRINK: KEYBOARD_MIN_SHRINK,
     TZ: TZ, CANONICAL_ORIGIN: CANONICAL_ORIGIN,
     endOfDayLA: endOfDayLA, expiryTime: expiryTime, isExpiredNotice: isExpiredNotice,
     updateVersion: updateVersion, clubIdsForVenue: clubIdsForVenue, aliasMapFrom: aliasMapFrom,
