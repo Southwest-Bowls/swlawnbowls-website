@@ -514,6 +514,9 @@
   var ENTRY_ON = false;
   // Directors edit their own tournaments (flyer, fee, deadline, format, next year's copy). Set to true to switch it on. See docs/event-editor.md.
   var EDIT_ON = false;
+  // One "Director tools" home for tournament directors (their tournaments, and the tools for each). Set to true to switch it on.
+  // The tools it links to keep their own switches above: a tool that is off is not shown. See docs/director-tools.md. OFF by default.
+  var DIRECTOR_ON = false;
   function saved() { return SAVE_ON ? (store('saved') || []) : []; }
   function isSaved(id) { return saved().indexOf(id) >= 0; }
   // Followed clubs: kept on this phone only. Following never turns on
@@ -1560,7 +1563,7 @@
           '<div class="ehero__body"><p class="ehero__sub">' + esc(String(e.subtitle || '').toLowerCase().indexOf(String(x.cat || '').toLowerCase().replace(/'s$/, '')) === 0 ? e.subtitle : (e.subtitle || season)).split(' · ')[0] + '</p>' +
           '<h1 class="ehero__title">' + esc(e.title) + '</h1>' +
           (x.club ? '<p class="ehero__club">' + icon('pin', 'i--sm') + esc(x.club) + '</p>' : '') + '</div></header>' +
-        '<div class="detail-date detail-date--plain"><div><b>' + (e.status === 'postponed' ? 'New date to be announced' : esc(e.date || 'Date to be announced')) + '</b>' + (e.status === 'postponed' && e.date ? '<span class="muted" style="display:block">Was ' + esc(e.date) + '</span>' : '') + statusLine(st) + '</div></div>';
+        '<div class="detail-date detail-date--plain"><div><b>' + (e.status === 'postponed' ? 'New date to be announced' : esc(e.date || 'Date to be announced')) + '</b>' + (e.status === 'postponed' && e.date ? '<span class="muted" style="display:block">Was ' + esc(e.date) + '</span>' : '') + statusLine(st) + '</div></div><div id="dir-row"></div>';
       if (e.alert) html += '<div class="note" role="note"><b>' + esc(e.alertLabel || 'Update') + '</b>' + esc(e.alert) + '</div>';
 
       html += '<div class="esheet"><div class="esheet__grab" aria-hidden="true"></div><div class="segmented segmented--cat ' + catClass(x) + '" role="tablist" aria-label="Event sections">' + tabs.map(function (t) {
@@ -1569,6 +1572,7 @@
         (primaryBar ? '<div class="actionbar" id="abar">' + primaryBar + '</div>' : '');
       view.innerHTML = html;
       view.querySelectorAll('img[data-hide-on-error]').forEach(function (img) { img.addEventListener('error', function () { img.parentNode.hidden = true; }); });
+      directorRow(root, x.id);
 
       function show(name, focusPanel) {
         tab = name;
@@ -3754,7 +3758,7 @@
   // an account. Entries and personal results appear here once they exist.
   // Hidden director tools: switched on once with ?run=1 (off with ?run=0), and only shown to addresses in link_admins.
   function runEntry(root) {
-    if (!store('run') || !memberSession()) return;
+    if (DIRECTOR_ON || !store('run') || !memberSession()) return;   // with the hub on, the Director tools card replaces this block
     memberRpc('is_link_admin').then(function (ok) {
       var el = root.querySelector('#run-entry'); if (ok !== true || !el || root !== view) return;
       el.innerHTML = '<section class="block"><h2>Director tools <span class="muted">(beta)</span></h2><ul class="list list--plain"><li><a class="rcard" href="/app/run/womens-vet-novice-pairs-2026"><span class="rcard__body"><span class="rcard__title">Run: Women’s Vet/Novice Pairs</span><span class="rcard__meta">Teams, draw, scores and standings</span></span></a></li></ul></section>';
@@ -3780,13 +3784,14 @@
         '<div class="pgroup">' + prow('/app/my/profile', 'person', 'My profile', pf.name ? 'Bio, honors and results' : 'Add your name and bio') + (SAVE_ON ? prow('/app/events?show=saved', 'cal', 'Saved tournaments', nSaved ? nSaved + ' saved' : 'Tap Save on a tournament to keep it here') : '') + prow('/app/more/clubs', 'star', 'Followed clubs', nFol ? nFol + ' following' : 'Find a club to follow') + prow('/app/players', 'person', 'Followed players', followedPlayers().length ? followedPlayers().length + ' following' : 'Find a player to follow') + '</div>' +
         '<div class="pgroup"><button type="button" class="prow prow--btn" data-open-interests><span class="prow__ic" aria-hidden="true">' + icon('star') + '</span><span class="prow__t"><b>My interests</b><small>' + (interests() && (interests().topics || []).length ? (interests().topics.length + ' picked') : 'Choose what you want first') + '</small></span><span class="prow__go" aria-hidden="true">' + icon('chev', 'i--sm') + '</span></button>' + prow('/app/more/settings', 'sliders', 'App settings', 'Appearance, text size, offline') + '</div>' +
       '</div>' +
-      '<div id="my-res"></div><div id="run-entry"></div><div id="score-entry"></div><div id="edit-entry"></div><div id="in-app-entries"></div>' + myEntriesHtml();
+      '<div id="my-res"></div><div id="director-card"></div><div id="run-entry"></div><div id="score-entry"></div><div id="edit-entry"></div><div id="in-app-entries"></div>' + myEntriesHtml();
+    directorCard(view);
     runEntry(view);
     scoreEntrySection(view);
     editEntrySection(view);
     entrySection(view);
     (function () {   // hidden switch for directors: tap your name five times on My SWD
-      var nm = view.querySelector('.phero__name'); if (!nm || !memberSession()) return;
+      var nm = view.querySelector('.phero__name'); if (!nm || !memberSession() || DIRECTOR_ON) return;   // with the hub on, directors see their card and need no hidden switch
       var taps = 0, last = 0;
       nm.addEventListener('click', function () { var now = Date.now(); taps = now - last < 2500 ? taps + 1 : 1; last = now; if (taps >= 5) { taps = 0; store('run', true); runEntry(view); toast('Director tools switched on'); } });
     })();
@@ -4108,6 +4113,8 @@
     [/^\/app\/edit-new\/?$/, editNewScreen, 'my'],
     [/^\/app\/edit\/([a-z0-9-]+)\/copy\/?$/, editCopyScreen, 'my'],
     [/^\/app\/edit\/([a-z0-9-]+)\/?$/, editFormScreen, 'my'],
+    [/^\/app\/director\/?$/, directorHubScreen, 'my'],
+    [/^\/app\/director\/([a-z0-9-]+)\/?$/, directorEventScreen, 'my'],
     [/^\/app\/run\/([a-z0-9-]+)\/?$/, runPage, 'my'],
     [/^\/app\/page\/([a-z0-9-]+)\/?$/, infoPage, 'more']
   ];
@@ -4584,7 +4591,7 @@
     return scoreLoading;
   }
   function scoreHost() {
-    return { get view() { return view; }, esc: esc, store: store, icon: icon, backLink: backLink, state: state, setTitle: setTitle, toast: toast, go: go,
+    return { directorHub: DIRECTOR_ON, get view() { return view; }, esc: esc, store: store, icon: icon, backLink: backLink, state: state, setTitle: setTitle, toast: toast, go: go,
       getJSON: getJSON, freshToken: freshToken, memberSession: memberSession, memberRpc: memberRpc, memberFetch: memberFetch, restReq: restReq };
   }
   // The screen files load in the background. If the person has already gone somewhere else by the time they arrive, do
@@ -4620,7 +4627,7 @@
     return entryLoading;
   }
   function entryHost() {
-    return { get view() { return view; }, esc: esc, cap: cap, store: store, icon: icon, backLink: backLink, state: state, setTitle: setTitle, toast: toast, go: go,
+    return { directorHub: DIRECTOR_ON, get view() { return view; }, esc: esc, cap: cap, store: store, icon: icon, backLink: backLink, state: state, setTitle: setTitle, toast: toast, go: go,
       token: function () { return renderToken; }, apiUrl: siteUrl, todayISO: todayISO, entryStatus: entryStatus, eventPhase: eventPhase, loadEvents: loadEvents,
       freshToken: freshToken, memberSession: memberSession, memberRpc: memberRpc, restReq: restReq };
   }
@@ -4665,7 +4672,7 @@
     return editLoading;
   }
   function editHost() {
-    return { get view() { return view; }, esc: esc, store: store, icon: icon, backLink: backLink, state: state, setTitle: setTitle, toast: toast, go: go,
+    return { directorHub: DIRECTOR_ON, get view() { return view; }, esc: esc, store: store, icon: icon, backLink: backLink, state: state, setTitle: setTitle, toast: toast, go: go,
       getJSON: getJSON, freshToken: freshToken, memberSession: memberSession, memberRpc: memberRpc, restReq: restReq,
       parseDates: parseDates, todayISO: todayISO, refreshEvents: refreshEvents };
   }
@@ -4683,6 +4690,79 @@
     if (!EDIT_ON) return;
     editModule().then(function (m) { return m.mySection(editHost(), root.querySelector('#edit-entry')); }).catch(function () {});
   }
+  /* ---------------------------------------------------------------
+     DIRECTOR TOOLS (switched off by DIRECTOR_ON near the top). One home for tournament directors: a list of their
+     tournaments and, for each one, big buttons for the tools that are switched on (entries, scores, editor, run).
+     The screens live in assets/app/director.js, loaded only when a director opens one; the rules are in
+     assets/app/director-logic.js. Addresses: /app/director and /app/director/<event id>.
+     Who is a director: the same database check as everywhere else (is_link_admin). The answer only decides what to
+     SHOW; it is never what protects anything (the database refuses non-directors itself). It is asked once per
+     sign-in and kept for the session.
+     --------------------------------------------------------------- */
+  var dirCache = null;   // { key: who the answer is for, p: the promise }
+  function sessionKey() {
+    var s = memberSession(); if (!s || !s.access) return '';
+    try { return JSON.parse(atob(String(s.access).split('.')[1].replace(/-/g, '+').replace(/_/g, '/'))).sub || ''; } catch (e) { return ''; }
+  }
+  // Resolves true or false. Rejects only when the check could not be made (so the caller can say so); a failure is not kept.
+  function isDirector() {
+    var key = sessionKey();
+    if (!DIRECTOR_ON || !key) return Promise.resolve(false);
+    if (dirCache && dirCache.key === key) return dirCache.p;
+    var entry = { key: key, p: memberRpc('is_link_admin').then(function (ok) { return ok === true; }) };
+    entry.p.catch(function () { if (dirCache === entry) dirCache = null; });
+    dirCache = entry;
+    return entry.p;
+  }
+  var directorLoading = null;
+  function directorModule() {
+    if (window.SWDDirectorUI) return Promise.resolve(window.SWDDirectorUI);
+    if (directorLoading) return directorLoading;
+    function add(src) {
+      return new Promise(function (ok, bad) { var el = document.createElement('script'); el.src = src; el.onload = ok; el.onerror = function () { bad(new Error('Could not load ' + src)); }; document.head.appendChild(el); });
+    }
+    directorLoading = add('/assets/app/director-logic.js').then(function () { return add('/assets/app/director.js'); }).then(function () { return window.SWDDirectorUI.prepare().then(function () { return window.SWDDirectorUI; }); });
+    directorLoading.catch(function () { directorLoading = null; });
+    return directorLoading;
+  }
+  function directorHost() {
+    return { get view() { return view; }, esc: esc, icon: icon, backLink: backLink, state: state, setTitle: setTitle, go: go,
+      token: function () { return renderToken; }, todayISO: todayISO, loadEvents: loadEvents,
+      flags: { entry: ENTRY_ON, score: SCORE_ON, edit: EDIT_ON } };
+  }
+  // The one guard for both director addresses. Flag off, signed out, or not a director: the person goes Home and nothing of
+  // the hub is downloaded. If they moved on while the answer or the files were loading, nothing is drawn.
+  function directorRoute(call) {
+    if (!DIRECTOR_ON || !memberSession()) return go('/app', true);
+    var token = renderToken, mine = view;
+    return isDirector().then(function (ok) {
+      if (token !== renderToken || mine !== view) return;
+      if (!ok) return go('/app', true);
+      return directorModule().then(function (m) { if (token !== renderToken || mine !== view) return; return call(m); });
+    }, function () {
+      if (token !== renderToken || mine !== view) return;
+      view.innerHTML = backLink('/app/my', 'My SWD') + errorState();
+    });
+  }
+  function directorHubScreen() { return directorRoute(function (m) { return m.hubScreen(directorHost()); }); }
+  function directorEventScreen(params, id) { return directorRoute(function (m) { return m.eventScreen(directorHost(), params, id); }); }
+  // The card at the top of the director area on My SWD
+  function directorCard(root) {
+    if (!DIRECTOR_ON || !memberSession()) return;
+    isDirector().then(function (ok) {
+      var el = root.querySelector('#director-card'); if (!ok || !el || root !== view) return;
+      el.innerHTML = '<section class="section mysec" aria-label="Director tools"><a class="dircard" href="/app/director"><span class="dircard__ic" aria-hidden="true">' + icon('flag') + '</span><span class="dircard__t"><b>Director tools</b><small>Your tournaments: entries, scores and changes</small></span>' + icon('chev', 'i--sm') + '</a></section>';
+    }, function () {});
+  }
+  // A small row on a tournament's public page, only for directors (uses the kept answer; asks once if there is none yet)
+  function directorRow(root, id) {
+    if (!DIRECTOR_ON || !memberSession()) return;
+    isDirector().then(function (ok) {
+      var el = root.querySelector('#dir-row'); if (!ok || !el || root !== view) return;
+      el.innerHTML = '<p class="dirrow"><a class="textlink" href="/app/director/' + encodeURIComponent(id) + '">' + icon('flag', 'i--sm') + 'Director tools for this tournament</a></p>';
+    }, function () {});
+  }
+  // END DIRECTOR TOOLS
   /* ---------------------------------------------------------------
      RUN THIS EVENT (directors only, hidden): team names, draw, scores and standings kept in the database
      instead of a Google Sheet. Address: /app/run/<event id>. Needs a signed-in address listed in link_admins.

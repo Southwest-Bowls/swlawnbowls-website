@@ -423,7 +423,7 @@
      A link on My SWD for directors
      ===================================================================== */
   function mySection(host, el) {
-    if (!el || !host.memberSession()) return Promise.resolve();
+    if (!el || !host.memberSession() || host.directorHub) return Promise.resolve();   // with the Director tools home on, the editor is reached from there
     var rootEl = host.view;
     return host.memberRpc('is_link_admin').then(function (ok) {
       if (ok !== true || host.view !== rootEl) return;

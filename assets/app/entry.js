@@ -446,7 +446,8 @@
       view.innerHTML = head(host, 'My entries', '', '/app/my', 'My SWD') +
         (list.length ? '<ul class="list list--plain">' + list.map(function (en) { return rowHtml(host, en, map[en.eventId]); }).join('') + '</ul>'
           : host.state('empty', 'No entries yet', 'Open a tournament and tap Enter.', '<a class="btn" href="/app/events">See tournaments</a>')) +
-        (r[2] ? '<section class="block"><h2>For directors</h2>' + directorLinks(host, map) + '</section>' : '');
+        (r[2] ? (host.directorHub ? '<section class="block"><h2>For directors</h2><p><a class="btn btn--wide" href="/app/director">Open Director tools</a></p></section>'
+          : '<section class="block"><h2>For directors</h2>' + directorLinks(host, map) + '</section>') : '');
     }, function (err) {
       if (!alive()) return;
       view.innerHTML = head(host, 'My entries', '', '/app/my', 'My SWD') + (err.status === 401 ? signInGate(host, 'Your sign-in has run out.') : msg(host, 'We could not load your entries. Please try again.')); wireSignIn(host, view);
@@ -457,7 +458,7 @@
     if (!el || !host.memberSession()) return Promise.resolve();
     var api = makeApi(host);
     return Promise.all([api.mine(), eventMap(host), api.isDirector()]).then(function (r) {
-      var list = r[0], map = r[1], dir = r[2] === true;
+      var list = r[0], map = r[1], dir = r[2] === true && !host.directorHub;   // with the Director tools home on, the entries lists are reached from there
       if (!list.length && !dir) { el.innerHTML = ''; return; }
       // A director who has not entered anything still needs the way in to the entries lists.
       var dirLink = dir ? '<p><a class="textlink" href="/app/entries">Entries lists for directors</a></p>' : '';
