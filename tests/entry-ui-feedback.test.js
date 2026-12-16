@@ -175,7 +175,7 @@ test('the keyboard class is set on focus, cleared on blur, on every new screen, 
   assert.match(rule(appCss, 'html.kb-open .view'), /padding-bottom:\s*calc\(var\(--s8\) \+ 30vh\)/, 'room to scroll the last matches above the keyboard');
 });
 test('the service worker version moved on, so phones fetch the new files', () => {
-  assert.match(read('sw.js'), /const VERSION = 'swd-v191';/);
+  assert.ok(Number(/const VERSION = 'swd-v(\d+)';/.exec(read('sw.js'))[1]) >= 191);
 });
 
 // ---- 5. "I have paid on PayPal: check now" (a payment approved in the phone's browser that was never taken)

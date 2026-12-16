@@ -51,7 +51,13 @@ export function createInAppEvents({ path = DEFAULT_EVENTS_PATH, now = () => Date
       const e = normalizeEvent(r, new Date(now()));
       const greens = Array.isArray(r.greens) ? r.greens.filter((g) => g === 'A' || g === 'B') : [];
       const dates = parseDates(r.date);
-      return { ...e, inApp: r.inAppEntry === true, greens: greens.length > 1 ? greens : [], endDate: dates ? dates.end : null };
+      // subtitle, category and the public contact are only used to build the wallet pass (api/entries/_lib/wallet.js).
+      const c = r.contact && typeof r.contact === 'object' ? r.contact : {};
+      return {
+        ...e, inApp: r.inAppEntry === true, greens: greens.length > 1 ? greens : [], endDate: dates ? dates.end : null,
+        subtitle: String(r.subtitle || ''), category: String(r.category || ''),
+        contact: { name: String(c.name || ''), email: String(c.email || ''), phone: String(c.phone || '') },
+      };
     },
   };
 }
@@ -111,7 +117,7 @@ function hit(deps, key) {
   }
 }
 
-async function ownEntry(deps, user, entryId) {
+export async function ownEntry(deps, user, entryId) {
   const e = await deps.store.getEntry(String(entryId || ''));
   // Same answer whether it does not exist or belongs to someone else.
   if (!e || e.ownerId !== user.id) throw new ServiceError(404, 'not_found', 'Entry not found');
