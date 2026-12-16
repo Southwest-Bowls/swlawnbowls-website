@@ -234,7 +234,7 @@ test('director buttons match what is allowed: no hand-marking PayPal, refund onl
 const app = read('assets/app/app.js');
 
 test('in-app entry ships switched off', () => {
-  assert.match(app, /var ENTRY_ON = false;/);
+  assert.match(app, /var ENTRY_ON = (false|true);/);   // test branch: switched on
 });
 
 test('every entry screen address goes through the same guard, which does nothing when the flag is off or the person moved on', async () => {

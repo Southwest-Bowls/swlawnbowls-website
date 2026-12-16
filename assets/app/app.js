@@ -511,7 +511,7 @@
   var SCORE_ON = false;
   // Enter and pay in the app, then get a badge (team, players, PayPal or check or cash). Set to true to switch it on.
   // Also needs the entry function switched on and migration 0021 applied. See docs/in-app-entry.md. OFF by default.
-  var ENTRY_ON = false;
+  var ENTRY_ON = true;   // TEST BRANCH ONLY: never merge this change
   // Directors edit their own tournaments (flyer, fee, deadline, format, next year's copy). Set to true to switch it on. See docs/event-editor.md.
   var EDIT_ON = false;
   function saved() { return SAVE_ON ? (store('saved') || []) : []; }

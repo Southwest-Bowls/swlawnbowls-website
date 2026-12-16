@@ -6205,6 +6205,29 @@
         "height": 1800,
         "width": "100%"
       }
+    },
+    {
+      "id": "zz-test-entry-2027",
+      "title": "2027 SWD TEST Entry (not a real tournament)",
+      "subtitle": "Mixed",
+      "date": "Saturday, September 11, 2027",
+      "time": "8:00 AM",
+      "format": "pairs",
+      "fee": "$5/team",
+      "deadline": "Entry deadline: Saturday, September 4, 2027",
+      "inAppEntry": true,
+      "greens": [
+        "A",
+        "B"
+      ],
+      "club": {
+        "name": "Test Bowling Club (not a real tournament)",
+        "address": "1 Example Way, Testville, CA"
+      },
+      "contact": {
+        "name": "Giulia Gallo",
+        "email": "webmaster@swlawnbowls.org"
+      }
     }
   ]
 }
