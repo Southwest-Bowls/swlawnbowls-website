@@ -44,15 +44,18 @@
           "places": [
             {
               "rank": 1,
-              "names": "Steve Marsh & Trish Soto"
+              "names": "Steve Marsh & Trish Soto",
+              "photo": "/photos/joline-beck-mixed-pairs-2026/1st-marsh-soto.jpg"
             },
             {
               "rank": 2,
-              "names": "Richard Williams & Janell Williams"
+              "names": "Richard Williams & Janell Williams",
+              "photo": "/photos/joline-beck-mixed-pairs-2026/2nd-williams.jpg"
             },
             {
               "rank": 3,
-              "names": "Robert Busciglio & Candy DeFazio"
+              "names": "Robert Busciglio & Candy DeFazio",
+              "photo": "/photos/joline-beck-mixed-pairs-2026/3rd-busciglio-defazio.jpg"
             }
           ]
         }
@@ -101,19 +104,23 @@
           "places": [
             {
               "rank": 1,
-              "names": "Giulia Gallo & Suzie Houston"
+              "names": "Giulia Gallo & Suzie Houston",
+              "photo": "/photos/womens-heidi-rittner-australian-pairs-2026/1st-gallo-houston.jpg"
             },
             {
               "rank": 2,
-              "names": "Inger Benson & Doreen Hall"
+              "names": "Inger Benson & Doreen Hall",
+              "photo": "/photos/womens-heidi-rittner-australian-pairs-2026/2nd-benson-hall.jpg"
             },
             {
               "rank": 3,
-              "names": "Dee McSparran & Mary Spease"
+              "names": "Dee McSparran & Mary Spease",
+              "photo": "/photos/womens-heidi-rittner-australian-pairs-2026/3rd-mcsparran-spease.jpg"
             },
             {
               "rank": 4,
-              "names": "Nancy Santos & Kottia Spangler-Moore"
+              "names": "Nancy Santos & Kottia Spangler-Moore",
+              "photo": "/photos/womens-heidi-rittner-australian-pairs-2026/4th-santos-spangler-moore.jpg"
             }
           ]
         }
