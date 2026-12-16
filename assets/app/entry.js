@@ -152,7 +152,6 @@
     function start(have) {
       var prof = host.store('profile') || {};
       var data = {
-        teamName: have ? have.teamName : '',
         players: roles.map(function (r, i) { return { name: have && have.players[i] ? have.players[i].name : '' }; }),
         payer: have ? (have.payerIndex != null ? String(have.payerIndex) : 'other') : '',
         payerName: have && have.payerIndex == null ? have.payerName : '',
@@ -168,17 +167,15 @@
         if (el) { el.setAttribute('aria-invalid', 'true'); el.focus(); } else b.scrollIntoView({ block: 'center' });
       }
       function readTeam(f) {
-        data.teamName = f.querySelector('[data-f="team"]').value;
         roles.forEach(function (r, i) { data.players[i].name = f.querySelector('[data-f="player-' + i + '"]').value; });
         data.phone = data.phone || '';
       }
 
-      // Step 1: team name and players
+      // Step 1: the players
       function stepTeam(err, field) {
         view.innerHTML = top(1) + '<h1 class="signin__h">Your team</h1><p class="signin__sub">' + (e.format ? host.esc(host.cap(e.format)) + ' · ' : '') + 'entry fee ' + host.esc(e.fee || 'to be confirmed') + '</p>' +
           (have ? '<div class="note" role="note"><b>You already started this entry</b>Check it and carry on. Nothing is charged until you pay.</div>' : '') + errBox(err) +
           '<form class="mform" id="en-form" novalidate>' +
-          '<label class="mfield mfield--pill"><span>Team name</span><input data-f="team" type="text" maxlength="60" autocomplete="off" value="' + host.esc(data.teamName) + '"></label>' +
           roles.map(function (r, i) {
             return '<fieldset class="hplayer"><legend>' + host.esc(r) + '</legend><label class="mfield mfield--pill"><span>Full name</span><input data-f="player-' + i + '" type="text" maxlength="100" autocomplete="off" value="' + host.esc(data.players[i].name) + '"></label>' +
               (prof.name ? '<button class="btn btn--ghost btn--sm" type="button" data-me="' + i + '">This is me</button>' : '') + '</fieldset>';
@@ -245,7 +242,7 @@
         var payerText = data.payer === 'other' ? L.cleanText(data.payerName, 100) : L.cleanText(data.players[+data.payer].name, 100);
         var go = data.method === 'paypal' ? 'Enter and go to PayPal' : 'Enter now';
         view.innerHTML = top(3) + '<h1 class="signin__h">Check your entry</h1>' + errBox(err) +
-          '<section class="block"><h2>' + host.esc(x.short) + '</h2><p>' + host.esc(e.date || '') + '</p><p><b>Team:</b> ' + host.esc(L.cleanText(data.teamName, 60)) + (data.green ? ' · Green ' + host.esc(data.green) : '') + '</p><ul class="rows">' + data.players.map(function (p, i) {
+          '<section class="block"><h2>' + host.esc(x.short) + '</h2><p>' + host.esc(e.date || '') + '</p><p>' + (data.green ? 'Green ' + host.esc(data.green) : 'No green preference') + '</p><ul class="rows">' + data.players.map(function (p, i) {
             return '<li><div class="row"><span class="row__main"><span class="row__title"><b>' + host.esc(roles[i]) + '</b>: ' + host.esc(L.cleanText(p.name, 100)) + '</span></span></div></li>'; }).join('') + '</ul></section>' +
           '<section class="block"><h2>Payment</h2><p>Entry fee ' + host.esc(e.fee || 'to be confirmed') + '</p><p>' + host.esc({ paypal: 'Pay now with PayPal', check: 'Pay by check', cash: 'Pay cash at the green' }[data.method]) + '</p><p><b>Paying:</b> ' + host.esc(payerText) + '</p></section>' +
           (e.livestreamNotice ? '<p class="footnote">' + host.esc(e.livestreamNotice) + '</p>' : '') +
@@ -285,7 +282,7 @@
     var e = x && x.e;
     var st = L.statusInfo(entry);
     return '<section class="block"><h2>' + host.esc(x ? x.short : 'Tournament') + '</h2>' + (e && e.date ? '<p>' + host.esc(e.date) + '</p>' : '') +
-      '<p><b>Team:</b> ' + host.esc(entry.teamName) + (entry.teamNo ? ' · Team number ' + host.esc(entry.teamNo) : '') + (entry.green ? ' · Green ' + host.esc(entry.green) : '') + '</p>' +
+      '<p>' + [entry.teamNo ? 'Team number ' + host.esc(entry.teamNo) : 'Team number: after the draw', entry.green ? 'Green ' + host.esc(entry.green) : ''].filter(Boolean).join(' · ') + '</p>' +
       '<ul class="rows">' + entry.players.map(function (p) { return '<li><div class="row"><span class="row__main"><span class="row__title"><b>' + host.esc(p.role) + '</b>: ' + host.esc(p.name) + '</span></span></div></li>'; }).join('') + '</ul></section>' +
       '<section class="block"><h2>Payment</h2><p><span class="schip schip--' + st.tone + '">' + host.esc(st.label) + '</span></p><p>' + host.esc(st.line) + '</p>' +
       '<p>Entry fee ' + host.esc(L.money(entry.amountCents)) + ' · ' + host.esc(L.methodLabel(entry.method)) + (entry.payerName ? ' · paid by ' + host.esc(entry.payerName) : '') + '</p>' +
@@ -302,7 +299,7 @@
     var box = host.view.querySelector('#en-badge-img'); if (!box) return;
     var cat = x ? x.cat : 'Open';
     var model = L.badgeModel(entry, x ? x.e : {}, cat, x ? x.short : '');
-    var name = 'swd-badge-' + L.slug(entry.teamName) + '.png';
+    var name = 'swd-badge-' + L.slug(entry.ref) + '.png';
     Promise.resolve().then(function () { return root.SWDEntryBadge || loadScript('/assets/app/entry-badge.js'); }).then(function () {
       return B().render(model, { fallbackLogoUrl: host.apiUrl('/assets/app/swd-logo.png') });
     }).then(function (r) {

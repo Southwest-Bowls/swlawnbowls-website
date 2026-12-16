@@ -121,8 +121,6 @@ function validateEntry(body, event, user) {
   const b = body && typeof body === 'object' ? body : {};
   const method = String(b.method || '');
   if (!METHODS.includes(method)) throw new ServiceError(422, 'bad_method', 'Choose how you will pay');
-  const teamName = clean(b.teamName, 60);
-  if (teamName.length < 2) throw new ServiceError(422, 'bad_team_name', 'Please give your team a name');
   const roles = Array.isArray(event.roles) ? event.roles.map(String) : [];
   if (!roles.length) throw new ServiceError(409, 'event_closed', 'Online entry is not available for this event');
   const given = Array.isArray(b.players) ? b.players : [];
@@ -151,6 +149,8 @@ function validateEntry(body, event, user) {
     payerName = clean(b.payerName, 100);
     if (payerName.length < 2) throw new ServiceError(422, 'bad_payer', 'Please say who is paying');
   }
+  // Teams are not named in the app: the label is the players' names, in playing order (the draw gives the team number).
+  const teamName = players.map((p) => p.name).join(' / ').slice(0, 60);
   return { method, teamName, players, green, payerIndex, payerName, phone: clean(b.phone, 40), email: String(user.email || '').toLowerCase() };
 }
 
