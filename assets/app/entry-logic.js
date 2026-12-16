@@ -218,6 +218,9 @@
     bad_method: 'Please choose how you will pay.',
     auth_unavailable: 'Sign-in could not be checked. Please try again.',
     not_found: 'We could not find that entry.',
+    wallet_off: 'Apple Wallet is not set up yet. You can still save the picture.',
+    wallet_unavailable: 'Apple Wallet is not working right now. You can still save the picture.',
+    pass_not_ready: 'Your pass is ready once your payment is in.',
     server_error: 'Something went wrong on our side. Please try again.'
   };
   function apiMessage(code, fallback) { return API_WORDS[code] || fallback || 'That did not work. Please try again.'; }
@@ -237,6 +240,25 @@
     if (!entry || entry.status === 'refunded') return false;
     return BADGE_NEEDS_PAYMENT ? entry.status === 'paid' || entry.status === 'received' : true;
   }
+  // ---------- Apple Wallet ---------------------------------------------------
+  // The button shows only when the wallet flag is on (ENTRY_WALLET_ON in app.js), the phone or computer can add a pass
+  // (an iPhone, iPad or Mac; the check is on the browser's userAgent text), and the entry is paid or received (the same
+  // rule as the badge). Android and Windows people keep the picture badge.
+  function walletSupported(ua) {
+    var u = String(ua || '');
+    if (/iPhone|iPad|iPod/.test(u)) return true;
+    // A Mac, or an iPad that says it is a Mac: only Safari adds passes; Chrome, Edge and Firefox just download the file.
+    return /Macintosh/.test(u) && /Safari\//.test(u) && !/Chrome|Chromium|CriOS|Edg|Firefox|FxiOS|OPR/.test(u);
+  }
+  function walletButtonShown(flagOn, ua, entry) { return flagOn === true && walletSupported(ua) && badgeAvailable(entry); }
+  // The address the server gives back: our own function's pass address, https, nothing else.
+  function isPassUrl(u) {
+    try {
+      var x = new URL(String(u));
+      return x.protocol === 'https:' && x.pathname === '/api/entries/pass' && !x.username && !x.password;
+    } catch (e) { return false; }
+  }
+
   var CAT_COLOR = { "Women's": '#f4b3c6', "Men's": '#19b6f2', Mixed: '#f5c93a', Open: '#b9b2b8' };
   var INK = '#231120', WHITE = '#ffffff', GREEN = '#066738', GREY = '#635861';
   function badgeModel(entry, ev, cat, shortTitle) {
@@ -363,6 +385,7 @@
     cleanText: cleanText, money: money, isUuid: isUuid, slug: slug, isPayPalUrl: isPayPalUrl,
     validateTeam: validateTeam, payerOptions: payerOptions, buildCreateBody: buildCreateBody,
     methodLabel: methodLabel, statusInfo: statusInfo, apiMessage: apiMessage, parseReturn: parseReturn,
+    walletSupported: walletSupported, walletButtonShown: walletButtonShown, isPassUrl: isPassUrl,
     badgeAvailable: badgeAvailable, badgeModel: badgeModel, badgeLayout: badgeLayout, wrapText: wrapText,
     toTsv: toTsv, summarize: summarize, directorActions: directorActions,
     SEARCH: SEARCH, PICK_WORDS: PICK_WORDS, searchQuery: searchQuery, shouldSearch: shouldSearch, normalizeQuery: normalizeQuery, queryStep: queryStep, answerFits: answerFits, mergeResults: mergeResults,

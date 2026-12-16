@@ -40,7 +40,7 @@ test('every entry request goes through ONE function file', () => {
   const files = fs.readdirSync(path.join(ROOT, 'api', 'entries')).filter((f) => f !== '_lib');
   assert.deepEqual(files, ['[action].js'], 'api/entries holds only the router; the old create, order, capture, status and webhook files are gone');
   assert.equal(typeof handler, 'function');
-  assert.deepEqual(ACTIONS, ['create', 'order', 'capture', 'status', 'webhook']);
+  assert.deepEqual(ACTIONS, ['create', 'order', 'capture', 'status', 'webhook', 'pass-link', 'pass']);
 });
 
 test('the site stays within Vercel Hobby\'s 12 functions even with entries switched on', () => {

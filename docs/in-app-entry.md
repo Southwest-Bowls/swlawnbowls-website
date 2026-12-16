@@ -113,13 +113,15 @@ Once the entry is paid (PayPal confirmed, or the director has marked the check o
 
 Decided (Giulia, Dec 12): the badge waits until paid (`BADGE_NEEDS_PAYMENT = true` in `entry-logic.js`), the same rule as wallet passes.
 
-### Wallet passes later (not built)
+### Wallet passes
+
+**Apple Wallet is built, switched off, and not yet tried on a real iPhone: see `docs/wallet-pass.md`.** Google Wallet is not built. The notes below are the earlier plan.
 
 Both would be built by a server function from the same data the badge uses (`badgeModel`: tournament, date, venue, team, players with positions, team number, reference, band colour). `docs/entries/09-wallet-pass.md` has the earlier thinking; in short:
 
 - **Apple Wallet:** an Apple Pass Type ID and a signing certificate from the Division's Apple Developer account (the LLC enrolment that is currently blocked), plus Apple's intermediate certificate. The server builds and signs a `.pkpass` (event ticket layout, logo and strip images at 1x/2x/3x). Updates later (team number, status) go through Apple's pass update service, which needs a web service address and an auth token per pass. Certificate and key live in Vercel environment variables, never in the repository.
 - **Google Wallet:** a Google Wallet API issuer account (free, in the Google Pay and Wallet Console) and a service account with its key. The server creates an event ticket class and object and returns a signed "Save to Google Wallet" link. The object can be patched later through the API.
-- Either needs a function. Today there is room for one more (12 limit), and it would sit in the same `[action]` router as a new action, so it adds no function.
+- Either sits in the same `[action]` router as new actions, so it adds no function (Apple's two are `pass-link` and `pass`).
 
 ## Test plan with PayPal sandbox buyer accounts
 
