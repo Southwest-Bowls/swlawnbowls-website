@@ -1,0 +1,25 @@
+/* ============================================================
+   director.css - styles for the Director tools home
+   (assets/app/director.js). Loaded only when the DIRECTOR_ON flag
+   in app.js is on and a director opens the hub.
+
+   Everything starts with .dr so it cannot touch other screens.
+   Uses the app's own colour and spacing tokens (app.css).
+   Big targets (56px and up for buttons, 72px for cards), 16px+ text.
+   ============================================================ */
+.dr-sec h2 { font-size: var(--fs-xl); margin-bottom: var(--s3); }
+.dr-list { display: grid; gap: var(--s3); margin: 0; padding: 0; }
+.dr-card { min-height: 72px; border: 1px solid var(--line); }
+.dr-card .rcard__title { font-size: 1.0625rem; }
+.dr-when { flex: none; font-size: var(--fs-sm); font-weight: 600; color: var(--text-2); text-align: right; max-width: 7.5em; }
+.dr-facts { display: grid; gap: var(--s1); margin: 0 0 var(--s4); color: var(--text-2); font-size: var(--fs-md); }
+.dr-tools { display: grid; gap: var(--s5); margin: 0; padding: 0; }
+.dr-tool { min-height: 56px; font-size: 1.125rem; }
+.dr-line { margin: var(--s2) 0 0; font-size: var(--fs-sm); color: var(--text-2); }
+.dr-past > summary {
+  display: flex; align-items: center; min-height: 56px; padding: 0 var(--s4); cursor: pointer; list-style: none;
+  border: 2px solid var(--line); border-radius: var(--r-control); background: var(--surface); font-weight: 600; font-size: 1.0625rem;
+}
+.dr-past > summary::-webkit-details-marker { display: none; }
+.dr-past[open] > summary { margin-bottom: var(--s3); }
+.dr-past > summary:focus-visible, .dr-tool:focus-visible, .dr-card:focus-visible { outline: 3px solid var(--focus); outline-offset: 2px; }
