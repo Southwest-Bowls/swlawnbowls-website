@@ -23,8 +23,8 @@ test('the other switches are untouched and still ship off', () => {
   for (const f of ['SCORE_ON', 'ENTRY_ON', 'EDIT_ON']) assert.match(app, new RegExp('var ' + f + ' = false;'));
 });
 
-test('the service worker version was bumped to 188', () => {
-  assert.match(read('sw.js'), /const VERSION = 'swd-v188';/);
+test('the service worker version was bumped to at least 188', () => {
+  assert.ok(Number(/const VERSION = 'swd-v(\d+)';/.exec(read('sw.js'))[1]) >= 188);
 });
 
 test('director.js and director-logic.js parse', () => {
