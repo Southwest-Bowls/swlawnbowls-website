@@ -206,7 +206,50 @@
     return out;
   }
 
+  // ---- first-run welcome -------------------------------------------------------
+  // The welcome screens cover the app the first time someone opens it. They must never cover a page the person was sent to for a
+  // reason: the privacy, terms and sign-in pages, the screens for their entries (above all the address PayPal sends them back to,
+  // /app/entries/<id>/paypal, where the payment is taken), or any address they were returned to after signing in (afterSignIn is
+  // the address remembered before sending them to sign in).
+  function skipWelcome(pathname, afterSignIn) {
+    var p = String(pathname || '');
+    if (/^\/app\/(privacy|terms|signin)/.test(p)) return true;
+    if (/^\/app\/entries(\/|$)/.test(p)) return true;
+    return typeof afterSignIn === 'string' && /^\/app(\/|\?|$)/.test(afterSignIn);
+  }
+
+  // ---- on-screen keyboard -------------------------------------------------
+  // The tab bar hides only while a field you type in has focus AND the visible area is clearly shorter than the full window (the
+  // keyboard is really up). Some phones keep the focus when the keyboard is put away (for example Android's Back), so focus alone
+  // would leave the bar hidden: when the visible area is back to full height the bar returns even though the field still has focus.
+  // Pure, so it can be tested: el is the focused element, shaped like { tag, type, readOnly, disabled, editable } (or null);
+  // vv is { shrink, scale } from the visual viewport, or null when the phone has no visual viewport (then focus alone decides).
+  var NON_TEXT_INPUTS = ['button', 'checkbox', 'radio', 'submit', 'reset', 'image', 'file', 'range', 'color', 'hidden'];
+  function isTextField(el) {
+    if (!el || el.disabled || el.readOnly) return false;
+    var tag = String(el.tag || '').toLowerCase();
+    if (tag === 'textarea') return true;
+    if (tag === 'input') return NON_TEXT_INPUTS.indexOf(String(el.type || 'text').toLowerCase()) < 0;
+    return !!el.editable;   // contenteditable
+  }
+  var KEYBOARD_MIN_SHRINK = 120;
+  function keyboardOpen(el, vv) {
+    if (!isTextField(el)) return false;
+    if (!vv) return true;   // no visual viewport on this phone: focus is all we have
+    return vv.shrink > KEYBOARD_MIN_SHRINK && !(vv.scale > 1.01);   // pinch-zoom also shrinks the visual viewport: not a keyboard
+  }
+  // Read those two things from the real page. base = the tallest the window has been with no field focused (on Android the window
+  // itself shrinks when the keyboard opens, so its current height alone would hide the keyboard).
+  function describeElement(el) {
+    return el ? { tag: el.tagName, type: el.type, readOnly: el.readOnly, disabled: el.disabled, editable: !!el.isContentEditable } : null;
+  }
+  function describeViewport(win, base) {
+    var v = win && win.visualViewport;
+    return v ? { shrink: Math.max(base || 0, win.innerHeight) - v.height, scale: v.scale } : null;
+  }
+
   var api = {
+    skipWelcome: skipWelcome, isTextField: isTextField, keyboardOpen: keyboardOpen, describeElement: describeElement, describeViewport: describeViewport, KEYBOARD_MIN_SHRINK: KEYBOARD_MIN_SHRINK,
     TZ: TZ, CANONICAL_ORIGIN: CANONICAL_ORIGIN,
     endOfDayLA: endOfDayLA, expiryTime: expiryTime, isExpiredNotice: isExpiredNotice,
     updateVersion: updateVersion, clubIdsForVenue: clubIdsForVenue, aliasMapFrom: aliasMapFrom,
