@@ -1,6 +1,141 @@
 {
   "tournaments": [
     {
+      "id": "izzie-forbes-vet-novice-triples-2026",
+      "title": "2026 SWD Izzie Forbes Vet Novice Triples",
+      "meta": "December 6 \u00b7 Long Beach LBC",
+      "navLabel": "Izzie Forbes Vet Novice Triples",
+      "eventUrl": "/event?id=izzie-forbes-vet-novice-triples-2026",
+      "divisions": [
+        {
+          "label": null,
+          "columns": 2,
+          "places": [
+            {
+              "rank": 1,
+              "names": "Chris Dodd, Dan Enright, Nancy Santos",
+              "photo": "/photos/izzie-forbes-vet-novice-triples-2026/1st-dodd-enright-santos.jpg"
+            },
+            {
+              "rank": 2,
+              "names": "Kevin Lacey, Melanie Vizenor, Bill Brault",
+              "photo": "/photos/izzie-forbes-vet-novice-triples-2026/2nd-lacey-vizenor-brault.jpg"
+            },
+            {
+              "rank": 3,
+              "names": "Steve Uribe, Suzie Houston, Alan O'Brien",
+              "photo": "/photos/izzie-forbes-vet-novice-triples-2026/3rd-uribe-houston-obrien.jpg"
+            },
+            {
+              "rank": 4,
+              "names": "Fred Schwartz, Mark Coutee, Lisa Coutee",
+              "photo": "/photos/izzie-forbes-vet-novice-triples-2026/4th-schwartz-coutee.jpg"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "joline-beck-mixed-pairs-2026",
+      "title": "2026 Inaugural Joline Beck Mixed Pairs",
+      "meta": "December 5 \u00b7 Santa Ana LBC",
+      "navLabel": "Joline Beck Mixed Pairs",
+      "eventUrl": "/event?id=joline-beck-mixed-pairs-2026",
+      "divisions": [
+        {
+          "label": null,
+          "columns": 2,
+          "places": [
+            {
+              "rank": 1,
+              "names": "Steve Marsh & Trish Soto",
+              "photo": "/photos/joline-beck-mixed-pairs-2026/1st-marsh-soto.jpg"
+            },
+            {
+              "rank": 2,
+              "names": "Richard Williams & Janell Williams",
+              "photo": "/photos/joline-beck-mixed-pairs-2026/2nd-williams.jpg"
+            },
+            {
+              "rank": 3,
+              "names": "Robert Busciglio & Candy DeFazio",
+              "photo": "/photos/joline-beck-mixed-pairs-2026/3rd-busciglio-defazio.jpg"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "mens-5-man-all-star-2026",
+      "title": "2026 SWD Men's 5-Man All-Star",
+      "meta": "November 22 \u00b7 Newport Harbor LBC",
+      "navLabel": "Men's 5-Man All-Star",
+      "eventUrl": "/event?id=mens-5-man-all-star-2026",
+      "divisions": [
+        {
+          "label": null,
+          "columns": 2,
+          "places": [
+            {
+              "rank": 1,
+              "names": "Laguna Beach",
+              "photo": "/photos/mens-5-man-all-star-2026/1st-laguna-beach.jpg"
+            },
+            {
+              "rank": 2,
+              "names": "Newport Harbor",
+              "photo": "/photos/mens-5-man-all-star-2026/2nd-newport-harbor.jpg"
+            },
+            {
+              "rank": 3,
+              "names": "San Diego",
+              "photo": "/photos/mens-5-man-all-star-2026/3rd-san-diego.jpg"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "womens-heidi-rittner-australian-pairs-2026",
+      "title": "2026 SWD Women's Heidi Rittner Australian Pairs",
+      "meta": "November 21 \u00b7 Long Beach LBC",
+      "navLabel": "Heidi Rittner Australian Pairs",
+      "eventUrl": "/event?id=womens-heidi-rittner-australian-pairs-2026",
+      "divisions": [
+        {
+          "label": null,
+          "columns": 2,
+          "places": [
+            {
+              "rank": 1,
+              "names": "Giulia Gallo & Suzie Houston",
+              "photo": "/photos/womens-heidi-rittner-australian-pairs-2026/1st-gallo-houston.jpg"
+            },
+            {
+              "rank": 2,
+              "names": "Inger Benson & Doreen Hall",
+              "photo": "/photos/womens-heidi-rittner-australian-pairs-2026/2nd-benson-hall.jpg"
+            },
+            {
+              "rank": 3,
+              "names": "Dee McSparran & Mary Spease",
+              "photo": "/photos/womens-heidi-rittner-australian-pairs-2026/3rd-mcsparran-spease.jpg"
+            },
+            {
+              "rank": 4,
+              "names": "Nancy Santos & Kottia Spangler-Moore",
+              "photo": "/photos/womens-heidi-rittner-australian-pairs-2026/4th-santos-spangler-moore.jpg"
+            },
+            {
+              "rank": 5,
+              "names": "Flor Wright & Norma Goodhart",
+              "photo": "/photos/womens-heidi-rittner-australian-pairs-2026/5th-wright-goodhart.jpg"
+            }
+          ]
+        }
+      ]
+    },
+    {
       "id": "womens-vet-novice-triples-2026",
       "title": "2026 SWD Women's Vet/Novice Triples",
       "meta": "November 15 \u00b7 Newport Harbor LBC",
