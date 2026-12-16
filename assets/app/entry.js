@@ -45,7 +45,7 @@
     return { id: r.id, ref: r.ref, eventId: r.event_id, teamName: r.team_name, players: r.players || [], green: r.green || null,
       payerIndex: r.payer_index, payerName: r.payer_name || '', method: r.method, status: r.status, amountCents: r.amount_cents,
       teamNo: r.team_no || null, createdAt: r.created_at, paidAt: r.paid_at, receivedAt: r.received_at, refundedAt: r.refunded_at,
-      needsReview: r.needs_review || '', contactEmail: r.contact_email || '', contactPhone: r.contact_phone || '' };
+      needsReview: r.needs_review || '', paypalOrderId: r.paypal_order_id || '', contactEmail: r.contact_email || '', contactPhone: r.contact_phone || '' };
   }
   function makeApi(host) {
     function tok() {
@@ -123,6 +123,7 @@
     var e = x.e, roles = L.rolesFor(e), greens = L.greensFor(e), api = makeApi(host), view = host.view, mineToken = host.token();
     var alive = function () { return host.token() === mineToken; };
     host.setTitle('Enter');
+    view.classList.add('view--entry');   // extra room at the bottom so the last option is never under the tab bar
     var back = '/app/events/' + enc(x.id);
     var st = host.entryStatus(x, host.todayISO()), phase = host.eventPhase(x, host.todayISO());
     if (!L.canEnterInApp(e)) { host.go(back, true); return Promise.resolve(); }
@@ -172,20 +173,25 @@
       function slotTag(i) { var s = data.players[i]; return s.source === 'member' ? 'From the member list' : data.me === i ? 'Your profile name' : 'Typed by you, not from the list'; }
       function slotHtml(r, i) {
         var s = data.players[i], done = !!s.source && !!s.name;
-        return '<fieldset class="hplayer en-pick" data-slot="' + i + '"><legend>' + esc(r) + '</legend>' +
+        var meKind = L.meRow(data.me, i, !!prof.name);
+        return '<div class="hplayer en-pick" role="group" aria-labelledby="en-lg-' + i + '" data-slot="' + i + '">' +
+          '<div class="en-pick__head"><span class="en-pick__role" id="en-lg-' + i + '">' + esc(r) + '</span>' +
+            (prof.name ? '<button class="en-me" type="button" data-me="' + i + '" aria-label="' + esc(L.meLabel(r)) + '"' + (meKind === 'button' ? '' : ' hidden') + '>This is me</button>' +
+              '<span class="en-you" data-you="' + i + '"' + (meKind === 'tag' ? '' : ' hidden') + '>You</span>' : '') + '</div>' +
           '<div class="en-pick__chosen" data-chosen' + (done ? '' : ' hidden') + '><span class="en-pick__who"><b data-chosen-name>' + esc(s.name) + '</b><span data-chosen-tag>' + (done ? esc(slotTag(i)) : '') + '</span></span>' +
             '<button class="btn btn--ghost btn--sm" type="button" data-change aria-label="Change the name for ' + esc(r) + '">Change</button></div>' +
           '<div class="en-pick__find" data-find' + (done ? ' hidden' : '') + '>' +
             '<label class="mfield mfield--pill"><span>Search by name</span><input data-f="player-' + i + '" type="text" role="combobox" aria-autocomplete="list" aria-expanded="false" aria-controls="en-lb-' + i + '" ' +
               'maxlength="100" autocomplete="off" autocapitalize="words" autocorrect="off" spellcheck="false" enterkeyhint="search" value="' + esc(done ? '' : s.text || '') + '"></label>' +
             '<p class="en-pick__status" id="en-st-' + i + '" role="status" aria-live="polite"></p>' +
+            '<p class="en-help en-pick__guest" data-guest hidden>' + esc(L.STEP_WORDS.guest) + '</p>' +
             '<ul class="en-pick__list" id="en-lb-' + i + '" role="listbox" aria-label="Names that match, for ' + esc(r) + '" hidden></ul></div>' +
-          (prof.name ? '<button class="btn btn--ghost btn--sm" type="button" data-me="' + i + '">This is me</button>' : '') + '</fieldset>';
+          '</div>';
       }
       function wireSlot(f, i) {
         var box = f.querySelector('[data-slot="' + i + '"]'), input = box.querySelector('[data-f="player-' + i + '"]'), list = box.querySelector('.en-pick__list'),
-          status = box.querySelector('.en-pick__status'), chosen = box.querySelector('[data-chosen]'), find = box.querySelector('[data-find]'), me = box.querySelector('[data-me]');
-        var gate = L.searchGate(), timer = null, matches = [], opts = [], active = -1, wanted = '', searching = false, note = '', closed = false;
+          status = box.querySelector('.en-pick__status'), guest = box.querySelector('[data-guest]'), chosen = box.querySelector('[data-chosen]'), find = box.querySelector('[data-find]'), me = box.querySelector('[data-me]');
+        var gate = L.searchGate(), timer = null, matches = [], opts = [], active = -1, wanted = '', searching = false, note = '', closed = false, focused = false;
         function showChosen() {
           var done = !!data.players[i].source && !!data.players[i].name;
           chosen.hidden = !done; find.hidden = done;
@@ -203,6 +209,7 @@
           }).join('');
           input.setAttribute('aria-expanded', opts.length ? 'true' : 'false');
           if (active >= 0) input.setAttribute('aria-activedescendant', 'en-o-' + i + '-' + active); else input.removeAttribute('aria-activedescendant');
+          guest.hidden = !L.guestHintShown(focused, opts.length, open ? note : '');
           status.textContent = !open ? '' : searching ? L.PICK_WORDS.searching : note === 'none' ? L.PICK_WORDS.none : note === 'down' ? L.PICK_WORDS.down : '';
         }
         function run(q) {
@@ -217,9 +224,15 @@
             matches = []; searching = false; wanted = ''; search.down = true; note = L.searchFailureKind(er) === 'missing' ? '' : 'down'; draw();
           });
         }
+        // Which row says "This is me" / "You": only one place at a time, see L.meRow.
+        function paintMe() {
+          f.querySelectorAll('[data-me]').forEach(function (b) { b.hidden = L.meRow(data.me, +b.getAttribute('data-me'), !!prof.name) !== 'button'; });
+          f.querySelectorAll('[data-you]').forEach(function (t) { t.hidden = L.meRow(data.me, +t.getAttribute('data-you'), !!prof.name) !== 'tag'; });
+        }
         function stopSearch() { clearTimeout(timer); gate.cancel(); wanted = ''; matches = []; searching = false; note = ''; }
         function onType() {
           data.players[i].text = input.value; data.players[i].source = ''; data.players[i].name = '';
+          if (data.me === i) { data.me = -1; paintMe(); }   // typing over your own name: this position is no longer "you"
           var step = L.queryStep(input.value, wanted);
           closed = false;
           if (step.action === 'none') return draw();   // same words (a space, a capital): the pending or running search stays
@@ -234,7 +247,7 @@
           stopSearch();
           data.players[i] = Object.assign(o.kind === 'member' ? L.pickMember(o.name) : L.useTyped(o.name), { text: o.name });
           if (data.me === i) data.me = -1;
-          input.value = ''; opts = []; draw(); showChosen();
+          input.value = ''; opts = []; draw(); showChosen(); paintMe();
           var b = box.querySelector('[data-change]'); if (b) b.focus();
         }
         input.addEventListener('input', onType);
@@ -252,14 +265,17 @@
         list.addEventListener('click', function (ev) { var li = ev.target.closest && ev.target.closest('[data-k]'); if (li) choose(+li.getAttribute('data-k')); });
         box.querySelector('[data-change]').addEventListener('click', function () {
           var was = data.players[i].name; data.me = data.me === i ? -1 : data.me;
-          data.players[i] = Object.assign(L.changeSlot(), { text: was }); input.value = was; showChosen(); input.focus(); onType();
+          data.players[i] = Object.assign(L.changeSlot(), { text: was }); input.value = was; showChosen(); paintMe(); input.focus(); onType();
         });
         if (me) me.addEventListener('click', function () {
           stopSearch();
           data.players[i] = Object.assign(L.slotFromSaved(prof.name), { text: L.cleanText(prof.name, 100) }); data.me = i;
           if (data.payer === '') data.payer = String(i);
-          input.value = ''; draw(); showChosen();
+          input.value = ''; draw(); showChosen(); paintMe();
+          var b = box.querySelector('[data-change]'); if (b) b.focus();   // the button just hid: keep the keyboard and screen reader place
         });
+        input.addEventListener('focus', function () { focused = true; draw(); });
+        input.addEventListener('blur', function () { focused = false; draw(); });
         // The form is rebuilt after an error or a Back: bring the matches for the text that is still in the box.
         var q0 = L.searchQuery(input.value);
         if (q0.length >= L.SEARCH.MIN && !data.players[i].source && !search.down) { wanted = L.normalizeQuery(q0); run(q0); } else draw();
@@ -269,7 +285,7 @@
       function stepTeam(err, field) {
         view.innerHTML = top(1) + '<h1 class="signin__h">Your team</h1><p class="signin__sub">' + (e.format ? host.esc(host.cap(e.format)) + ' · ' : '') + 'entry fee ' + host.esc(e.fee || 'to be confirmed') + '</p>' +
           (have ? '<div class="note" role="note"><b>You already started this entry</b>Check it and carry on. Nothing is charged until you pay.</div>' : '') + errBox(err) +
-          '<p class="footnote en-pick__help">Type at least 2 letters of each name, then tap the right name in the list. Playing with someone who is not on the list (a guest)? Type their name and tap “Not on the list? Use what I typed”.</p>' +
+          '<p class="en-help en-pick__help">' + esc(L.STEP_WORDS.team) + '</p>' +
           '<form class="mform" id="en-form" novalidate>' + roles.map(slotHtml).join('') +
           '<div class="actions en-actions"><button class="btn btn--wide" type="submit">Next</button></div></form>';
         var f = view.querySelector('#en-form');
@@ -289,19 +305,19 @@
 
       // Step 2: who pays, which green, how
       function radio(name, val, title, meta, checked) {
-        return '<label class="payopt"><input type="radio" name="' + name + '" value="' + host.esc(val) + '"' + (checked ? ' checked' : '') + '><span class="payopt__box"><span class="payopt__main"><b>' + host.esc(title) + '</b>' + (meta ? '<span>' + host.esc(meta) + '</span>' : '') + '</span></span></label>';
+        return '<label class="payopt"><input type="radio" name="' + name + '" value="' + host.esc(val) + '"' + (checked ? ' checked' : '') + '><span class="payopt__box"><span class="payopt__main"><b>' + host.esc(title) + '</b>' + (meta ? '<span>' + host.esc(meta) + '</span>' : '') + '</span><span class="payopt__tick" aria-hidden="true">' + host.icon('check') + '</span></span></label>';
       }
       function stepPay(err) {
         var c = e.contact || {}, payee = c.mailTo || '';
         var opts = L.payerOptions(data.players, roles);
-        view.innerHTML = top(2) + '<h1 class="signin__h">Paying</h1>' + errBox(err) +
+        view.innerHTML = top(2) + '<h1 class="signin__h">Paying</h1><p class="en-help">' + esc(L.STEP_WORDS.choose) + '</p>' + errBox(err) +
           '<form class="mform" id="en-pay" novalidate>' +
-          '<fieldset class="payopts"><legend class="en-q">Who is paying for the team?</legend>' + opts.map(function (o) { return radio('payer', o.value, o.label, '', data.payer === o.value); }).join('') + '</fieldset>' +
+          '<fieldset class="payopts en-opts"><legend class="en-q">Who is paying for the team?</legend>' + opts.map(function (o) { return radio('payer', o.value, o.label, '', data.payer === o.value); }).join('') + '</fieldset>' +
           '<label class="mfield mfield--pill" id="en-other" ' + (data.payer === 'other' ? '' : 'hidden') + '><span>Name of the person paying</span><input data-f="payer-name" type="text" maxlength="100" autocomplete="off" value="' + host.esc(data.payerName) + '"></label>' +
-          (greens.length ? '<fieldset class="payopts"><legend class="en-q">Which green would you like?</legend>' +
+          (greens.length ? '<fieldset class="payopts en-opts"><legend class="en-q">Which green would you like?</legend>' +
             radio('green', '', 'No preference', 'The director places teams so the greens stay even.', !data.green) +
             greens.map(function (g) { return radio('green', g, 'Green ' + g, '', data.green === g); }).join('') + '</fieldset>' : '') +
-          '<fieldset class="payopts"><legend class="en-q">How will you pay?</legend>' +
+          '<fieldset class="payopts en-opts"><legend class="en-q">How will you pay?</legend>' +
             radio('method', 'paypal', 'Pay now with PayPal', 'You go to PayPal’s own secure page. We never see your card.', data.method === 'paypal') +
             radio('method', 'check', 'Pay by check', payee ? 'Mail it to: ' + payee : 'Ask the director where to send it.', data.method === 'check') +
             radio('method', 'cash', 'Pay cash at the green', 'Your entry is saved. The director marks it paid when your cash is received.', data.method === 'cash') + '</fieldset>' +
@@ -442,15 +458,36 @@
         summaryHtml(host, entry, x) +
         '<div class="actions en-actions">' +
           (needPay ? '<button class="btn btn--wide" type="button" id="en-paynow">Pay with PayPal</button>' : '') +
+          (L.canCheckPayPal(entry) ? '<button class="btn btn--ghost btn--wide" type="button" id="en-checkpay">I have paid on PayPal: check now</button><p class="en-help en-checkmsg" id="en-checkmsg" role="status" aria-live="polite" hidden></p>' : '') +
           (entry.status === 'pending' && x && !held ? '<a class="btn btn--ghost btn--wide" href="/app/events/' + enc(x.id) + '/enter">Change how I pay</a>' : '') +
         '</div>' + (!L.badgeAvailable(entry) && entry.status !== 'refunded' ? '<p class="footnote">Your badge appears here once your payment is in.</p>' : '') + badgeBlock(host, entry, x) +
         (entry.status !== 'refunded' ? '<p class="footnote">Refunds: nobody is refunded before the tournament. After it, the director refunds players in PayPal. Questions? Ask the tournament director.</p>' : '') +
         '<div class="actions en-actions"><a class="btn btn--ghost btn--wide" href="/app/entries">All my entries</a>' + (x ? '<a class="btn btn--ghost btn--wide" href="/app/events/' + enc(x.id) + '">The tournament page</a>' : '') + '</div>';
       var pay = view.querySelector('#en-paynow');
       if (pay) pay.addEventListener('click', function () { payNow(host, api, entry, pay, alive); });
+      var chk = view.querySelector('#en-checkpay');
+      if (chk) chk.addEventListener('click', function () { checkNow(host, api, entry, chk, view.querySelector('#en-checkmsg'), alive, function () { entryScreen(host, params, id); }); });
       paintBadge(host, entry, x, alive);
       var h = view.querySelector('h1'); if (h) { h.setAttribute('tabindex', '-1'); h.focus({ preventScroll: true }); }
     }
+  }
+  // "I have paid on PayPal: check now". Asks the server to take the payment for the order PayPal already approved: the same call, and
+  // the same answers, as the page PayPal sends people back to. Safe to tap twice (one call at a time; the server repeats safely).
+  function checkNow(host, api, entry, btn, out, alive, redraw) {
+    var args = L.captureArgs(entry);
+    if (!args) return Promise.resolve();   // no PayPal order id: nothing to check, and nothing is sent
+    var key = args.entryId + ':' + args.orderId;
+    if (capturing[key]) return Promise.resolve();
+    function say(text) { out.hidden = !text; out.textContent = text || ''; }
+    btn.disabled = true; btn.setAttribute('aria-busy', 'true'); say(L.CHECK_WORDS.working);
+    var run = capturing[key] = api.capture(args.entryId, args.orderId);
+    return run.then(function (r) { return L.checkOutcome(r); }, function (er) { return L.checkOutcome(null, er || {}); }).then(function (o) {
+      delete capturing[key];
+      if (!alive()) return;
+      if (o.kind === 'paid') { host.go('/app/entries/' + args.entryId + '?new=1', true); return; }
+      if (o.kind === 'review') { redraw(); return; }   // the screen now shows "The director will check your payment"
+      btn.disabled = false; btn.removeAttribute('aria-busy'); say(o.text);
+    });
   }
   // Start (or restart) PayPal checkout for an entry that already exists. Safe to tap twice: the button is disabled and the server reuses the order.
   function payNow(host, api, entry, btn, alive) {

@@ -657,6 +657,11 @@ dialog.dlg::backdrop { background: var(--backdrop); }
   padding: 8px calc(8px + var(--safe-r)) max(10px, var(--safe-b)) calc(8px + var(--safe-l));
 }
 .tabbar__inner { display: contents; }
+/* Keyboard open (class set by app.js while a text field has focus): the bar goes away, the space it held is given back,
+   and there is room under the content so the last line of a list can be scrolled up above the keyboard. */
+html.kb-open { --tabbar-h: 0px; --safe-b: 0px; }
+html.kb-open .tabbar { display: none; }
+html.kb-open .view { padding-bottom: calc(var(--s8) + 30vh); }
 .tabbar a {
   display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 4px;
   min-height: 54px; color: var(--text-2); text-decoration: none; font-size: .75rem; line-height: 1.2;
@@ -1157,6 +1162,10 @@ button.cal__day--sel { background: var(--heading); color: var(--surface); }
 .chero__where { display: flex; align-items: center; gap: 6px; color: var(--text-2); margin-bottom: var(--s3); }
 .actionbar { position: sticky; bottom: calc(var(--tabbar-h) + var(--safe-b) + 10px); display: flex; gap: var(--s3); align-items: center; margin-top: var(--s5); padding: var(--s3); border-radius: var(--r-card); background: var(--surface); border: 1px solid var(--line); box-shadow: 0 6px 24px rgba(0,0,0,.18); z-index: 5; }
 .actionbar .btn--wide { flex: 1; width: auto; display: inline-flex; align-items: center; justify-content: center; gap: 8px; text-decoration: none; }
+/* The tournament page's red Enter button: a plain full-width button in the flow of the page. It does not float, stick or move on scroll. */
+.enterbar { margin-top: var(--s5); }
+.enterbar[hidden] { display: none; }
+.enterbar .btn--wide { display: flex; align-items: center; justify-content: center; width: 100%; min-height: 48px; text-decoration: none; }
 
 /* Sign-in screens: left-aligned, big headline, pill fields, full-width button, OTP boxes */
 .signin { display: flex; flex-direction: column; padding-top: calc(var(--safe-t) + var(--s2)); min-height: calc(100vh - var(--tabbar-h) - 40px); }
