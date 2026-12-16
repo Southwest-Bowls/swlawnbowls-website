@@ -218,10 +218,11 @@
         }
         function onType() {
           data.players[i].text = input.value; data.players[i].source = ''; data.players[i].name = '';
+          var what = L.queryChange(input.value, last);
+          if (what === 'keep') { closed = false; return draw(); }   // same words (a space, a capital): the request in flight or its answer stays
           clearTimeout(timer); gate.cancel(); active = -1; closed = false;
+          if (what === 'clear') { matches = []; searching = false; note = ''; last = ''; return draw(); }
           var q = L.searchQuery(input.value);
-          if (q.length < L.SEARCH.MIN) { matches = []; searching = false; note = ''; last = ''; return draw(); }
-          if (!L.shouldSearch(q, last)) { searching = false; return draw(); }
           matches = []; searching = true; note = ''; draw();
           timer = setTimeout(function () { run(q); }, L.SEARCH.DELAY_MS);
         }

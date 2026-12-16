@@ -101,6 +101,13 @@
     var q = searchQuery(s);
     return q.length >= SEARCH.MIN && q.toLowerCase() !== searchQuery(lastSearched).toLowerCase();
   }
+  // What to do when the box text changes: 'clear' (under 2 letters: close the list), 'keep' (same words as the search already
+  // asked for, only spacing or capitals changed: leave the request in flight or its answer alone, do not cancel it),
+  // or 'search' (new words: cancel the old request and ask again after the pause).
+  function queryChange(s, lastSearched) {
+    if (searchQuery(s).length < SEARCH.MIN) return 'clear';
+    return shouldSearch(s, lastSearched) ? 'search' : 'keep';
+  }
   // The answer is rows like { display_name }. Keep clean, different names (any case), at most 8; ignore anything else.
   function mergeResults(rows, max) {
     var out = [], seen = {}, cap = max || SEARCH.MAX;
@@ -350,7 +357,7 @@
     methodLabel: methodLabel, statusInfo: statusInfo, apiMessage: apiMessage, parseReturn: parseReturn,
     badgeAvailable: badgeAvailable, badgeModel: badgeModel, badgeLayout: badgeLayout, wrapText: wrapText,
     toTsv: toTsv, summarize: summarize, directorActions: directorActions,
-    SEARCH: SEARCH, PICK_WORDS: PICK_WORDS, searchQuery: searchQuery, shouldSearch: shouldSearch, mergeResults: mergeResults,
+    SEARCH: SEARCH, PICK_WORDS: PICK_WORDS, searchQuery: searchQuery, shouldSearch: shouldSearch, queryChange: queryChange, mergeResults: mergeResults,
     pickerOptions: pickerOptions, pickMember: pickMember, useTyped: useTyped, changeSlot: changeSlot, slotFromSaved: slotFromSaved,
     checkSlots: checkSlots, slotName: slotName, searchFailureKind: searchFailureKind, searchGate: searchGate
   };

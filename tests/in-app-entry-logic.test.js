@@ -415,3 +415,33 @@ test('after the form is rebuilt (an error, or Back) each box with unconfirmed te
   // a box that already holds a picked name does not search
   assert.ok(L.checkSlots([{ name: 'Test Person One', source: 'member', text: 'Test Person One' }], ['Skip'], false).length === 0);
 });
+
+test('adding a space or changing capitals while a search is in flight does not lose the answer', () => {
+  assert.strictEqual(L.queryChange('S', ''), 'clear');
+  assert.strictEqual(L.queryChange('Sam', ''), 'search');
+  assert.strictEqual(L.queryChange('Sam ', 'Sam'), 'keep', 'a trailing space');
+  assert.strictEqual(L.queryChange('SAM', 'sam'), 'keep', 'capitals');
+  assert.strictEqual(L.queryChange('Sam P', 'Sam'), 'search', 'new words');
+  // The sequence from the screen: type, search in flight, add a trailing space, the answer arrives and is used.
+  const gate = L.searchGate();
+  let last = '', shown = null;
+  const type = (text) => {
+    const what = L.queryChange(text, last);
+    if (what === 'keep') return what;          // nothing is cancelled
+    gate.cancel();
+    if (what === 'search') { const id = gate.next(); last = L.searchQuery(text); return { id }; }
+    last = ''; return what;
+  };
+  const sent = type('Sam');
+  assert.ok(sent.id);
+  assert.strictEqual(type('Sam '), 'keep');
+  if (gate.isCurrent(sent.id)) shown = L.mergeResults([{ display_name: 'Sam Placeholder' }]);
+  assert.deepStrictEqual(shown, ['Sam Placeholder'], 'the answer to the first request is still accepted');
+  // New words do replace the request in flight, and the old answer is dropped.
+  const second = type('Sam Pl');
+  assert.strictEqual(gate.isCurrent(sent.id), false);
+  assert.strictEqual(gate.isCurrent(second.id), true);
+  // The screen uses this rule.
+  const src = read('assets/app/entry.js');
+  assert.match(src, /var what = L\.queryChange\(input\.value, last\);\s*if \(what === 'keep'\)/);
+});
