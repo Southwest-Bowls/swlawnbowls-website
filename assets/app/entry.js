@@ -74,6 +74,7 @@
       order: function (entryId) { return fn('POST', 'order', { entryId: entryId }); },
       capture: function (entryId, orderId) { return fn('POST', 'capture', { entryId: entryId, orderId: orderId }); },
       status: function (entryId) { return fn('GET', 'status', null, 'id=' + enc(entryId)); },
+      passLink: function (entryId) { return fn('POST', 'pass-link', { entryId: entryId }); },
       mine: function () {
         return tok().then(function (t) { return host.restReq('GET', 'app_entries?owner_id=eq.' + enc(jwtSub(t)) + '&select=*&order=created_at.desc', null, t); })
           .then(function (rows) { return (rows || []).map(fromRow); });
@@ -400,6 +401,41 @@
       '<div class="actions en-actions" id="en-badge-btns" hidden><button class="btn btn--wide" type="button" data-save>Save image</button><button class="btn btn--ghost btn--wide" type="button" data-share>Share</button></div>' +
       '<p class="footnote" id="en-badge-note" hidden></p></section>';
   }
+  // Add to Apple Wallet. Only drawn when the wallet flag is on, the device can add a pass, and the entry is paid.
+  // Apple's rules for the button: the words are "Add to Apple Wallet". The official "Add to Apple Wallet" badge artwork
+  // (Apple's own downloadable file, with its clear-space and size rules) is NOT in this repository. Until it is added,
+  // this is a plain dark pill with the words and a wallet icon. TODO before public release: replace it with Apple's
+  // official artwork (https://developer.apple.com/wallet/add-to-apple-wallet-guidelines/).
+  function walletShown(host, entry) { return L.walletButtonShown(host.walletOn === true, root.navigator && root.navigator.userAgent, entry); }
+  function walletBlock(host, entry) {
+    if (!walletShown(host, entry)) return '';
+    return '<section class="block en-wallet" aria-labelledby="en-wh"><h2 id="en-wh">Apple Wallet</h2><p>Keep your tournament pass in the Wallet app. It has the QR code for check-in.</p>' +
+      '<div class="actions en-actions"><button class="btn btn--wide btn--wallet" type="button" id="en-wallet">' + host.icon('wallet') + '<span>Add to Apple Wallet</span></button></div>' +
+      '<div id="en-walletmsg" aria-live="polite"></div></section>';
+  }
+  // Same hand-off as PayPal: the person leaves for a page the phone's own browser deals with. In the store app, a Capacitor
+  // Browser tab (Safari view) when that plugin is there, else the same root.location.assign the PayPal button uses.
+  function openPassPage(url) {
+    var C = root.Capacitor, br = C && C.Plugins && C.Plugins.Browser;
+    if (br && typeof br.open === 'function') return br.open({ url: url });
+    root.location.assign(url);
+    return null;
+  }
+  function addToWallet(host, api, entry, btn, alive) {
+    var label = btn.querySelector('span'), was = label.textContent;
+    btn.disabled = true; label.textContent = 'Opening Wallet…';
+    return api.passLink(entry.id).then(function (o) {
+      if (!o || !L.isPassUrl(o.url)) throw Object.assign(new Error('bad address'), { code: 'wallet_unavailable' });
+      return openPassPage(o.url);
+    }).then(function () {
+      if (!alive()) return;
+      btn.disabled = false; label.textContent = was;
+    }, function (er) {
+      if (!alive()) return;
+      btn.disabled = false; label.textContent = was;
+      var box = host.view.querySelector('#en-walletmsg'); if (box) box.innerHTML = msg(host, words(er));
+    });
+  }
   function paintBadge(host, entry, x, alive) {
     var box = host.view.querySelector('#en-badge-img'); if (!box) return;
     var cat = x ? x.cat : 'Open';
@@ -460,11 +496,13 @@
           (needPay ? '<button class="btn btn--wide" type="button" id="en-paynow">Pay with PayPal</button>' : '') +
           (L.canCheckPayPal(entry) ? '<button class="btn btn--ghost btn--wide" type="button" id="en-checkpay">I have paid on PayPal: check now</button><p class="en-help en-checkmsg" id="en-checkmsg" role="status" aria-live="polite" hidden></p>' : '') +
           (entry.status === 'pending' && x && !held ? '<a class="btn btn--ghost btn--wide" href="/app/events/' + enc(x.id) + '/enter">Change how I pay</a>' : '') +
-        '</div>' + (!L.badgeAvailable(entry) && entry.status !== 'refunded' ? '<p class="footnote">Your badge appears here once your payment is in.</p>' : '') + badgeBlock(host, entry, x) +
+        '</div>' + (!L.badgeAvailable(entry) && entry.status !== 'refunded' ? '<p class="footnote">Your badge appears here once your payment is in.</p>' : '') + badgeBlock(host, entry, x) + walletBlock(host, entry) +
         (entry.status !== 'refunded' ? '<p class="footnote">Refunds: nobody is refunded before the tournament. After it, the director refunds players in PayPal. Questions? Ask the tournament director.</p>' : '') +
         '<div class="actions en-actions"><a class="btn btn--ghost btn--wide" href="/app/entries">All my entries</a>' + (x ? '<a class="btn btn--ghost btn--wide" href="/app/events/' + enc(x.id) + '">The tournament page</a>' : '') + '</div>';
       var pay = view.querySelector('#en-paynow');
       if (pay) pay.addEventListener('click', function () { payNow(host, api, entry, pay, alive); });
+      var wb = view.querySelector('#en-wallet');
+      if (wb) wb.addEventListener('click', function () { addToWallet(host, api, entry, wb, alive); });
       var chk = view.querySelector('#en-checkpay');
       if (chk) chk.addEventListener('click', function () { checkNow(host, api, entry, chk, view.querySelector('#en-checkmsg'), alive, function () { entryScreen(host, params, id); }); });
       paintBadge(host, entry, x, alive);

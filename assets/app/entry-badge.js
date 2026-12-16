@@ -6,8 +6,8 @@
    only draws those steps. Loaded on demand by entry.js, and only when the
    ENTRY_ON flag in app.js is on.
 
-   Apple Wallet and Google Wallet passes are NOT built. They would use the
-   same data (badgeModel in entry-logic.js); see docs/in-app-entry.md.
+   The Apple Wallet pass is separate (api/entries/_lib/wallet.js, docs/wallet-pass.md);
+   it uses the same data (badgeModel in entry-logic.js). Google Wallet is not built.
    ============================================================ */
 (function (root) {
   'use strict';

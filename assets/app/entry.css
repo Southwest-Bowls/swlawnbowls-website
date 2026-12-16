@@ -62,6 +62,12 @@
 .en-pick__opt[aria-selected="true"]:hover { background: var(--selected); }
 @media (max-width: 360px) { .en-pick__chosen { flex-wrap: wrap; } }
 
+/* Add to Apple Wallet: a plain black pill with the words and a wallet icon, until Apple's official badge artwork is added
+   (see the comment in entry.js, walletBlock). The thin white edge keeps it visible on the dark theme. */
+.btn--wallet { background: #000; color: #fff; border-radius: 999px; box-shadow: 0 0 0 1px rgba(255, 255, 255, .5); }
+.btn--wallet .i { width: 1.25em; height: 1.25em; }
+.btn--wallet:disabled { opacity: .6; }
+
 /* Short instruction lines: 16px or more, kept to about a dozen words */
 .en-help { margin: var(--s2) 0 0; font-size: var(--fs-md); line-height: 1.4; color: var(--text-2); max-width: 32ch; }
 .en-pick__guest { margin: var(--s2) 0 0; }

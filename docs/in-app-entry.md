@@ -65,7 +65,7 @@ Deployed functions today: 10 (`agenda.pdf`, `check-capacity`, `events`, `health`
    - `SUPABASE_URL`, `SUPABASE_SERVICE_ROLE_KEY` (server only), `SUPABASE_ANON_KEY` (the public key, used only to check who is signed in)
    - `HUB_PAYPAL_ENV` = `sandbox`, `HUB_PAYPAL_CLIENT_ID`, `HUB_PAYPAL_CLIENT_SECRET`, `HUB_PAYPAL_WEBHOOK_ID`
    - `ENTRIES_PUBLIC_URL` (optional; defaults to the website's Vercel address, which is where PayPal sends people back)
-3. **Let the function deploy.** In `.vercelignore`, delete the line `/api/entries/` (and its two comment lines above it). Then there are 11 functions.
+3. **Let the function deploy.** In `.vercelignore`, delete the line `/api/entries/` (and its two comment lines above it). Then there are 11 functions. In the same change add to `vercel.json`: `"functions": { "api/entries/[action].js": { "includeFiles": "events-data.json" } }` so the tournament list ships with the function (it must NOT be there while the function is excluded: that fails the deploy).
 4. **Switch on the screens.** In `assets/app/app.js` change `var ENTRY_ON = false;` to `var ENTRY_ON = true;`, and bump `VERSION` in `sw.js` so phones fetch the new file. (The test `in-app entry ships switched off` must then be changed too.)
 5. **Mark a tournament.** Add `"inAppEntry": true` to its entry in `events-data.json`.
 6. **Webhook.** In the PayPal developer dashboard, under the sandbox app, add a webhook to `<site address>/api/entries/webhook` for payment capture completed, refunded and reversed. Copy its id into `HUB_PAYPAL_WEBHOOK_ID`.
@@ -113,13 +113,15 @@ Once the entry is paid (PayPal confirmed, or the director has marked the check o
 
 Decided (Giulia, Dec 12): the badge waits until paid (`BADGE_NEEDS_PAYMENT = true` in `entry-logic.js`), the same rule as wallet passes.
 
-### Wallet passes later (not built)
+### Wallet passes
+
+**Apple Wallet is built, switched off, and not yet tried on a real iPhone: see `docs/wallet-pass.md`.** Google Wallet is not built. The notes below are the earlier plan.
 
 Both would be built by a server function from the same data the badge uses (`badgeModel`: tournament, date, venue, team, players with positions, team number, reference, band colour). `docs/entries/09-wallet-pass.md` has the earlier thinking; in short:
 
 - **Apple Wallet:** an Apple Pass Type ID and a signing certificate from the Division's Apple Developer account (the LLC enrolment that is currently blocked), plus Apple's intermediate certificate. The server builds and signs a `.pkpass` (event ticket layout, logo and strip images at 1x/2x/3x). Updates later (team number, status) go through Apple's pass update service, which needs a web service address and an auth token per pass. Certificate and key live in Vercel environment variables, never in the repository.
 - **Google Wallet:** a Google Wallet API issuer account (free, in the Google Pay and Wallet Console) and a service account with its key. The server creates an event ticket class and object and returns a signed "Save to Google Wallet" link. The object can be patched later through the API.
-- Either needs a function. Today there is room for one more (12 limit), and it would sit in the same `[action]` router as a new action, so it adds no function.
+- Either sits in the same `[action]` router as new actions, so it adds no function (Apple's two are `pass-link` and `pass`).
 
 ## Test plan with PayPal sandbox buyer accounts
 

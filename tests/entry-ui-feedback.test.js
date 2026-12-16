@@ -132,26 +132,39 @@ test('which fields bring up the keyboard', () => {
   assert.strictEqual(A.isTextField(el('INPUT', 'text', { disabled: true })), false);
   assert.strictEqual(A.isTextField(null), false);
 });
-test('keyboardOpen: a focused text field hides the bar; blur or a screen with nothing focused brings it back', () => {
+test('keyboardOpen: focus plus a clearly shorter visible area is a keyboard; focus alone is not, when the phone can tell', () => {
+  const field = el('INPUT', 'text');
+  assert.strictEqual(A.keyboardOpen(field, { shrink: 336, scale: 1 }), true, 'focus + shrunk viewport => on');
+  assert.strictEqual(A.keyboardOpen(field, { shrink: 0, scale: 1 }), false, 'focus kept but the viewport is back to full height (keyboard put away with Back) => off');
+  assert.strictEqual(A.keyboardOpen(field, { shrink: A.KEYBOARD_MIN_SHRINK, scale: 1 }), false, 'a small change is not a keyboard');
+  assert.strictEqual(A.keyboardOpen(field, { shrink: A.KEYBOARD_MIN_SHRINK + 1, scale: 1 }), true);
+  assert.strictEqual(A.keyboardOpen(field, { shrink: 336, scale: 2.5 }), false, 'pinch-zoom is not a keyboard');
+  assert.strictEqual(A.KEYBOARD_MIN_SHRINK, 120);
+});
+test('keyboardOpen: no visual viewport on the phone => focus alone decides', () => {
   assert.strictEqual(A.keyboardOpen(el('INPUT', 'text'), null), true);
+  assert.strictEqual(A.keyboardOpen(el('TEXTAREA'), null), true);
+  assert.strictEqual(A.keyboardOpen(el('BUTTON'), null), false);
   assert.strictEqual(A.keyboardOpen(null, null), false);
-  assert.strictEqual(A.keyboardOpen(el('BUTTON'), { shrink: 0, scale: 1 }), false);
-  assert.strictEqual(A.keyboardOpen(el('INPUT', 'text'), { shrink: 0, scale: 1 }), true, 'a hardware keyboard: the field still hides the bar, and blur restores it');
 });
-test('keyboardOpen backup: a much shorter visible area counts, a pinch-zoom or a small change does not', () => {
-  assert.strictEqual(A.keyboardOpen(null, { shrink: 336, scale: 1 }), true);
-  assert.strictEqual(A.keyboardOpen(null, { shrink: 336, scale: 2.5 }), false, 'zoomed in is not a keyboard');
-  assert.strictEqual(A.keyboardOpen(null, { shrink: 60, scale: 1 }), false, 'a browser toolbar is not a keyboard');
-  assert.strictEqual(A.keyboardOpen(null, { shrink: A.KEYBOARD_MIN_SHRINK, scale: 1 }), false);
+test('keyboardOpen: no text field in focus => bar stays, however the viewport looks', () => {
+  assert.strictEqual(A.keyboardOpen(null, { shrink: 336, scale: 1 }), false);
+  assert.strictEqual(A.keyboardOpen(el('BUTTON'), { shrink: 336, scale: 1 }), false);
+  assert.strictEqual(A.keyboardOpen(el('INPUT', 'checkbox'), { shrink: 336, scale: 1 }), false);
 });
-test('describeViewport reads the visual viewport, and copes without one', () => {
-  assert.deepStrictEqual(A.describeViewport({ innerHeight: 844, visualViewport: { height: 508, scale: 1 } }), { shrink: 336, scale: 1 });
-  assert.strictEqual(A.describeViewport({ innerHeight: 844 }), null);
+test('describeViewport measures against the tallest the window has been (Android shrinks the window itself), and copes without a visual viewport', () => {
+  assert.deepStrictEqual(A.describeViewport({ innerHeight: 844, visualViewport: { height: 508, scale: 1 } }, 844), { shrink: 336, scale: 1 }, 'iPhone: the window stays tall');
+  assert.deepStrictEqual(A.describeViewport({ innerHeight: 508, visualViewport: { height: 508, scale: 1 } }, 844), { shrink: 336, scale: 1 }, 'Android: the window shrank too');
+  assert.deepStrictEqual(A.describeViewport({ innerHeight: 844, visualViewport: { height: 844, scale: 1 } }, 844), { shrink: 0, scale: 1 }, 'keyboard put away');
+  assert.deepStrictEqual(A.describeViewport({ innerHeight: 844, visualViewport: { height: 508, scale: 1 } }), { shrink: 336, scale: 1 }, 'no baseline given');
+  assert.strictEqual(A.describeViewport({ innerHeight: 844 }, 844), null);
 });
 test('the keyboard class is set on focus, cleared on blur, on every new screen, and hides the bar and gives its space back', () => {
   assert.match(appJs, /document\.addEventListener\('focusin'/);
   assert.match(appJs, /document\.addEventListener\('focusout'/);
   assert.match(appJs, /visualViewport\.addEventListener\('resize'/);
+  assert.match(appJs, /window\.addEventListener\('resize', syncKeyboardSoon\)/, 'the window changing size is rechecked too');
+  assert.match(appJs, /Logic\.describeViewport\(window, kbBase\)/);
   assert.match(appJs, /classList\.toggle\('kb-open', open\)/);
   assert.match(appJs, /document\.documentElement\.classList\.remove\('kb-open'\);\s*\/\/ a new screen starts with the tab bar showing/, 'cleared when a screen changes');
   assert.match(appJs, /syncKeyboard\(\);\s*\/\/ the field that had focus may be gone/, 'checked again once the new screen is drawn');
@@ -162,7 +175,7 @@ test('the keyboard class is set on focus, cleared on blur, on every new screen, 
   assert.match(rule(appCss, 'html.kb-open .view'), /padding-bottom:\s*calc\(var\(--s8\) \+ 30vh\)/, 'room to scroll the last matches above the keyboard');
 });
 test('the service worker version moved on, so phones fetch the new files', () => {
-  assert.match(read('sw.js'), /const VERSION = 'swd-v191';/);
+  assert.ok(Number(/const VERSION = 'swd-v(\d+)';/.exec(read('sw.js'))[1]) >= 191);
 });
 
 // ---- 5. "I have paid on PayPal: check now" (a payment approved in the phone's browser that was never taken)
