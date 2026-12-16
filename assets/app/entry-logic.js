@@ -50,11 +50,10 @@
   }
 
   // ---------- the form -----------------------------------------------------
-  // data = { teamName, players: [{name}], payer: '0' | '1' | ... | 'other', payerName, green, method, phone }
+  // data = { players: [{name}], payer: '0' | '1' | ... | 'other', payerName, green, method, phone }
   // Returns { ok, errors: [{ field, msg }] } with one plain sentence per problem, in the order they appear on screen.
   function validateTeam(data, roles, greens) {
     var errors = [];
-    if (cleanText(data.teamName, 60).length < 2) errors.push({ field: 'team', msg: 'Give your team a name.' });
     roles.forEach(function (r, i) {
       var p = data.players && data.players[i];
       if (cleanText(p && p.name, 100).length < 2) errors.push({ field: 'player-' + i, msg: 'Enter the name of your ' + r + '.' });
@@ -81,7 +80,6 @@
     var pr = String(data.payer);
     var body = {
       eventId: eventId,
-      teamName: cleanText(data.teamName, 60),
       players: roles.map(function (r, i) { return { role: r, name: cleanText(data.players[i].name, 100) }; }),
       method: data.method,
       phone: cleanText(data.phone, 40)
@@ -122,7 +120,6 @@
     already_paid: 'This entry is already paid.',
     rate_limited: 'Too many tries. Please wait a few minutes.',
     order_mismatch: 'That payment does not match this entry. Please start again from My entries.',
-    bad_team_name: 'Give your team a name.',
     bad_players: 'Please check the players.',
     bad_roles: 'Please check the positions.',
     bad_name: 'Please check the names.',
@@ -202,15 +199,9 @@
     if (model.date) { text(model.date, PAD, y, 38, 600, GREY); y += 54; }
     if (model.venue) { wrapText(model.venue, inner, 34, 500, measure, 2).forEach(function (ln) { text(ln, PAD, y, 34, 500, GREY); y += 46; }); }
     y += 36;
-    // team name
+    // players (teams are not named; the players, in playing order, are the team)
     ops.push({ t: 'rect', x: PAD, y: y, w: inner, h: 4, fill: model.band });
     y += 64;
-    text('TEAM', PAD, y, 30, 700, GREY); y += 74;
-    var npx = 76, nl = wrapText(model.team, inner, npx, 800, measure, 2);
-    if (nl.length === 2) { npx = 60; nl = wrapText(model.team, inner, npx, 800, measure, 2); }
-    nl.forEach(function (ln) { text(ln, PAD, y, npx, 800, GREEN); y += Math.round(npx * 1.18); });
-    y += 40;
-    // players
     model.players.forEach(function (p) {
       text(p.role.toUpperCase(), PAD, y, 28, 700, GREY);
       var pl = wrapText(p.name, inner - 220, 44, 700, measure, 2);

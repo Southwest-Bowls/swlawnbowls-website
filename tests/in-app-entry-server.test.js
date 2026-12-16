@@ -24,7 +24,7 @@ const U = {
   b: { id: '00000000-0000-4000-8000-0000000000b2', email: 'b@example.test' },
 };
 const TRIPLES = [{ role: 'Skip', name: 'Test Person One' }, { role: 'Vice', name: 'Test Person Two' }, { role: 'Lead', name: 'Test Person Three' }];
-const body = (extra) => ({ eventId: 'test-triples-2027', teamName: 'The  Testers', players: TRIPLES, payerIndex: 0, method: 'paypal', phone: '', ...extra });
+const body = (extra) => ({ eventId: 'test-triples-2027', players: TRIPLES, payerIndex: 0, method: 'paypal', phone: '', ...extra });
 
 // A pretend PayPal. Orders live in a map. `plan` lets a test make the next call fail in a chosen way.
 function fakePayPal() {
@@ -105,7 +105,7 @@ test('create saves a pending entry with the amount taken from the tournament, ne
   assert.equal(r.created, true);
   assert.equal(r.entry.status, 'pending');
   assert.equal(r.entry.amountCents, 4500);
-  assert.equal(r.entry.teamName, 'The Testers', 'extra spaces are tidied');
+  assert.equal(r.entry.teamName, 'Test Person One / Test Person Two / Test Person Three', 'teams are not named: the label is the players, in playing order');
   assert.deepEqual(r.entry.players.map((p) => p.role), ['Skip', 'Vice', 'Lead']);
   assert.match(r.entry.ref, /^[A-HJ-NP-Z2-9]{8}$/);
   const saved = (await store.getEntry(r.entry.id));
@@ -131,7 +131,7 @@ test('create keeps check and cash entries as unpaid, with no PayPal call', async
 test('create checks positions, names, payer and green', async () => {
   const { deps } = world();
   await fail(createEntry(deps, U.a, body({ method: 'bitcoin' })), 422, 'bad_method');
-  await fail(createEntry(deps, U.a, body({ teamName: ' ' })), 422, 'bad_team_name');
+  assert.equal((await createEntry(deps, U.a, body({ teamName: 'Typed Name Is Ignored' }))).entry.teamName, 'Test Person One / Test Person Two / Test Person Three');
   await fail(createEntry(deps, U.a, body({ players: TRIPLES.slice(0, 2) })), 422, 'bad_players');
   await fail(createEntry(deps, U.a, body({ players: [TRIPLES[1], TRIPLES[0], TRIPLES[2]] })), 422, 'bad_roles');
   await fail(createEntry(deps, U.a, body({ players: [{ role: 'Skip', name: 'X' }, TRIPLES[1], TRIPLES[2]] })), 422, 'bad_name');
@@ -188,17 +188,17 @@ test('a double tap or a retry returns the same entry; details are replaced while
   const [x, y] = await Promise.all([createEntry(deps, U.a, body()), createEntry(deps, U.a, body())]);
   assert.equal(x.entry.id, y.entry.id);
   assert.equal(store._all().entries.length, 1);
-  const again = await createEntry(deps, U.a, body({ method: 'check', teamName: 'New Name' }));
+  const again = await createEntry(deps, U.a, body({ method: 'check', players: [TRIPLES[0], { role: 'Vice', name: 'New Vice' }, TRIPLES[2]] }));
   assert.equal(again.entry.id, x.entry.id);
   assert.equal(again.entry.method, 'check');
-  assert.equal(again.entry.teamName, 'New Name');
+  assert.equal(again.entry.teamName, 'Test Person One / New Vice / Test Person Three');
   assert.equal(store._all().entries.length, 1);
 });
 
 test('two people can each enter their own team; one person gets one entry per tournament', async () => {
   const { deps, store } = world();
   const a = await createEntry(deps, U.a, body());
-  const b = await createEntry(deps, U.b, body({ teamName: 'Other Team' }));
+  const b = await createEntry(deps, U.b, body({ players: [{ role: 'Skip', name: 'Other Skip' }, { role: 'Vice', name: 'Other Vice' }, { role: 'Lead', name: 'Other Lead' }] }));
   assert.notEqual(a.entry.id, b.entry.id);
   assert.equal(store._all().entries.length, 2);
 });
@@ -207,9 +207,9 @@ test('someone who comes back after paying gets their paid entry unchanged', asyn
   const { deps, store } = world();
   const r = await createEntry(deps, U.a, body({ method: 'cash' }));
   await store.transitionEntry(r.entry.id, ['pending'], { status: 'received' });
-  const back = await createEntry(deps, U.a, body({ teamName: 'Trying To Change It' }));
+  const back = await createEntry(deps, U.a, body({ players: [{ role: 'Skip', name: 'Trying To Change It' }, TRIPLES[1], TRIPLES[2]] }));
   assert.equal(back.already, true);
-  assert.equal(back.entry.teamName, 'The Testers');
+  assert.equal(back.entry.teamName, 'Test Person One / Test Person Two / Test Person Three');
   assert.equal(back.entry.status, 'received');
 });
 

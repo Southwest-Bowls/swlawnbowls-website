@@ -37,14 +37,14 @@ test('a green choice appears only when there are two', () => {
 });
 
 const ROLES = ['Skip', 'Vice', 'Lead'];
-const good = () => ({ teamName: 'The Testers', players: [{ name: 'Test One' }, { name: 'Test Two' }, { name: 'Test Three' }], payer: '1', payerName: '', green: '', method: 'cash', phone: '' });
+const good = () => ({ players: [{ name: 'Test One' }, { name: 'Test Two' }, { name: 'Test Three' }], payer: '1', payerName: '', green: '', method: 'cash', phone: '' });
 
 test('the form asks for each missing thing in plain words, in screen order', () => {
   assert.strictEqual(L.validateTeam(good(), ROLES, []).ok, true);
-  const bad = Object.assign(good(), { teamName: ' ', players: [{ name: '' }, { name: 'Test Two' }, { name: 'x' }], payer: '' });
+  const bad = Object.assign(good(), { players: [{ name: '' }, { name: 'Test Two' }, { name: 'x' }], payer: '' });
   const v = L.validateTeam(bad, ROLES, []);
-  assert.deepStrictEqual(v.errors.map((e) => e.field), ['team', 'player-0', 'player-2', 'payer']);
-  assert.strictEqual(v.errors[1].msg, 'Enter the name of your Skip.');
+  assert.deepStrictEqual(v.errors.map((e) => e.field), ['player-0', 'player-2', 'payer']);
+  assert.strictEqual(v.errors[0].msg, 'Enter the name of your Skip.');
   for (const e of v.errors) assert.ok(/^[A-Z].*\.$/.test(e.msg), 'a short sentence: ' + e.msg);
 });
 
@@ -62,7 +62,7 @@ test('the green may be left as no preference, but not invented', () => {
 
 test('what is sent to the server has no amount, no status and no owner', () => {
   const b = L.buildCreateBody('ev-2027', Object.assign(good(), { method: 'paypal', phone: ' 555 0100 ', green: 'A' }), ROLES);
-  assert.deepStrictEqual(Object.keys(b).sort(), ['eventId', 'green', 'method', 'payerIndex', 'phone', 'players', 'teamName']);
+  assert.deepStrictEqual(Object.keys(b).sort(), ['eventId', 'green', 'method', 'payerIndex', 'phone', 'players']);
   assert.deepStrictEqual(b.players.map((p) => p.role), ROLES);
   assert.strictEqual(b.payerIndex, 1);
   const o = L.buildCreateBody('ev-2027', Object.assign(good(), { payer: 'other', payerName: ' A  Friend ' }), ROLES);
@@ -138,12 +138,13 @@ test('the badge appears only after payment (paid, or check or cash received), ne
   assert.ok(!/paid|pending|payment|check|cash|paypal|refund|\$/i.test(all), 'no money words on the badge: ' + all);
 });
 
-test('the badge shows the tournament, date, team and every player with their position', () => {
+test('the badge shows the tournament, date and every player with their position, and no team name', () => {
   const lay = L.badgeLayout(L.badgeModel(entry(), event, "Women's", 'Test Triples'), measure);
   const text = lay.ops.filter((o) => o.t === 'text').map((o) => o.text);
-  for (const want of ['Test Triples', 'Saturday, June 12, 2027', 'Test Club', 'The Testers', 'SKIP', 'Test Person One', 'VICE', 'LEAD', 'Test Person Three', 'Entry reference ABCD2345', 'SOUTHWEST BOWLS DIVISION']) {
+  for (const want of ['Test Triples', 'Saturday, June 12, 2027', 'Test Club', 'SKIP', 'Test Person One', 'VICE', 'LEAD', 'Test Person Three', 'Entry reference ABCD2345', 'SOUTHWEST BOWLS DIVISION']) {
     assert.ok(text.includes(want), 'missing: ' + want + ' in ' + JSON.stringify(text));
   }
+  assert.ok(!text.includes('The Testers') && !text.includes('TEAM'), 'teams are not named');
   assert.ok(lay.ops.some((o) => o.t === 'logo'));
   assert.strictEqual(lay.width, 1080);
 });

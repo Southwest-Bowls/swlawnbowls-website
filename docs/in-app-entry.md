@@ -85,6 +85,10 @@ Who sees it: a player sees only their own entries; directors see all entries for
 
 The privacy text in the app and on the website already differ (see project notes). Bring this wording in with John's changes, and ask before publishing.
 
+## No team names
+
+Teams are not named in the app (Giulia, Dec 15). The form asks only for the players. The server stores the players' names in playing order as the label (`team_name` column, up to 60 characters) so lists and exports still have something to show; the team number comes from the draw. A typed team name is ignored. The badge shows the players, not a team name.
+
 ## The badge
 
 Once the entry is paid (PayPal confirmed, or the director has marked the check or cash received) the player can open **Your badge**; before that the entry page says it appears once payment is in, and after a refund it is gone: a picture made on the phone with the Division's look: header band in the tournament's colour (women pink, men blue, mixed yellow, open grey, as in the app), logo, "Southwest Bowls Division", the tagline in plain text, tournament name, date and place, team name, each position with the player's name, **Team number: after the draw** until a director sets it (then the number, large), the green if one was chosen, and the entry reference. It deliberately shows no payment status or amount. **Save image** downloads the PNG (the page also says to press and hold the picture if the phone ignores the download); **Share** uses the phone's share sheet when it can share a picture, and is hidden otherwise. Nothing is uploaded.
