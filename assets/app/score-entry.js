@@ -668,7 +668,7 @@
     var api = makeApi(host);
     return Promise.all([api.openEvents().catch(function () { return []; }), api.isDirector(), eventList(host)]).then(function (r) {
       if (host.view !== rootEl) return;
-      var open = r[0] || [], isDir = r[1], evs = r[2], titleOf = function (eid) { var e = evs.filter(function (x) { return x.id === eid; })[0]; return e ? e.title : eid; };
+      var open = r[0] || [], isDir = r[1] && !host.directorHub, evs = r[2], titleOf = function (eid) { var e = evs.filter(function (x) { return x.id === eid; })[0]; return e ? e.title : eid; };
       if (!open.length && !isDir) return;
       var h = '<section class="block"><h2>Scores</h2><ul class="list list--plain">';
       open.forEach(function (o) {
